@@ -346,6 +346,10 @@ input[type=password]{letter-spacing:5px}
   <div class="modal-sheet">
     <div class="modal-title">Add new site</div>
     <div class="modal-sub">Everything the platform needs to run this site — stock sheet included</div>
+    <div id="as_future_banner" style="display:none;background:#FBF3E2;border:1.5px solid #E6C77A;border-radius:12px;padding:13px 15px;margin-bottom:14px">
+      <div style="font-size:13.5px;font-weight:800;color:#8a6d1f;margin-bottom:4px">🔒 Future-work deposit — locking in the price</div>
+      <div style="font-size:11.5px;color:#7a6a3a;line-height:1.55">This job only starts later (e.g. 2027). Leave the team leader as <b>“Not assigned yet”</b>, set the <b>start date</b> to when the work will happen, and attach the quote. After you save, you’ll invoice the <b>deposit</b> to fix the price — no increase. It won’t count days or costs until the team actually starts.</div>
+    </div>
 
     <div class="wiz-sec">
       <div class="wiz-title"><span class="wiz-num">1</span> Site name</div>
@@ -4473,6 +4477,7 @@ let PENDING_QUOTE_EXTRA = [];   // extra quotes for one job (2 quotes, one PO/in
 let QUOTE_AUTO_SUM = 0;         // the quoted value we last auto-filled, so we don't clobber a value the user typed
 let PENDING_SITE_PO = null;   // a client PO uploaded during new-site registration
 let NEW_SITE_THEN_INVOICE = false;   // when true, saving a new site jumps straight into invoicing it (deposit)
+let AS_FUTURE = false;               // when true, this registration is a future-work / price-lock job
 let productRowCount = 0;
 
 function openAddSite(){
@@ -4490,6 +4495,8 @@ function openAddSite(){
   if($('as_extra_quotes')) $('as_extra_quotes').innerHTML = '';
   PENDING_SITE_PO = null;
   NEW_SITE_THEN_INVOICE = false;   // reset; the invoice-section path re-sets this true after opening
+  AS_FUTURE = false;               // reset; the future-work bar re-sets this true after opening
+  if($('as_future_banner')) $('as_future_banner').style.display='none';
   if($('as_quotefile')) $('as_quotefile').value='';
   $('as_quotefile_note').textContent = 'Small files are saved inside the app. Large PDFs — the name is saved and you keep the file in your site folder.';
   if($('as_pofile')) $('as_pofile').value='';
@@ -4962,7 +4969,8 @@ async function saveSite(){
     purchase_orders: poRecords,
     scope_lines: scopeLines,
     discount_pct: discountPct || undefined,
-    quote_gross: discountPct > 0 ? grossQuote : undefined
+    quote_gross: discountPct > 0 ? grossQuote : undefined,
+    future_lock: AS_FUTURE || undefined
   };
 
   // Push to Supabase so both doors (and team leaders) see it, details included.
@@ -10039,6 +10047,8 @@ function openIncomeNewInvoice(){
     <div style="font-size:11.5px;color:#8A8470;margin-bottom:14px">Which site / project is this invoice for?</div>
     <button class="cta-btn" style="margin-bottom:6px;background:#1FA24C" onclick="incomeNewSiteInvoice()">➕ New site — register &amp; invoice deposit</button>
     <div style="font-size:10.5px;color:#A39E8C;margin:-2px 0 12px;padding-left:2px">A job that hasn't started yet and you have the PO. Add it here (upload the PO, set a future start date), then invoice the deposit. Days &amp; costs only start counting once the team starts.</div>
+    <button class="cta-btn" style="margin-bottom:6px;background:#C79A2E" onclick="incomeFutureSiteInvoice()">🔒 Future-work deposit — lock in the price</button>
+    <div style="font-size:10.5px;color:#A39E8C;margin:-2px 0 12px;padding-left:2px">Work only starts later (e.g. 2027) and the team leader isn't decided yet. Register the job with its future start date, attach the quote, and invoice a deposit now to fix the price — no increase. It won't count days, costs or show as active until the team starts.</div>
     <button class="cta-btn" style="margin-bottom:6px;background:#5C5748" onclick="incomeGoInvoice('site_general_oneoff')">➕ Once-off invoice (no project site)</button>
     <div style="font-size:10.5px;color:#A39E8C;margin:-2px 0 14px;padding-left:2px">For supply-only / pass-through jobs with no site — type the client &amp; amount.</div>`;
   // Search box — type a few letters to filter the list (it's getting long).
@@ -10047,7 +10057,8 @@ function openIncomeNewInvoice(){
   if(!sites.length){ h+=`<div style="color:#A39E8C;padding:10px 0">No sites yet.</div>`; }
   sites.forEach(function(s){
     const nm=s.name||'(unnamed site)';
-    h+=`<button class="cta-btn ghost invSiteBtn" data-name="${esc(nm.toLowerCase())}" style="margin-bottom:8px" onclick="incomeGoInvoice('${s.id}')">${esc(nm)}</button>`;
+    const fut=(s.details&&s.details.future_lock)?' <span style="font-size:10px;font-weight:800;color:#8a6d1f">🔒 FUTURE</span>':'';
+    h+=`<button class="cta-btn ghost invSiteBtn" data-name="${esc(nm.toLowerCase())}" style="margin-bottom:8px" onclick="incomeGoInvoice('${s.id}')">${esc(nm)}${fut}</button>`;
   });
   h+=`<div id="invSiteNone" style="display:none;color:#A39E8C;padding:14px 2px;font-size:12.5px">No site matches that. Check the spelling, or use “New site” above.</div>`;
   h+=`</div>`;
@@ -10072,6 +10083,20 @@ function incomeNewSiteInvoice(){
   closeModal('modalSiteDetail');
   openAddSite();
   NEW_SITE_THEN_INVOICE = true;   // set AFTER openAddSite (which resets it) so save() routes to invoicing
+}
+// Future-work / price-lock deposit: register a job that only starts later (e.g. 2027),
+// leader still to be decided, then invoice a deposit now to fix the price.
+function incomeFutureSiteInvoice(){
+  closeModal('modalSiteDetail');
+  openAddSite();
+  NEW_SITE_THEN_INVOICE = true;   // after save, jump straight to invoicing the deposit
+  AS_FUTURE = true;               // tag the site as a future / price-locked job
+  // Frame the wizard for a future job: show the banner, leave the leader unassigned,
+  // mark it as a quote-stage job, and default the start date a year out (editable).
+  const ban=$('as_future_banner'); if(ban) ban.style.display='block';
+  if($('as_team')) $('as_team').value='';
+  if($('as_status')) $('as_status').value='quote';
+  if($('as_started')){ const n=new Date(); $('as_started').value=(n.getFullYear()+1)+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'); }
 }
 async function incomeGoInvoice(siteId){
   $('siteDetailContent').innerHTML=`<div style="text-align:center;padding:40px;color:#8A8470">Opening…</div>`;
