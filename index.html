@@ -10003,6 +10003,7 @@ function openInvoiceDetail(siteId, invId){
     ${iv.void ? `<div style="background:#F4F2EC;border:1px solid #E2DCCF;border-radius:9px;padding:10px 12px;font-size:11.5px;color:#6B5A2B;margin:4px 0 8px">⏸ This invoice is <b>parked at R0 (void)</b>. To reuse the number <b>${esc(iv.number_str||'')}</b>, tap <b>✎ Edit this invoice</b> below and fill in your next client &amp; amount.</div>` : ''}
     <button class="cta-btn" style="margin-top:4px" onclick="incomeEditInvoice('${siteId}','${invId}')">✎ Edit this invoice</button>
     ${iv.void ? '' : `<button class="cta-btn ghost" style="margin-top:8px;color:#B2342A;border-color:#E9C2BE" onclick="incomeVoidInvoice('${siteId}','${invId}')">R0 · Void (zero) this invoice</button>`}
+    <button class="cta-btn ghost" style="margin-top:8px;color:#fff;background:#B2342A;border-color:#B2342A" onclick="incomeDeleteInvoice('${siteId}','${invId}')">🗑 Delete this invoice (e.g. a duplicate)</button>
     <button class="cta-btn ghost" style="margin-top:8px" onclick="closeModal('modalSiteDetail')">Close</button>`;
   $('siteDetailContent').innerHTML=h; openModal('modalSiteDetail');
 }
@@ -10017,6 +10018,30 @@ async function incomeVoidInvoice(siteId,invId){
   const ok=await sbPatch('sites','id=eq.'+encodeURIComponent(siteId),{details:d});
   if(ok){ g.site.details=d; const os=(OWNER.sites||[]).find(function(x){ return x.id===siteId; }); if(os) os.details=d; if(SUMMARY&&SUMMARY.site&&SUMMARY.site.id===siteId) SUMMARY.site.details=d; showSaveToast('Invoice '+(iv0.number_str||'')+' zeroed (void)'); closeModal('modalSiteDetail'); renderIncome(); }
   else showSaveToast('Could not save — check your signal');
+}
+// Permanently remove an invoice (e.g. an accidental duplicate). Unlike Void, the record is gone.
+async function incomeDeleteInvoice(siteId,invId){
+  const g=incomeInvGet(siteId,invId); if(!g) return;
+  const iv=g.inv;
+  const paidWarn = iv.paid ? '\n\n⚠ This invoice is marked PAID — deleting it removes it from your income totals too.' : '';
+  if(!confirm('Delete invoice '+(iv.number_str||'')+'?\n\n'+(recClient(iv)||g.site.name||'')+' · '+R(iv.total_incl||0)+'\n\nThis permanently removes it from the app and cannot be undone.'+paidWarn+'\n\n(If you only want to cancel it but keep the number, use “Void (zero)” instead.)\n\nDelete it?')) return;
+  const d=Object.assign({}, g.site.details||{});
+  const before=(d.invoices||[]).length;
+  d.invoices=(d.invoices||[]).filter(function(x){ return x.id!==invId; });
+  if(d.invoices.length===before){ showSaveToast('Invoice not found'); return; }
+  // If it was linked to a purchase order, recompute that PO's invoiced %.
+  if(iv.po_id && Array.isArray(d.purchase_orders)){
+    const po=d.purchase_orders.find(function(x){ return x.id===iv.po_id; });
+    if(po) po.invoiced_pct=(d.invoices||[]).filter(function(x){ return x.po_id===po.id; }).reduce(function(a,x){ return a+(parseFloat(x.pct)||0); },0);
+  }
+  const ok=await sbPatch('sites','id=eq.'+encodeURIComponent(siteId),{details:d});
+  if(ok){
+    g.site.details=d;
+    const os=(OWNER.sites||[]).find(function(x){ return x.id===siteId; }); if(os) os.details=d;
+    if(SUMMARY&&SUMMARY.site&&SUMMARY.site.id===siteId) SUMMARY.site.details=d;
+    showSaveToast('Invoice '+(iv.number_str||'')+' deleted');
+    closeModal('modalSiteDetail'); renderIncome();
+  } else showSaveToast('Could not delete — check your signal');
 }
 function incomeInvGet(siteId,invId){ const s=(OWNER.sites||[]).find(function(x){return x.id===siteId;}); if(!s) return null; const iv=((s.details&&s.details.invoices)||[]).find(function(x){return x.id===invId;}); return iv?{site:s,inv:iv}:null; }
 function incomeDownloadPDF(siteId,invId){ const g=incomeInvGet(siteId,invId); if(g) generateInvoicePDF(g.inv); }
