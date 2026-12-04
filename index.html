@@ -9035,18 +9035,49 @@ function sitePOsHtml(){
   const invs = siteInvoices(s).slice().sort(function(a,b){ return String(b.date||'').localeCompare(String(a.date||'')); });
   const d = s.details || {};
   const actBtn = 'background:#F4F2EC;border:1px solid #E2DCCF;border-radius:8px;padding:9px 4px;font-size:11px;font-weight:800;color:#1A1A1A;font-family:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center';
-  const startBlock = function(onclick, icon, title, sub, accent){ return `<button onclick="${onclick}" style="display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:#fff;border:1.5px solid ${accent};border-radius:12px;padding:14px 16px;margin-bottom:10px;cursor:pointer;font-family:inherit">
+  // What's already captured for this site — so Ferdi can see it at a glance and not upload doubles.
+  const hasQuote=!!(d.quote_url);
+  const extraQ=Array.isArray(d.extra_quotes)?d.extra_quotes.length:0;
+  const hasPO=pos.length>0;
+  const liveInvs=invs.filter(function(x){return !x.void;});
+  const hasInv=liveInvs.length>0;
+  const pctInv=(typeof sitePctInvoiced==='function')?Math.round(sitePctInvoiced(s)||0):0;
+  const poOpen=pos.some(function(p){return Math.round(parseFloat(p.invoiced_pct)||0)<100;});
+  // The single best next step, based on what's on file.
+  const rec = (hasPO&&poOpen) ? 'po' : (pctInv>=100&&hasInv ? 'done' : (hasInv ? 'dup' : (hasQuote ? 'quote' : 'upload')));
+  const startBlock = function(onclick, icon, title, sub, accent, suggested){
+    const glow = suggested ? 'box-shadow:0 0 0 3px rgba(26,122,74,.18);' : '';
+    const pill = suggested ? '<span style="display:inline-block;background:#1A7A4A;color:#fff;font-size:9px;font-weight:800;padding:2px 7px;border-radius:10px;margin-left:6px;vertical-align:middle">👉 SUGGESTED</span>' : '';
+    return `<button onclick="${onclick}" style="display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:${suggested?'#F4FAF4':'#fff'};border:1.5px solid ${suggested?'#1A7A4A':accent};${glow}border-radius:12px;padding:14px 16px;margin-bottom:10px;cursor:pointer;font-family:inherit">
       <span style="font-size:22px;flex:0 0 auto">${icon}</span>
-      <span style="min-width:0"><span style="display:block;font-size:13.5px;font-weight:800;color:#1A1A1A">${title}</span><span style="display:block;font-size:11px;color:#8A8470;margin-top:2px">${sub}</span></span>
+      <span style="min-width:0"><span style="display:block;font-size:13.5px;font-weight:800;color:#1A1A1A">${title}${pill}</span><span style="display:block;font-size:11px;color:#8A8470;margin-top:2px">${sub}</span></span>
     </button>`; };
+  const grey=function(t){ return '<span style="color:#A39E8C">'+t+'</span>'; };
+  const docRow=function(icon,label,on,detail){ return '<div style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:12px;line-height:1.5"><span style="flex:0 0 auto">'+icon+'</span><div style="flex:1;min-width:0"><b style="color:'+(on?'#1A7A4A':'#8A8470')+'">'+label+':</b> '+detail+'</div></div>'; };
+  const onFile = `<div style="background:#fff;border:1px solid #EFECE3;border-radius:12px;padding:11px 14px;margin-bottom:12px">
+    <div style="font-size:10px;font-weight:800;letter-spacing:.05em;color:#A39E8C;margin-bottom:6px">📁 ON FILE FOR THIS SITE</div>
+    ${docRow('📄','Quotation',hasQuote, hasQuote ? ('✓ '+esc(d.quote_name||'on file')+(extraQ?(' <span style="color:#8A8470">(+'+extraQ+' more)</span>'):'')+(d.quote_url?' · <a href="'+d.quote_url+'" target="_blank" style="color:#2c5f8a;font-weight:800">view</a>':'')) : grey('none uploaded yet'))}
+    ${docRow('📎','Purchase order',hasPO, hasPO ? ('✓ '+pos.length+' on file · '+pos.map(function(p){return 'Order '+esc(p.order_nr||'—');}).join(', ')) : grey('none uploaded yet'))}
+    ${docRow('🧾','Invoices',hasInv, hasInv ? (liveInvs.length+' created · <b>'+pctInv+'%</b> of contract invoiced · last '+esc(liveInvs[0].number_str||'')) : grey('none yet'))}
+  </div>`;
+  const recMsg={
+    po:'👉 A purchase order is already on file. Scroll down to the order below and tap <b>💵 Create invoice</b> — don’t upload the PO again.',
+    dup:'👉 You’ve already invoiced this site. For the next payment, use <b>Duplicate deposit invoice</b> below.',
+    quote:'👉 The quotation is on file. Tap <b>Upload Quotation &amp; create tax invoice</b> — it invoices from the quote already on file, you don’t upload it again.',
+    upload:'👉 Nothing uploaded yet. Start by uploading the <b>Quotation</b> (or capture a <b>Purchase Order</b>).',
+    done:'✓ This site looks <b>fully invoiced ('+pctInv+'%)</b>. You usually don’t need another invoice — only add one for extra work.'
+  }[rec];
+  const recBanner = `<div style="background:${rec==='done'?'#EEF4EE':'#FBF3E2'};border:1px solid ${rec==='done'?'#CFE3CF':'#E6C77A'};border-radius:10px;padding:10px 13px;margin-bottom:14px;font-size:11.5px;color:#6b5a2b;line-height:1.5">${recMsg}</div>`;
   let h = `<div style="width:40px;height:4px;background:#e0ddd6;border-radius:2px;margin:0 auto 16px"></div>
     <div class="disp" style="font-size:17px;font-weight:800;margin-bottom:3px">Create an invoice</div>
     <div style="font-size:11.5px;color:#8A8470;margin-bottom:14px">${s.name||''} · choose how you're invoicing this client.</div>
-    ${startBlock(`renderPOEditor('${s.id}')`, '📎', 'Upload Purchase Order &amp; create tax invoice', 'Capture a PO (with its file) and invoice a % of it', '#8B1A1A')}
-    ${startBlock(`renderInvoiceEditor('${s.id}')`, '📄', 'Upload Quotation &amp; create tax invoice', 'Invoice from the quotation / contract total'+(d.quote_url?' · on file ✓':''), '#1A7A4A')}
+    ${onFile}
+    ${recBanner}
+    ${startBlock(`renderPOEditor('${s.id}')`, '📎', 'Upload Purchase Order &amp; create tax invoice', 'Capture a PO (with its file) and invoice a % of it'+(hasPO?' · ⚠ a PO is already on file below':''), '#8B1A1A')}
+    ${startBlock(`renderInvoiceEditor('${s.id}')`, '📄', 'Upload Quotation &amp; create tax invoice', 'Invoice from the quotation / contract total'+(hasQuote?' · on file ✓':''), '#1A7A4A', rec==='quote'||rec==='upload')}
     ${startBlock(`createManualInvoice('${s.id}')`, '✎', 'Create tax invoice manually', 'Type the client, description and amount yourself', '#2c5f8a')}
     ${startBlock(`renderInvoiceFromPast('${s.id}')`, '📋', 'Same client, new site — copy a past invoice', 'Reuse a previous invoice’s details; just set the new site, order &amp; amount', '#6B4FA3')}
-    ${invs.length ? startBlock(`renderDuplicateInvoice('${s.id}')`, '📑', 'Duplicate deposit invoice', 'Copy this site’s deposit invoice for the next payment — adjust the % &amp; add line items', '#B8862F') : ''}
+    ${invs.length ? startBlock(`renderDuplicateInvoice('${s.id}')`, '📑', 'Duplicate deposit invoice', 'Copy this site’s deposit invoice for the next payment — adjust the % &amp; add line items', '#B8862F', rec==='dup') : ''}
     <div style="height:6px"></div>`;
   if(pos.length){
     h += `<div style="font-size:11px;font-weight:800;letter-spacing:.05em;color:#A39E8C;margin:2px 0 8px">PURCHASE ORDERS</div>`;
