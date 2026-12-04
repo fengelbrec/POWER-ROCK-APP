@@ -9396,11 +9396,14 @@ function renderInvoiceEditor(siteId, poId, invId, manual){
   if(existing && !poId && existing.po_id) poId = existing.po_id;   // keep the PO link when editing
   const po=poId ? sitePOs(s).find(function(x){ return x.id===poId; }) : null;
   INV_PO=po;
-  // Extra line items (add-ons = +, credits = −). Editable, added to the invoice total.
+  // Extra lines — each is either an ADD (＋, charge) or a DEDUCT (−, taken off).
+  // Stored on the invoice as a signed amount (deduct = negative); in the editor we keep
+  // a positive amount + a clear kind so the Add/Deduct switch is explicit.
+  const toEditLine=function(l){ const a=parseFloat(l.amount)||0; const kind=(l.kind==='deduct')?'deduct':(l.kind==='add'?'add':(a<0?'deduct':'add')); return { desc:String(l.desc||''), amount:Math.abs(a), kind:kind }; };
   INV_LINES = (existing && Array.isArray(existing.extra_lines))
-    ? existing.extra_lines.map(function(l){ return { desc:String(l.desc||''), amount:parseFloat(l.amount)||0 }; })
+    ? existing.extra_lines.map(toEditLine)
     : (isDup && seed && Array.isArray(seed.extra_lines))
-      ? seed.extra_lines.map(function(l){ return { desc:String(l.desc||''), amount:parseFloat(l.amount)||0 }; })
+      ? seed.extra_lines.map(toEditLine)
       : [];
   // Edit → fill from the saved invoice. New → from the PO, but fall back to the most
   // recent invoice already raised for this site, so a recurring client's name, address,
@@ -9495,13 +9498,13 @@ function renderInvoiceEditor(siteId, poId, invId, manual){
       <div style="flex:1;min-width:0"><label style="${lbl}">% of total</label><input class="f-input" id="inv_pct" type="number" step="0.01" value="${startPct}" oninput="invPctToAmt()" style="margin:0"/></div>
       <div style="flex:1;min-width:0"><label style="${lbl}">Amount (ex-VAT, R)</label><input class="f-input" id="inv_amt" type="number" step="0.01" value="${startAmt||''}" oninput="invAmtToPct()" style="margin:0"/></div>
     </div>
-    <label style="${lbl}">Extra line items — add-ons (＋) or credits (−)</label>
+    <label style="${lbl}">Extra lines — add a charge (＋) or deduct an amount (−)</label>
     <div id="inv_lines" style="margin-bottom:4px"></div>
     <div style="display:flex;gap:8px;margin:2px 0 6px">
-      <button type="button" class="cta-btn ghost" style="height:38px;font-size:12px;margin:0;flex:1" onclick="invAddLine(0)">＋ Add-on</button>
-      <button type="button" class="cta-btn ghost" style="height:38px;font-size:12px;margin:0;flex:1" onclick="invAddLine(-1)">＋ Credit (−)</button>
+      <button type="button" class="cta-btn ghost" style="height:40px;font-size:12px;margin:0;flex:1;color:#1A7A4A;border-color:#CFE3CF" onclick="invAddLine('add')">＋ Add a charge</button>
+      <button type="button" class="cta-btn ghost" style="height:40px;font-size:12px;margin:0;flex:1;color:#B2342A;border-color:#E9C2BE" onclick="invAddLine('deduct')">－ Deduct an amount</button>
     </div>
-    <div style="font-size:10.5px;color:#A39E8C;margin-bottom:12px">Each line has its own description &amp; amount. A credit is just a minus amount — it’s subtracted from the total. Leave blank lines out.</div>
+    <div style="font-size:10.5px;color:#A39E8C;margin-bottom:12px">On each line choose <b>＋ Add</b> or <b>－ Deduct</b>, write what it’s for, and type the amount as a normal number (e.g. deduct for a unit that couldn’t be painted). Leave blank lines out.</div>
     <div style="margin-bottom:12px"><label style="${lbl}">Invoice date</label><input class="f-input" id="inv_date" type="date" value="${existing&&existing.date?existing.date:invToday()}" style="margin:0"/></div>
     <div class="ledger-card" style="padding:12px 15px;margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0"><span>Sub total (ex-VAT)</span><span class="disp" id="inv_pv_sub">${R(startAmt)}</span></div>
@@ -9519,20 +9522,41 @@ function invBase(){ return parseFloat(($('inv_base')||{}).value)||0; }
 function invPctToAmt(){ const t=invBase(); const pct=parseFloat(($('inv_pct')||{}).value)||0; if($('inv_amt')&&t>0) $('inv_amt').value=(Math.round(t*pct)/100).toFixed(2); invPreview(); }
 function invAmtToPct(){ const t=invBase(); const amt=parseFloat(($('inv_amt')||{}).value)||0; if($('inv_pct')&&t>0) $('inv_pct').value=(amt/t*100).toFixed(2); invPreview(); }
 // Extra line items (add-ons / credits) ----------------------------------------
-function invLinesSum(){ return (INV_LINES||[]).reduce(function(a,l){ return a + (parseFloat(l.amount)||0); }, 0); }
+function invLinesSum(){ return (INV_LINES||[]).reduce(function(a,l){ const amt=Math.abs(parseFloat(l.amount)||0); return a + (l.kind==='deduct'?-amt:amt); }, 0); }
+// The plain-language result line under each row (green "adds", red "subtracts").
+function invLineFx(l){ const amt=Math.abs(parseFloat(l.amount)||0);
+  if(!amt) return '<span style="color:#A39E8C">Choose ＋ Add or － Deduct, then type the amount.</span>';
+  return (l.kind==='deduct')
+    ? '<span style="color:#B2342A">➖ Subtracts '+R(amt)+' from this invoice</span>'
+    : '<span style="color:#1A7A4A">➕ Adds '+R(amt)+' to this invoice</span>';
+}
 function renderInvLines(){
   const box=$('inv_lines'); if(!box) return;
   box.innerHTML = (INV_LINES&&INV_LINES.length) ? INV_LINES.map(function(l,i){
-    return '<div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:6px">'+
-      '<input class="f-input" value="'+esc(l.desc||'')+'" placeholder="Description (e.g. Extra gate / Credit for..." style="margin:0;flex:1;min-width:0;height:40px;font-size:12.5px" oninput="invLineSet('+i+',\'desc\',this.value)"/>'+
-      '<input class="f-input" type="number" step="0.01" value="'+(l.amount!==0&&l.amount!=null&&l.amount!==''?l.amount:'')+'" placeholder="Amount (− for credit)" style="margin:0;width:120px;flex:0 0 auto;height:40px;font-size:12.5px" oninput="invLineSet('+i+',\'amount\',this.value)"/>'+
-      '<button type="button" onclick="invLineRemove('+i+')" title="remove" style="background:none;border:1px solid #E9C2BE;color:#B2342A;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;flex:0 0 auto;width:34px;height:40px;border-radius:8px;line-height:1">×</button>'+
+    const ded=(l.kind==='deduct');
+    const bdr=ded?'#E9C2BE':'#CFE3CF', bg=ded?'#FCF4F3':'#F4FAF4';
+    const addBtn='<button type="button" onclick="invLineKind('+i+',\'add\')" style="flex:1;min-width:0;height:36px;border-radius:8px;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;border:1.5px solid '+(!ded?'#1A7A4A':'#D8D3C6')+';background:'+(!ded?'#1A7A4A':'#fff')+';color:'+(!ded?'#fff':'#6b6552')+'">＋ Add</button>';
+    const dedBtn='<button type="button" onclick="invLineKind('+i+',\'deduct\')" style="flex:1;min-width:0;height:36px;border-radius:8px;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;border:1.5px solid '+(ded?'#B2342A':'#D8D3C6')+';background:'+(ded?'#B2342A':'#fff')+';color:'+(ded?'#fff':'#6b6552')+'">－ Deduct</button>';
+    return '<div style="border:1.5px solid '+bdr+';background:'+bg+';border-radius:10px;padding:9px 10px;margin-bottom:8px">'+
+      '<div style="display:flex;gap:6px;margin-bottom:7px">'+addBtn+dedBtn+'</div>'+
+      '<input class="f-input" value="'+esc(l.desc||'')+'" placeholder="What is it for? (e.g. Extra gate, Unit 92 not opened)" style="margin:0;width:100%;box-sizing:border-box;height:40px;font-size:12.5px" oninput="invLineSet('+i+',\'desc\',this.value)"/>'+
+      '<div style="display:flex;gap:6px;align-items:center;margin-top:6px">'+
+        '<span style="font-weight:800;color:#6b6552;font-size:13px">R</span>'+
+        '<input class="f-input" type="number" step="0.01" min="0" inputmode="decimal" value="'+(l.amount?Math.abs(l.amount):'')+'" placeholder="Amount (a normal number)" style="margin:0;flex:1;min-width:0;height:40px;font-size:12.5px" oninput="invLineSet('+i+',\'amount\',this.value)"/>'+
+        '<button type="button" onclick="invLineRemove('+i+')" title="remove line" style="background:#fff;border:1px solid #E9C2BE;color:#B2342A;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;flex:0 0 auto;width:38px;height:40px;border-radius:8px;line-height:1">×</button>'+
+      '</div>'+
+      '<div id="inv_line_fx_'+i+'" style="font-size:10.5px;font-weight:800;margin-top:6px">'+invLineFx(l)+'</div>'+
     '</div>';
   }).join('') : '';
 }
-function invAddLine(sign){ if(!Array.isArray(INV_LINES)) INV_LINES=[]; INV_LINES.push({ desc:'', amount:0 }); renderInvLines(); invPreview();
+function invAddLine(kind){ if(!Array.isArray(INV_LINES)) INV_LINES=[]; INV_LINES.push({ desc:'', amount:0, kind:(kind==='deduct'?'deduct':'add') }); renderInvLines(); invPreview();
   setTimeout(function(){ const b=$('inv_lines'); if(b){ const ins=b.querySelectorAll('input'); if(ins.length) ins[ins.length-2].focus(); } },0); }
-function invLineSet(i,field,val){ if(!INV_LINES[i]) return; INV_LINES[i][field] = (field==='amount') ? (parseFloat(val)||0) : val; invPreview(); }
+// Switch a line between Add and Deduct.
+function invLineKind(i,kind){ if(!INV_LINES[i]) return; INV_LINES[i].kind=(kind==='deduct'?'deduct':'add'); renderInvLines(); invPreview(); }
+function invLineSet(i,field,val){ if(!INV_LINES[i]) return;
+  if(field==='amount'){ INV_LINES[i].amount=Math.abs(parseFloat(val)||0); const fx=$('inv_line_fx_'+i); if(fx) fx.innerHTML=invLineFx(INV_LINES[i]); }
+  else INV_LINES[i][field]=val;
+  invPreview(); }
 function invLineRemove(i){ INV_LINES.splice(i,1); renderInvLines(); invPreview(); }
 function invPreview(){
   const amt=parseFloat(($('inv_amt')||{}).value)||0;
@@ -9566,7 +9590,7 @@ function renderInvCompanyToggle(){
 async function saveInvoice(siteId, poId, editId){
   const s=(SUMMARY && SUMMARY.site); if(!s) return;
   const base=parseFloat(($('inv_amt')||{}).value)||0;         // the main % line
-  const extraLines=(INV_LINES||[]).map(function(l){ return { desc:String(l.desc||'').trim(), amount:Math.round((parseFloat(l.amount)||0)*100)/100 }; })
+  const extraLines=(INV_LINES||[]).map(function(l){ const amt=Math.round(Math.abs(parseFloat(l.amount)||0)*100)/100; const ded=(l.kind==='deduct'); return { desc:String(l.desc||'').trim(), amount:(ded?-amt:amt), kind:(ded?'deduct':'add') }; })
                                   .filter(function(l){ return l.desc!=='' || l.amount!==0; });
   const linesSum=extraLines.reduce(function(a,l){ return a + l.amount; }, 0);
   const amt=Math.round((base + linesSum)*100)/100;            // invoice ex-VAT total (main + add-ons − credits)
