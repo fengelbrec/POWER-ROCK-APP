@@ -11262,7 +11262,7 @@ function ebCover(j){
 
   ebAreasAll().forEach(function(ar){ const x=(j.areas||{})[ar.key]||{}; if(!x.na&&!x.done) M[5].push(ar.name+': to do'); });
   (j.findings||[]).forEach(function(f,i){ const n='Finding '+(i+1)+': '; if(!f.found) M[5].push(n+'what we found'); if(!f.why) M[5].push(n+'why it happens'); if(!f.fix) M[5].push(n+'the fix'); if(!f.pri) M[5].push(n+'priority'); if((f.photos||[]).length<2) M[5].push(n+'needs 2 photos'); });
-  EB_SURFACES.forEach(function(s,i){ const x=(j.spec||{})[i]||{}; if(!x.na&&!x.sys) M[6].push(s+': suggested system'); if(!x.na&&!x.coat) M[8].push(s+': existing coating'); if(!x.na&&!x.prep) M[8].push(s+': preparation'); });
+  EB_SURFACES.forEach(function(s,i){ const x=(j.spec||{})[i]||{}; if(!x.na&&!x.sys) M[6].push(s+': suggested system'); if(!x.na&&!x.prep) M[8].push(s+': preparation'); if(!x.na&&!x.finish) M[8].push(s+': finish coats'); });
   if(!(j.repairMethods||[]).filter(function(r){ return !r.na; }).length) M[7].push('Repair methods');
   (j.repairMethods||[]).forEach(function(r,i){ if(!r.na&&!String(r.steps||'').trim()) M[7].push((r.title||'Repair '+(i+1))+': steps'); });
   EB_REPAIRS.forEach(function(r,i){ const x=(j.repairs||{})[i]||{}; if(x.qty===undefined||x.qty==='') M[9].push('Repair qty: '+r[0]); });
@@ -11713,7 +11713,7 @@ function ebFindings(j){
 }
 function ebSpec(j){
   let h=ebTop('Specification & coatings','Sections 6 and 8: for each surface. Tick N/A if the building does not have it.');
-  h+=EB_SURFACES.map(function(s,i){ const q='spec.'+i; const x=(j.spec||{})[i]||{}; return ebCard(`<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;font-weight:800">${esc(s)}</div><div>${ebTick('N/A',q+'.na',j)}</div></div>`+(x.na?'':ebF('Existing coating',q+'.coat',j)+ebChips(q+'.state',['Sound','Chalky','Flaking'],j)+ebF('Preparation needed',q+'.prep',j)+ebF('Suggested system',q+'.sys',j,{mb:0}))); }).join('');
+  h+=EB_SURFACES.map(function(s,i){ const q='spec.'+i; const x=(j.spec||{})[i]||{}; return ebCard(`<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;font-weight:800">${esc(s)}</div><div>${ebTick('N/A',q+'.na',j)}</div></div>`+(x.na?'':ebF('Existing coating',q+'.coat',j)+ebChips(q+'.state',['Sound','Chalky','Flaking'],j)+ebF('Suggested system (section 6)',q+'.sys',j,{area:3})+`<div style="font-size:11px;font-weight:800;color:#8B1A1A;letter-spacing:.4px;margin:4px 0 6px">SECTION 8 TABLE</div>`+ebF('Preparation',q+'.prep',j,{area:2})+ebF('Primer / sealer',q+'.primer',j,{ph:'— if none'})+ebF('Finish coats',q+'.finish',j,{ph:'e.g. 2 × Select Sheen'})+`<div style="display:flex;gap:8px">${ebF('Spread',q+'.spread',j,{flex:1,mb:0,ph:'m²/L'})}${ebF('Dry film / coat',q+'.dft',j,{flex:1,mb:0,ph:'µm'})}${ebF('Between coats',q+'.recoat',j,{flex:1,mb:0,ph:'hours'})}</div>`)); }).join('');
   h+=ebH('Also confirm')+ebCard(EB_CONFIRM.map(function(e,i){ return ebTick(e,'confirm.'+i,j); }).join(''));
   return h+ebDone();
 }
