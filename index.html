@@ -11250,7 +11250,7 @@ function ebCover(j){
   if(!B.length) M[1].push('Add the buildings');
   B.forEach(function(b){ const s=b.sides||{}; ['North','East','South','West','Roof'].forEach(function(x){ if(!s[x]) M[1].push(bn(b)+': '+x+' not walked'); }); });
   if(!Object.values(j.testsUsed||{}).some(Boolean)) M[1].push('Tests used');
-  ebShotMiss(j).forEach(function(x){ M[1].push('Photo: '+x); });
+  // the photo checklist is a tool for the site visit, not part of the report: it does not hold up section 1
   B.forEach(function(b){ if((b.moist||[]).length&&(b.moist||[]).length<2) M[4].push(bn(b)+': only 1 moisture location (need 2)'); if((b.dft||[]).length&&(b.dft||[]).length<3) M[4].push(bn(b)+': under 3 film thickness locations'); });
   ebCustomAll('elements').forEach(function(el){ const x=(j.glance||{})[el.key]||{}; if(!x.na&&!x.done) M[2].push(el.name+': to do'); });
   B.forEach(function(b){
