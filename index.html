@@ -11377,6 +11377,41 @@ function ebMergeJobs(a,b){
   };
   const r=m(a,b,null); r.gone=Object.keys(gone); if(!r.gone.length) delete r.gone; return r;
 }
+
+// ── all photos of an inspection in one grid: tap one to view it big / make it the cover ──
+function ebGalleryList(j){
+  const bulk=((j.bulk||{}).photos||[]).filter(function(p){ return p.kind!=='pdf'; });
+  const ids={}; bulk.forEach(function(p){ ids[p.id]=1; });
+  return bulk.concat(ebAllPhotos(j).filter(function(p){ return p.kind!=='pdf'&&!ids[p.id]; }));
+}
+function ebCoverPhoto(j){ if(!j||!j.coverId) return null; return ebGalleryList(j).find(function(p){ return p.id===j.coverId; })||null; }
+function ebGallery(j){
+  const list=ebGalleryList(j);
+  let h=ebTop('All photos', list.length+' photo'+(list.length!==1?'s':'')+'. Tap a photo to see it big and to choose the cover photo.');
+  if(!list.length) return h+ebCard(`<div style="font-size:13px;color:#8A8470">No photos yet. Go back and tap 📥 Upload all building inspection photos.</div>`);
+  h+=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px">`+list.map(function(p,i){ const on=p.id===j.coverId;
+    return `<div onclick="ebGalOpen('${p.id}',${i+1})" style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#EFECE3;cursor:pointer;${on?'outline:3px solid #C79A2E;outline-offset:-3px':''}"><img data-ph="${p.id}" data-url="${esc(p.url||'')}" loading="lazy" style="width:100%;height:100%;object-fit:cover"/><span style="position:absolute;top:4px;left:4px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px">${i+1}</span>${on?'<span style="position:absolute;bottom:4px;left:4px;background:#C79A2E;color:#fff;font-size:10.5px;font-weight:800;border-radius:6px;padding:2px 6px">⭐ Cover</span>':''}</div>`; }).join('')+`</div>`;
+  return h;
+}
+async function ebGalOpen(id,n){
+  const j=ebJob(); if(!j) return; const p=ebGalleryList(j).find(function(x){ return x.id===id; }); if(!p) return;
+  let ov=document.getElementById('ebGalOv'); if(ov) ov.remove();
+  ov=document.createElement('div'); ov.id='ebGalOv';
+  ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(15,15,15,.94);display:flex;flex-direction:column;padding:12px;box-sizing:border-box';
+  const on=j.coverId===id;
+  ov.innerHTML=`<div style="color:#fff;font-weight:800;font-size:15px;margin-bottom:8px">Photo ${n}</div>
+    <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center"><img id="ebGalImg" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px"/></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button type="button" class="cta-btn" style="margin:0;flex:2;background:${on?'#3F5A4C':'#C79A2E'}" onclick="ebSetCover('${id}')">${on?'✓ This is the cover photo':'⭐ Use as cover photo'}</button>
+      <button type="button" class="cta-btn ghost" style="margin:0;flex:1;background:#fff" onclick="document.getElementById('ebGalOv').remove()">Close</button></div>`;
+  document.body.appendChild(ov);
+  const b=await ebPhotoGet(id); const im=document.getElementById('ebGalImg'); if(im) im.src=b?URL.createObjectURL(b):(p.url||'');
+}
+function ebSetCover(id){
+  const j=ebJob(); if(!j) return; j.coverId=id; ebPut(j);
+  const ov=document.getElementById('ebGalOv'); if(ov) ov.remove();
+  showSaveToast('⭐ Cover photo set'); ebGo('home');
+}
 async function ebCloudPull(){
   const rows=await sbGetRows('ebar_jobs','select=id,updated_at,data&order=updated_at.desc');
   if(!Array.isArray(rows)||!rows.length) return;
@@ -11400,7 +11435,7 @@ function ebStart(){ const j=ebNewJob(); ebPut(j); ebOpen(j.id); }
 function ebDeleteJob(){ const j=ebJob(); if(!j) return; if(!confirm('Delete this whole inspection for '+(j.site||'this site')+'? This cannot be undone.')) return; ebAllPhotos(j).forEach(function(p){ ebPhotoDel(p.id); }); ebSaveAll(ebLoad().filter(function(x){ return x.id!==j.id; })); try{ sbDelete('ebar_jobs','id=eq.'+encodeURIComponent(j.id)); }catch(e){} ebClose(); }
 function ebPaint(){
   const y=window.scrollY; const job=EB.job?ebJob():null; if(EB.job&&!job){ EB.job=null; }
-  const V={home:ebHome,property:ebProperty,cond:ebCond,tests:ebTests,measure:ebMeasure,findings:ebFindings,spec:ebSpec,repairs:ebRepairs,summary:ebSummary,budget:ebBudget,phasing:ebPhasing,limits:ebLimits,finish:ebFinish,docs:ebDocs,shots:ebShots,earth:ebEarth};
+  const V={home:ebHome,property:ebProperty,cond:ebCond,tests:ebTests,measure:ebMeasure,findings:ebFindings,spec:ebSpec,repairs:ebRepairs,summary:ebSummary,budget:ebBudget,phasing:ebPhasing,limits:ebLimits,finish:ebFinish,docs:ebDocs,shots:ebShots,earth:ebEarth,gallery:ebGallery};
   $('pageBody').innerHTML=job?(V[EB.view]||ebHome)(job):ebList();
   window.scrollTo(0,y); ebPaintThumbs(); if(job&&EB.view==='earth') ebMapInit();
 }
@@ -11423,12 +11458,16 @@ function ebHome(j){
   h+=ebCard(ebF('Site / property','site',j)+ebF('Client','client',j)+`<div style="display:flex;gap:8px">${ebF('Contact on site','contact',j,{flex:1})}${ebF('Phone','phone',j,{flex:1,type:'tel'})}</div><div style="display:flex;gap:8px">${ebF('Date','date',j,{flex:1,type:'date'})}${ebF('Report no.','reportNo',j,{flex:1})}</div>`+ebF('Address','address',j,{ph:'Street, suburb, town (used for the satellite view)'})+`<div style="display:flex;gap:8px">${ebF('Lead','lead',j,{flex:1})}${ebF('Assistant','assistant',j,{flex:1})}</div>`+ebF('Weather today / rain in last 48 hours','weather',j,{mb:0}));
   const sm=ebShotMiss(j), st=ebShotTotal(j), dc=ebDocCount(j);
   const tool=function(ico,t,sub,v,done){ return `<div class="ledger-card" onclick="ebGo('${v}')" style="padding:11px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:center;cursor:pointer"><div style="flex:0 0 34px;height:34px;border-radius:9px;background:${done?'#3F5A4C':'#1A1A1A'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px">${done?'✓':ico}</div><div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:800">${t}</div><div style="font-size:11.5px;color:#8A8470">${sub}</div></div><div style="color:#A39E8C">›</div></div>`; };
+  const cov=ebCoverPhoto(j);
+  h+=cov?`<div class="ledger-card" style="padding:0;overflow:hidden;margin:6px 0 10px"><img data-ph="${cov.id}" data-url="${esc(cov.url||'')}" style="display:block;width:100%;max-height:260px;object-fit:cover"/><div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px"><span style="font-size:12px;font-weight:800;color:#3F5A4C">⭐ Cover photo of the report</span><button type="button" onclick="ebGo('gallery')" style="background:none;border:none;color:#8B1A1A;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:6px 0">Change</button></div></div>`
+    :`<div class="ledger-card" onclick="ebGo('gallery')" style="padding:12px;margin:6px 0 10px;cursor:pointer;display:flex;gap:10px;align-items:center"><div style="flex:0 0 34px;height:34px;border-radius:9px;background:#C79A2E;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px">⭐</div><div style="flex:1"><div style="font-size:13.5px;font-weight:800">Choose the cover photo</div><div style="font-size:11.5px;color:#8A8470">The "profile" picture on the front page of the report. Pick it from your photos.</div></div><div style="color:#A39E8C">›</div></div>`;
   h+=ebH('All site photos','Load every photo from your phone in one go. On the laptop, download them all as one zip file.');
   const allN=ebAllPhotos(j).filter(function(p){ return p.kind!=='pdf'; }).length, bulkN=((j.bulk||{}).photos||[]).length;
   h+=ebCard(`<input type="file" id="ebBulkIn" accept="image/*" multiple style="display:none" onchange="ebPhotoChosen('bulk.photos',this)"/>
     <div style="font-size:12.5px;color:#4A4A4A;margin-bottom:9px"><b>${allN}</b> photo${allN!==1?'s':''} in this inspection${bulkN?' ('+bulkN+' uploaded in bulk, not sorted into sections)':''}.</div>
     <button type="button" class="cta-btn" style="margin:0 0 8px" onclick="document.getElementById('ebBulkIn').click()">📥 Upload all building inspection photos</button>
     <div style="font-size:11px;color:#8A8470;margin:-2px 0 10px">Pick them all at once from your gallery (tap and hold the first photo, then tap the rest). No need to sort them: Claude sorts them into the report.</div>
+    <button type="button" class="cta-btn ghost" style="margin:0 0 8px" onclick="ebGo('gallery')">🖼 View all photos · choose the cover photo</button>
     <button type="button" class="cta-btn ghost" style="margin:0" onclick="ebZipAll()">⬇ Download all photos</button>
     <div style="font-size:11px;color:#8A8470;margin-top:6px">One zip file with every photo of this inspection, named by section. Works on the laptop once the phone has backed up (☁).</div>`);
   h+=ebH('Tools');
