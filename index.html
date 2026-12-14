@@ -11364,6 +11364,7 @@ function ebMergeJobs(a,b){
   if(!b) return a; if(!a) return b;
   const gone={}; (a.gone||[]).concat(b.gone||[]).forEach(function(id){ gone[id]=1; });
   const isObj=function(x){ return x&&typeof x==='object'&&!Array.isArray(x); };
+  const newer=String(b.updated||'')>String(a.updated||'')?2:1;
   const m=function(x,y,key){
     if(key==='photos'&&Array.isArray(x)&&Array.isArray(y)){
       const out=[], seen={};
@@ -11372,7 +11373,12 @@ function ebMergeJobs(a,b){
         out.push(!p.url&&other&&other.url?Object.assign({},p,{url:other.url}):p); });
       return out;
     }
-    if(Array.isArray(x)&&Array.isArray(y)) return x.map(function(v,i){ return i<y.length?m(v,y[i],null):v; }).concat(y.slice(x.length));   // rows only the other device has are kept
+    if(Array.isArray(x)&&Array.isArray(y)){
+      // lists of rows (readings, cracks, findings…): if one copy added or removed a row, the lists no longer line up row-for-row,
+      // so take the whole list from the copy saved last (mixing them by position duplicated and mixed up rows)
+      if(x.length!==y.length&&x.concat(y).some(isObj)) return newer===2?y:x;
+      return x.map(function(v,i){ return i<y.length?m(v,y[i],null):v; }).concat(y.slice(x.length));
+    }
     if(isObj(x)&&isObj(y)){ const o=Object.assign({},x); Object.keys(y).forEach(function(k){ o[k]=(k in x)?m(x[k],y[k],k):y[k]; }); return o; }
     return (x===undefined||x===null||x==='')?y:x;
   };
@@ -11598,7 +11604,7 @@ function ebTests(j){
   h+=EB_TSIDES.map(function(sd){ const x=TS[sd]||{}, q=p+'.tside.'+sd, a=esc(sd).replace(/'/g,"\\'");
     const mi=[], ci=[]; moist.forEach(function(r,i){ if(r.side===sd) mi.push(i); }); cracks.forEach(function(r,i){ if(r.side===sd) ci.push(i); });
     const head=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:14px;font-weight:800;flex:1">${esc(sd)}${sd==='Inside the building'?' <span style="font-weight:600;color:#8A8470;font-size:12px">(e.g. Room 705)</span>':''}</div>`;
-    if(x.na) return ebCard(head+`<button type="button" onclick="ebTestSide('${a}','na')" style="background:#EFECE3;border:none;border-radius:8px;min-height:36px;padding:0 12px;font-weight:800;font-family:inherit;cursor:pointer">N/A ✓ · Undo</button></div>`);
+    if(x.na) return ebCard(head+`<button type="button" onclick="ebTestSide('${a}','na')" style="background:#EFECE3;border:none;border-radius:8px;min-height:36px;padding:0 12px;font-weight:800;font-family:inherit;cursor:pointer">N/A ✓ · Undo</button></div>`+((mi.length+ci.length)?`<div style="margin-top:8px;font-size:12.5px;color:#B2342A;font-weight:800">⚠ ${mi.length+ci.length} reading${mi.length+ci.length!==1?'s are':' is'} hidden in this N/A side and will NOT be in the report. Tap Undo to include ${mi.length+ci.length!==1?'them':'it'}.</div>`:''));
     if(x.done){ const mx=mi.map(function(i){ return ebAvg(moist[i].r); }).filter(function(v){ return v!=null; }); const top=mx.length?Math.max.apply(null,mx):null;
       return ebCard(head+`<button type="button" onclick="ebTestSide('${a}','edit')" style="background:none;border:none;color:#8B1A1A;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer">Edit</button></div><div style="font-size:12.5px;margin-top:6px">${mi.length} damp reading${mi.length!==1?'s':''}${top!=null?' · highest <b>'+top+'% ('+ebBand(top)+')</b>':''} · ${ci.length} crack${ci.length!==1?'s':''}</div>${x.notes?`<div style="font-size:12.5px;color:#4A463C;margin-top:4px;white-space:pre-wrap">${esc(x.notes)}</div>`:''}`); }
     return ebCard(head+`<button type="button" onclick="ebTestSide('${a}','na')" style="background:#fff;border:1.5px solid #A39E8C;border-radius:8px;min-height:36px;padding:0 14px;font-weight:800;font-family:inherit;cursor:pointer">N/A</button></div>`
