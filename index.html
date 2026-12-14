@@ -11309,7 +11309,7 @@ function ebPhotos(path,job,opt){
       return p.kind==='pdf'?`<div style="position:relative;width:64px;height:64px;border-radius:8px;background:#F3EEE2;overflow:hidden;cursor:pointer" onclick="ebOpenDoc('${p.id}','${esc(p.url||'')}')"><div style="font-size:24px;text-align:center;margin-top:6px">📄</div><div style="font-size:9px;line-height:1.1;padding:0 3px;text-align:center;overflow:hidden;max-height:22px">${esc(p.name||'PDF')}</div>${x}</div>`
         :`<div style="position:relative;width:64px;height:64px;border-radius:8px;background:#EFECE3;overflow:hidden"><img data-ph="${p.id}" data-url="${esc(p.url||'')}" onclick="ebGalOpen('${p.id}','Photo ${i+1} of ${a.length}')" style="width:100%;height:100%;object-fit:cover;cursor:zoom-in"/>${x}</div>`; }).join('')
     +(opt.doc?`<input type="file" id="${iid}" accept="image/*,application/pdf" multiple style="display:none" onchange="ebPhotoChosen('${path}',this)"/><button type="button" onclick="document.getElementById('${iid}').click()" style="${btn}">📎 Add file${a.length?' ('+a.length+')':''}</button>`
-      :`<input type="file" id="${iid}" accept="image/*" capture="environment" style="display:none" onchange="ebPhotoChosen('${path}',this)"/><input type="file" id="${iid}_g" accept="image/*" multiple style="display:none" onchange="ebPhotoChosen('${path}',this)"/><button type="button" onclick="document.getElementById('${iid}').click()" style="${btn}">📷 Photo${a.length?' ('+a.length+')':''}</button><button type="button" onclick="document.getElementById('${iid}_g').click()" style="${btn};min-width:64px" title="Add from the gallery">🖼 Gallery</button>`)
+      :`<input type="file" id="${iid}" accept="image/*" capture="environment" style="display:none" onchange="ebPhotoChosen('${path}',this)"/><input type="file" id="${iid}_g" accept="image/*" multiple style="display:none" onchange="ebPhotoChosen('${path}',this)"/><button type="button" onclick="document.getElementById('${iid}').click()" style="${btn}">📷 Photo${a.length?' ('+a.length+')':''}</button><button type="button" onclick="document.getElementById('${iid}_g').click()" style="${btn};min-width:64px" title="Add from the gallery">🖼 Gallery</button>`+(path!=='bulk.photos'&&((job.bulk||{}).photos||[]).length?`<button type="button" onclick="ebPickOpen('${path}')" style="${btn};border:1.5px solid #8B1A1A;color:#8B1A1A">🗂 Choose from my photos</button>`:''))
     +`</div>`;
 }
 async function ebPhotoChosen(path,input){
@@ -11411,6 +11411,41 @@ function ebSetCover(id){
   const j=ebJob(); if(!j) return; j.coverId=id; ebPut(j);
   const ov=document.getElementById('ebGalOv'); if(ov) ov.remove();
   showSaveToast('⭐ Cover photo set'); ebGo('home');
+}
+
+// ── choose photos for a checklist item / section from the photos already uploaded for this building ──
+let EB_PICK=null;
+function ebPickOpen(path){
+  const j=ebJob(); if(!j) return; const list=((j.bulk||{}).photos||[]).filter(function(p){ return p.kind!=='pdf'; });
+  const have={}; (ebGet(j,path)||[]).forEach(function(p){ if(p.from) have[p.from]=1; });
+  EB_PICK={ path:path, sel:{} };
+  let ov=document.getElementById('ebPickOv'); if(ov) ov.remove();
+  ov=document.createElement('div'); ov.id='ebPickOv';
+  ov.style.cssText='position:fixed;inset:0;z-index:9990;background:#F6F4EE;display:flex;flex-direction:column;box-sizing:border-box';
+  ov.innerHTML=`<div style="padding:12px 14px 8px;background:#1A1A1A;color:#fff"><div style="font-weight:800;font-size:16px">Choose from my photos</div><div style="font-size:12px;color:#CFC9BA">Tap photos to tick them. Tap 🔍 to see one big.</div></div>
+    <div style="flex:1;overflow:auto;padding:8px"><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px">`+list.map(function(p,i){
+      return `<div id="ebPk_${p.id}" onclick="ebPickTap('${p.id}')" style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#EFECE3;cursor:pointer;${have[p.id]?'opacity:.45':''}"><img data-ph="${p.id}" data-url="${esc(p.url||'')}" loading="lazy" style="width:100%;height:100%;object-fit:cover"/><span style="position:absolute;top:4px;left:4px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px">${i+1}</span>${have[p.id]?'<span style="position:absolute;bottom:4px;left:4px;background:#3F5A4C;color:#fff;font-size:10px;font-weight:800;border-radius:6px;padding:2px 5px">already added</span>':''}<button type="button" onclick="event.stopPropagation();ebGalOpen('${p.id}','Photo ${i+1}')" aria-label="View big" style="position:absolute;bottom:4px;right:4px;width:30px;height:30px;border-radius:50%;border:none;background:rgba(255,255,255,.9);font-size:14px;cursor:pointer">🔍</button><span class="pk-tick" style="display:none;position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;background:#8B1A1A;color:#fff;font-weight:800;align-items:center;justify-content:center">✓</span></div>`; }).join('')+`</div></div>
+    <div style="display:flex;gap:8px;padding:10px 12px;background:#fff;border-top:1px solid #E5E1D6"><button type="button" id="ebPickAdd" class="cta-btn" style="margin:0;flex:2" onclick="ebPickDone()">Add 0 photos</button><button type="button" class="cta-btn ghost" style="margin:0;flex:1" onclick="ebPickClose()">Cancel</button></div>`;
+  document.body.appendChild(ov); ebPaintThumbs();
+}
+function ebPickTap(id){
+  if(!EB_PICK) return; if(EB_PICK.sel[id]) delete EB_PICK.sel[id]; else EB_PICK.sel[id]=1;
+  const el=document.getElementById('ebPk_'+id); if(el){ const on=!!EB_PICK.sel[id]; el.style.outline=on?'3px solid #8B1A1A':''; el.style.outlineOffset='-3px'; const t=el.querySelector('.pk-tick'); if(t) t.style.display=on?'flex':'none'; }
+  const n=Object.keys(EB_PICK.sel).length; const b=document.getElementById('ebPickAdd'); if(b) b.textContent='Add '+n+' photo'+(n!==1?'s':'');
+}
+function ebPickClose(){ EB_PICK=null; const ov=document.getElementById('ebPickOv'); if(ov) ov.remove(); }
+async function ebPickDone(){
+  if(!EB_PICK) return; const ids=Object.keys(EB_PICK.sel); const path=EB_PICK.path;
+  if(!ids.length){ ebPickClose(); return; }
+  const j=ebJob(); if(!j) return; const src=((j.bulk||{}).photos||[]);
+  let a=ebGet(j,path); if(!Array.isArray(a)){ a=[]; ebSet(j,path,a); }
+  for(const sid of src.map(function(p){ return p.id; }).filter(function(x){ return ids.indexOf(x)>=0; })){   // keep the photo order
+    const o=src.find(function(p){ return p.id===sid; }); if(!o) continue;
+    const id=uid();   // its own copy: removing it here never touches the original photo
+    if(!o.url){ const b=await ebPhotoGet(o.id); if(!b) continue; await ebPhotoPut(id,b); }
+    a.push({ id:id, url:o.url||'', at:new Date().toISOString(), from:o.id });
+  }
+  ebPut(j); ebPickClose(); ebPaint(); showSaveToast(ids.length+' photo'+(ids.length!==1?'s':'')+' added');
 }
 async function ebCloudPull(){
   const rows=await sbGetRows('ebar_jobs','select=id,updated_at,data&order=updated_at.desc');
