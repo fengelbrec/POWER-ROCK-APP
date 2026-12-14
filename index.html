@@ -11466,16 +11466,17 @@ async function ebCloudPull(){
 
 // ── screens ──
 async function renderEbar(){ if(!EB.job){ try{ await ebCloudPull(); }catch(e){} try{ await ebAreasPull(); }catch(e){} } if(!OWNER.loaded){ try{ await loadOwnerFin(); }catch(e){} } ebSyncAll(); ebPaint(); }
-function ebGo(view,b){ EB.view=view; if(b!=null) EB.b=b; ebPaint(); window.scrollTo(0,0); }
-function ebOpen(id){ EB.job=id; EB.view='home'; ebPaint(); window.scrollTo(0,0); }
-function ebClose(){ EB.job=null; EB.view='home'; ebPaint(); window.scrollTo(0,0); }
+function ebGo(view,b){ EB.view=view; if(b!=null) EB.b=b; ebPaint(); ebScrollTop(); }
+function ebOpen(id){ EB.job=id; EB.view='home'; ebPaint(); ebScrollTop(); }
+function ebClose(){ EB.job=null; EB.view='home'; ebPaint(); ebScrollTop(); }
 function ebStart(){ const j=ebNewJob(); ebPut(j); ebOpen(j.id); }
 function ebDeleteJob(){ const j=ebJob(); if(!j) return; if(!confirm('Delete this whole inspection for '+(j.site||'this site')+'? This cannot be undone.')) return; ebAllPhotos(j).forEach(function(p){ ebPhotoDel(p.id); }); ebSaveAll(ebLoad().filter(function(x){ return x.id!==j.id; })); try{ sbDelete('ebar_jobs','id=eq.'+encodeURIComponent(j.id)); }catch(e){} ebClose(); }
+function ebScrollTop(){ window.scrollTo(0,0); const sm=document.getElementById('sMain'); if(sm) sm.scrollTop=0; }
 function ebPaint(){
-  const y=window.scrollY; const job=EB.job?ebJob():null; if(EB.job&&!job){ EB.job=null; }
+  const sm=document.getElementById('sMain'); const y=window.scrollY, ys=sm?sm.scrollTop:0; const job=EB.job?ebJob():null; if(EB.job&&!job){ EB.job=null; }
   const V={home:ebHome,property:ebProperty,cond:ebCond,tests:ebTests,measure:ebMeasure,findings:ebFindings,spec:ebSpec,repairs:ebRepairs,summary:ebSummary,budget:ebBudget,phasing:ebPhasing,limits:ebLimits,finish:ebFinish,docs:ebDocs,shots:ebShots,earth:ebEarth,gallery:ebGallery};
   $('pageBody').innerHTML=job?(V[EB.view]||ebHome)(job):ebList();
-  window.scrollTo(0,y); ebPaintThumbs(); if(job&&EB.view==='earth') ebMapInit();
+  window.scrollTo(0,y); if(sm) sm.scrollTop=ys; ebPaintThumbs(); if(job&&EB.view==='earth') ebMapInit();
 }
 function ebList(){
   const all=ebLoad().slice().sort(function(a,b){ return String(b.updated||'').localeCompare(String(a.updated||'')); });
