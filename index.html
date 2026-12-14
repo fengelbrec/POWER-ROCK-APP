@@ -11300,7 +11300,7 @@ function ebH(t,sub){ return `<div style="font-size:11px;font-weight:800;color:#8
 function ebCard(inner){ return `<div class="ledger-card" style="padding:12px;margin-bottom:10px">${inner}</div>`; }
 function ebRowDel(path,i,what){ return `<button type="button" onclick="ebDel('${path}',${i},'${what}')" style="background:none;border:none;color:#B2342A;font-weight:800;font-size:12px;font-family:inherit;cursor:pointer;padding:6px 0">🗑 Remove</button>`; }
 function ebAdd(path,tpl){ const job=ebJob(); if(!job) return; let a=ebGet(job,path); if(!Array.isArray(a)){ a=[]; ebSet(job,path,a); } a.push(tpl==='r'?{r:[]}:tpl==='t'?{t:[]}:{}); ebPut(job); ebPaint(); }
-function ebDel(path,i,what){ if(!confirm('Remove this '+what+'?')) return; const job=ebJob(); const a=ebGet(job,path); if(!Array.isArray(a)) return; const gone=a.splice(i,1)[0]; ebAllPhotos(gone).forEach(function(p){ ebPhotoDel(p.id); }); ebPut(job); ebPaint(); }
+function ebDel(path,i,what){ if(!confirm('Remove this '+what+'?')) return; const job=ebJob(); const a=ebGet(job,path); if(!Array.isArray(a)) return; const gone=a.splice(i,1)[0]; ebAllPhotos(gone).forEach(function(p){ ebPhotoDel(p.id); ebGone(job,p.id); }); ebPut(job); ebPaint(); }
 function ebPhotos(path,job,opt){
   opt=opt||{}; const a=ebGet(job,path)||[]; const iid='ebp_'+path.replace(/\./g,'_');
   const btn='height:64px;min-width:74px;padding:0 8px;border-radius:8px;border:1px dashed #A39E8C;background:#fff;color:#1A1A1A;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer';
@@ -11327,7 +11327,7 @@ async function ebPhotoChosen(path,input){
   }
   ebPaint(); showSaveToast(ok===fs.length?'Saved':'Saved '+ok+' of '+fs.length+'. Please add the rest again.');
 }
-function ebPhotoRemove(path,i){ if(!confirm('Remove this file?')) return; const job=ebJob(); const a=ebGet(job,path)||[]; const g=a.splice(i,1)[0]; if(g) ebPhotoDel(g.id); ebPut(job); ebPaint(); }
+function ebPhotoRemove(path,i){ if(!confirm('Remove this file?')) return; const job=ebJob(); const a=ebGet(job,path)||[]; const g=a.splice(i,1)[0]; if(g){ ebPhotoDel(g.id); ebGone(job,g.id); } ebPut(job); ebPaint(); }
 async function ebPaintThumbs(){ const els=document.querySelectorAll('img[data-ph]:not([src])'); for(let i=0;i<els.length;i++){ const b=await ebPhotoGet(els[i].getAttribute('data-ph')); if(b) els[i].src=URL.createObjectURL(b); else if(els[i].getAttribute('data-url')) els[i].src=els[i].getAttribute('data-url'); } }
 
 // ── sync: photos first, then the job ──
@@ -11337,7 +11337,10 @@ async function ebSyncAll(){
   try{
     const ids=ebLoad().filter(function(j){ return j.dirty; }).map(function(j){ return j.id; });
     for(let k=0;k<ids.length;k++){
-      const job=ebLoad().find(function(j){ return j.id===ids[k]; }); if(!job) continue;
+      let job=ebLoad().find(function(j){ return j.id===ids[k]; }); if(!job) continue;
+      try{ const rr=await sbGetRows('ebar_jobs','id=eq.'+encodeURIComponent(job.id)+'&select=data');
+        if(Array.isArray(rr)&&rr[0]&&rr[0].data){ const l0=ebLoad(); const i0=l0.findIndex(function(j){ return j.id===ids[k]; });
+          if(i0>=0){ l0[i0]=ebMergeJobs(l0[i0],rr[0].data); ebSaveAll(l0); job=l0[i0]; } } }catch(e){}
       const stamp=job.updated;
       const ph=ebAllPhotos(job).filter(function(p){ return !p.url; }); const done={};
       for(let i=0;i<ph.length;i++){ const b=await ebPhotoGet(ph[i].id); if(!b) continue; const u=await sbUploadFile('ebar/'+job.id+'/'+ph[i].id+'.'+(ph[i].ext||'jpg'), b); if(u) done[ph[i].id]=u; }
@@ -11353,12 +11356,38 @@ async function ebSyncAll(){
   EB_SYNCING=false; const s=$('ebSyncState'); if(s) s.innerHTML=ebSyncText(ebJob());
 }
 function ebSyncText(j){ if(!j) return ''; const w=ebAllPhotos(j).filter(function(p){ return !p.url; }).length; return j.dirty?`📱 Saved on this phone${w?' · '+w+' photo'+(w!==1?'s':'')+' waiting to upload':''}`:'☁ Backed up'; }
+
+// ── merge two copies of one inspection (phone + laptop): never lose a photo ──
+function ebGone(job,id){ if(!job) return; if(!Array.isArray(job.gone)) job.gone=[]; if(job.gone.indexOf(id)<0) job.gone.push(id); }
+function ebMergeJobs(a,b){
+  if(!b) return a; if(!a) return b;
+  const gone={}; (a.gone||[]).concat(b.gone||[]).forEach(function(id){ gone[id]=1; });
+  const isObj=function(x){ return x&&typeof x==='object'&&!Array.isArray(x); };
+  const m=function(x,y,key){
+    if(key==='photos'&&Array.isArray(x)&&Array.isArray(y)){
+      const out=[], seen={};
+      x.concat(y).forEach(function(p){ if(!p||!p.id||seen[p.id]||gone[p.id]) return; seen[p.id]=1;
+        const other=(x.indexOf(p)>=0?y:x).find(function(q){ return q&&q.id===p.id; });
+        out.push(!p.url&&other&&other.url?Object.assign({},p,{url:other.url}):p); });
+      return out;
+    }
+    if(Array.isArray(x)&&Array.isArray(y)) return x.map(function(v,i){ return i<y.length?m(v,y[i],null):v; }).concat(y.slice(x.length));   // rows only the other device has are kept
+    if(isObj(x)&&isObj(y)){ const o=Object.assign({},x); Object.keys(y).forEach(function(k){ o[k]=(k in x)?m(x[k],y[k],k):y[k]; }); return o; }
+    return (x===undefined||x===null||x==='')?y:x;
+  };
+  const r=m(a,b,null); r.gone=Object.keys(gone); if(!r.gone.length) delete r.gone; return r;
+}
 async function ebCloudPull(){
   const rows=await sbGetRows('ebar_jobs','select=id,updated_at,data&order=updated_at.desc');
   if(!Array.isArray(rows)||!rows.length) return;
   const list=ebLoad();
   rows.forEach(function(r){ if(!r.data) return; const i=list.findIndex(function(j){ return j.id===r.id; }); const d=Object.assign({},r.data,{dirty:false});
-    if(i<0) list.push(d); else if(!list[i].dirty&&String(r.updated_at)>String(list[i].updated)) list[i]=d; });
+    if(i<0){ list.push(d); return; }
+    const before=ebAllPhotos(list[i]).length;
+    if(list[i].dirty) list[i]=ebMergeJobs(list[i],r.data);                          // my unsaved changes win, but keep photos added elsewhere
+    else if(String(r.updated_at)>String(list[i].updated)){ const m=ebMergeJobs(d,list[i]); m.dirty=ebAllPhotos(m).length>ebAllPhotos(r.data).length; list[i]=m; }   // newer cloud copy, but keep photos only this device has
+    else if(ebAllPhotos(r.data).some(function(p){ return !ebAllPhotos(list[i]).some(function(q){ return q.id===p.id; }); })){ list[i]=ebMergeJobs(list[i],r.data); list[i].dirty=true; }
+  });
   ebSaveAll(list);
 }
 
