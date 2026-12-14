@@ -11253,14 +11253,13 @@ function ebCover(j){
   // the photo checklist is a tool for the site visit, not part of the report: it does not hold up section 1
   ebCustomAll('elements').forEach(function(el){ const x=(j.glance||{})[el.key]||{}; if(!x.na&&!x.done) M[2].push(el.name+': to do'); });
   B.forEach(function(b){
-    if(!(b.moist||[]).length) M[4].push(bn(b)+': no damp reading');
-    (b.moist||[]).forEach(function(r,i){ if(!ebNums(r.r).length) M[4].push(bn(b)+': damp '+(i+1)+' no reading'); if(!String(r.loc||'').trim()) M[4].push(bn(b)+': damp '+(i+1)+' where?'); if(!(r.photos||[]).length) M[4].push(bn(b)+': damp '+(i+1)+' no photo'); });
-    if(!(b.cracks||[]).length&&!b.noCracks) M[4].push(bn(b)+': cracks not logged');
+    EB_TSIDES.forEach(function(sd){ const x=(b.tside||{})[sd]||{}; if(!x.na&&!x.done) M[4].push(bn(b)+': '+sd+' to do'); });
+    const lo=(b.moist||[]).concat(b.cracks||[]).filter(function(r){ return !r.side; }).length; if(lo) M[4].push(bn(b)+': '+lo+' reading'+(lo!==1?'s':'')+' not on a facade');
+    (b.moist||[]).forEach(function(r,i){ if(!ebNums(r.r).length) M[4].push(bn(b)+': damp '+(i+1)+' no reading'); if(!(r.photos||[]).length) M[4].push(bn(b)+': damp '+(i+1)+' no photo'); });
     (b.cracks||[]).forEach(function(r,i){ if(!(r.photos||[]).length) M[4].push(bn(b)+': crack '+(i+1)+' no photo'); });
   });
   if(!B.length) M[4].push('No buildings yet');
-  if(!(j.testsNote&&String(j.testsNote.notes||'').trim())) M[4].push('What the tests show (your words)');
-  if(!(j.testsNote&&j.testsNote.submitted)) M[4].push('Submit');
+
   ebAreasAll().forEach(function(ar){ const x=(j.areas||{})[ar.key]||{}; if(!x.na&&!x.done) M[5].push(ar.name+': to do'); });
   (j.findings||[]).forEach(function(f,i){ const n='Finding '+(i+1)+': '; if(!f.found) M[5].push(n+'what we found'); if(!f.why) M[5].push(n+'why it happens'); if(!f.fix) M[5].push(n+'the fix'); if(!f.pri) M[5].push(n+'priority'); if((f.photos||[]).length<2) M[5].push(n+'needs 2 photos'); });
   EB_SURFACES.forEach(function(s,i){ const x=(j.spec||{})[i]||{}; if(!x.na&&!x.sys) M[6].push(s+': suggested system'); if(!x.na&&!x.coat) M[8].push(s+': existing coating'); if(!x.na&&!x.prep) M[8].push(s+': preparation'); });
@@ -11580,30 +11579,50 @@ function ebCond(j){
   h+=`<button type="button" class="cta-btn ghost" style="margin:4px 0 0" onclick="ebCustomAdd('elements','Name of the new element (e.g. Pool deck, Entrance canopy, Basement ramp walls):')">＋ Add new section</button><div style="font-size:11px;color:#8A8470;margin:6px 0 0">A new section stays in this list for every future report. Tap N/A on reports where it does not apply.</div>`;
   return h+ebDone();
 }
+const EB_TSIDES=['North','East','South','West','Roof','Inside the building'];
 function ebTests(j){
   const miss=ebNeedB(j,'Test results'); if(miss) return miss; if(!j.buildings[EB.b]) EB.b=0;
-  const p='buildings.'+EB.b; const b=j.buildings[EB.b]; const T=j.testsNote||{};
-  let h=ebTop('Test results: damp & cracks','Section 4: short. The readings and crack widths are the proof behind your summary.')+ebPickB(j,'tests');
-  h+=ebH('What the tests show','In your own words: spelling and sentences do not matter, Claude tidies the wording.');
-  h+=ebCard(ebF('','testsNote.notes',j,{area:5,mb:0,ph:'e.g. Wall bases on the south side read wet, worst at the drain pipes. Cracks are 0.25–0.3 mm, wide enough to let water in.'}));
-  if(T.polished) h+=`<div class="ledger-card" style="padding:12px;margin-bottom:10px;border-left:4px solid #3F5A4C"><div style="font-size:11px;font-weight:800;color:#3F5A4C;letter-spacing:.4px;margin-bottom:6px">✨ PROFESSIONAL WORDING (CHECKED BY CLAUDE)</div><div style="font-size:13px;line-height:1.55;white-space:pre-wrap">${esc(T.polished)}</div><div style="font-size:11px;color:#8A8470;margin-top:6px">This goes into the report. Want changes? Edit your text above, tap Submit again, and tell Claude.</div></div>`;
-  h+=T.submitted?`<div style="background:#E8F3EC;border:1px solid #BFE0CB;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#2F6B47"><b>✓ Submitted</b> ${esc(String(T.submitted).slice(0,16).replace('T',' '))}. Tell Claude: <b>“Polish my test results”</b>.</div>`:'';
-  h+=`<button type="button" class="cta-btn" style="margin:0 0 6px" onclick="ebTestsSubmit()">${T.submitted?'Submit again (after changes)':'Submit'}</button>`;
-  h+=ebH('Damp: moisture meter readings','Dry 0–12% · Elevated 12–25% · Wet 25%+. One reading per spot is fine; add more if you took them.');
-  h+=(b.moist||[]).map(function(r,i){ const q=p+'.moist.'+i;
-    return ebCard(`<div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:8px">${ebF('Where (side & spot)',q+'.loc',j,{flex:3,mb:0,ph:'e.g. South side, wall base at drain pipe'})}${ebF('Reading %',q+'.r.0',j,{flex:1,num:1,mb:0})}</div><div style="font-size:13px;font-weight:800;margin-bottom:6px" data-calc="mavg|${q}">${ebCalcText('mavg',j,q)}</div>`+ebPhotos(q+'.photos',j)+'<div>'+ebRowDel(p+'.moist',i,'reading')+'</div>'); }).join('');
-  h+=`<button class="cta-btn ghost" style="margin-bottom:8px" onclick="ebAdd('${p}.moist','r')">＋ Add a damp reading</button>`;
-  h+=ebH('Cracks','Width from the crack microscope or gauge, with the photo.');
-  h+=(b.cracks||[]).map(function(r,i){ const q=p+'.cracks.'+i;
-    return ebCard(ebF('Where (side & spot)',q+'.loc',j)+`<div style="display:flex;gap:8px;align-items:flex-end">${ebF('Width mm',q+'.w',j,{flex:1,num:1,mb:0})}${ebF('Length m (roughly)',q+'.l',j,{flex:1,num:1,mb:0})}<div style="flex:1;font-size:13px;font-weight:800;padding-bottom:10px" data-calc="crack|${q}">${ebCalcText('crack',j,q)}</div></div><div style="height:6px"></div>`+ebTick('Old repair that reopened',q+'.old',j)+ebPhotos(q+'.photos',j)+'<div>'+ebRowDel(p+'.cracks',i,'crack')+'</div>'); }).join('');
-  h+=`<button class="cta-btn ghost" style="margin-bottom:8px" onclick="ebAdd('${p}.cracks')">＋ Add a crack</button>`+ebTick('No cracks on this building',p+'.noCracks',j);
+  const p='buildings.'+EB.b; const b=j.buildings[EB.b]; const TS=b.tside||{}; const T=j.testsNote||{};
+  const left=EB_TSIDES.filter(function(sd){ const x=TS[sd]||{}; return !x.na&&!x.done; }).length;
+  let h=ebTop('Test results: damp & cracks','Section 4: one block per facade. Add the damp readings and cracks with their photos, or tap N/A. '+(left?left+' still to do.':'All done ✓'))+ebPickB(j,'tests');
+  h+=`<div style="font-size:12px;color:#8A8470;margin:-4px 0 10px">Not sure which side is which? Open <b>Satellite &amp; measure</b>: the driveway with the trees is South, the entrance end is East.</div>`;
+  if(T.final) h+=`<div class="ledger-card" style="padding:12px;margin-bottom:10px;border-left:4px solid #3F5A4C"><div style="font-size:11px;font-weight:800;color:#3F5A4C;letter-spacing:.4px;margin-bottom:6px">✨ PROFESSIONAL WORDING (CHECKED BY CLAUDE)</div><div style="font-size:13px;line-height:1.55;white-space:pre-wrap">${esc(T.final)}</div><div style="font-size:11px;color:#8A8470;margin-top:6px">Built from your facade notes. Want changes? Edit a facade, Submit it again, and tell Claude.</div></div>`;
+  const moist=b.moist||[], cracks=b.cracks||[];
+  const mRow=function(i,place){ const q=p+'.moist.'+i, r=moist[i];
+    return `<div style="border-top:1px solid #EFECE3;padding-top:8px;margin-top:8px"><div style="font-size:12px;font-weight:800;color:#3F5A4C;margin-bottom:6px">💧 Damp reading</div><div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:6px">${ebF('Spot',q+'.loc',j,{flex:3,mb:0,ph:'e.g. Wall base at drain pipe'})}${ebF('Reading %',q+'.r.0',j,{flex:1,num:1,mb:0})}</div><div style="font-size:12.5px;font-weight:800" data-calc="mavg|${q}">${ebCalcText('mavg',j,q)}</div>`+(place?ebTestPlace('moist',i,r):'')+ebPhotos(q+'.photos',j)+ebRowDel(p+'.moist',i,'reading')+`</div>`; };
+  const cRow=function(i,place){ const q=p+'.cracks.'+i, r=cracks[i];
+    return `<div style="border-top:1px solid #EFECE3;padding-top:8px;margin-top:8px"><div style="font-size:12px;font-weight:800;color:#8B1A1A;margin-bottom:6px">〰 Crack</div><div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:6px">${ebF('Spot',q+'.loc',j,{flex:2,mb:0,ph:'e.g. Floor band, 3rd floor'})}${ebF('Width mm',q+'.w',j,{flex:1,num:1,mb:0})}${ebF('Length m',q+'.l',j,{flex:1,num:1,mb:0})}</div><div style="font-size:12.5px;font-weight:800" data-calc="crack|${q}">${ebCalcText('crack',j,q)}</div>`+(place?ebTestPlace('cracks',i,r):'')+ebPhotos(q+'.photos',j)+ebRowDel(p+'.cracks',i,'crack')+`</div>`; };
+  const loose=[]; moist.forEach(function(r,i){ if(!r.side) loose.push(mRow(i,1)); }); cracks.forEach(function(r,i){ if(!r.side) loose.push(cRow(i,1)); });
+  if(loose.length) h+=ebCard(`<div style="font-size:14px;font-weight:800">📌 Not yet on a facade (${loose.length})</div><div style="font-size:12px;color:#8A8470">Pre-filled from your photos. Tap the side each one belongs to: it moves into that block.</div>`+loose.join(''));
+  h+=EB_TSIDES.map(function(sd){ const x=TS[sd]||{}, q=p+'.tside.'+sd, a=esc(sd).replace(/'/g,"\\'");
+    const mi=[], ci=[]; moist.forEach(function(r,i){ if(r.side===sd) mi.push(i); }); cracks.forEach(function(r,i){ if(r.side===sd) ci.push(i); });
+    const head=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:14px;font-weight:800;flex:1">${esc(sd)}${sd==='Inside the building'?' <span style="font-weight:600;color:#8A8470;font-size:12px">(e.g. Room 705)</span>':''}</div>`;
+    if(x.na) return ebCard(head+`<button type="button" onclick="ebTestSide('${a}','na')" style="background:#EFECE3;border:none;border-radius:8px;min-height:36px;padding:0 12px;font-weight:800;font-family:inherit;cursor:pointer">N/A ✓ · Undo</button></div>`);
+    if(x.done){ const mx=mi.map(function(i){ return ebAvg(moist[i].r); }).filter(function(v){ return v!=null; }); const top=mx.length?Math.max.apply(null,mx):null;
+      return ebCard(head+`<button type="button" onclick="ebTestSide('${a}','edit')" style="background:none;border:none;color:#8B1A1A;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer">Edit</button></div><div style="font-size:12.5px;margin-top:6px">${mi.length} damp reading${mi.length!==1?'s':''}${top!=null?' · highest <b>'+top+'% ('+ebBand(top)+')</b>':''} · ${ci.length} crack${ci.length!==1?'s':''}</div>${x.notes?`<div style="font-size:12.5px;color:#4A463C;margin-top:4px;white-space:pre-wrap">${esc(x.notes)}</div>`:''}`); }
+    return ebCard(head+`<button type="button" onclick="ebTestSide('${a}','na')" style="background:#fff;border:1.5px solid #A39E8C;border-radius:8px;min-height:36px;padding:0 14px;font-weight:800;font-family:inherit;cursor:pointer">N/A</button></div>`
+      +mi.map(function(i){ return mRow(i,0); }).join('')+ci.map(function(i){ return cRow(i,0); }).join('')
+      +`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0"><button type="button" class="cta-btn ghost" style="margin:0;flex:1" onclick="ebTestAdd('moist','${a}')">＋ Damp reading</button><button type="button" class="cta-btn ghost" style="margin:0;flex:1" onclick="ebTestAdd('cracks','${a}')">＋ Crack</button></div>`
+      +ebF('What you found on this side (your own words)',q+'.notes',j,{area:3,ph:'e.g. Wall bases wet along the whole side, worst at the drain pipes.'})
+      +`<button type="button" class="cta-btn" style="margin:0" onclick="ebTestSide('${a}','done')">Submit</button>`);
+  }).join('');
   return h+ebDone();
 }
-function ebTestsSubmit(){
-  const j=ebJob(); if(!j) return; const T=j.testsNote||{};
-  if(!String(T.notes||'').trim()&&!confirm('You have not written what the tests show yet.\n\nSubmit anyway?')) return;
-  ebSet(j,'testsNote.submitted',new Date().toISOString()); ebPut(j); ebPaint(); ebQueueSync();
-  showSaveToast('Submitted. Now tell Claude: Polish my test results');
+function ebTestPlace(kind,i,r){
+  return `<div style="display:flex;gap:5px;flex-wrap:wrap;margin:6px 0">`+EB_TSIDES.map(function(sd){ return `<button type="button" onclick="ebTestMove('${kind}',${i},'${sd}')" style="min-height:34px;padding:0 10px;border-radius:8px;border:1.5px solid #8B1A1A;background:#fff;color:#8B1A1A;font-weight:800;font-size:12px;font-family:inherit;cursor:pointer">${sd==='Inside the building'?'Inside':sd}</button>`; }).join('')+`</div>`;
+}
+function ebTestMove(kind,i,sd){ const j=ebJob(); if(!j) return; const p='buildings.'+EB.b; ebSet(j,p+'.'+kind+'.'+i+'.side',sd); const x=ebGet(j,p+'.tside.'+sd)||{}; if(x.na||x.done){ ebSet(j,p+'.tside.'+sd+'.na',false); ebSet(j,p+'.tside.'+sd+'.done',false); } ebPut(j); ebPaint(); showSaveToast('Moved to '+sd); }
+function ebTestAdd(kind,sd){ const j=ebJob(); if(!j) return; const path='buildings.'+EB.b+'.'+kind; let a=ebGet(j,path); if(!Array.isArray(a)){ a=[]; ebSet(j,path,a); } a.push(kind==='moist'?{r:[],side:sd}:{side:sd}); ebPut(j); ebPaint(); }
+function ebTestSide(sd,act){
+  const j=ebJob(); if(!j) return; const q='buildings.'+EB.b+'.tside.'+sd; const x=ebGet(j,q)||{};
+  if(act==='na'){ ebSet(j,q+'.na',!x.na); ebSet(j,q+'.done',false); }
+  else if(act==='edit'){ ebSet(j,q+'.done',false); ebSet(j,q+'.na',false); }
+  else { const b=j.buildings[EB.b]; const rows=(b.moist||[]).filter(function(r){ return r.side===sd; }).concat((b.cracks||[]).filter(function(r){ return r.side===sd; }));
+    if(!rows.length&&!String(x.notes||'').trim()&&!confirm('Nothing added for '+sd+' yet.\n\nSubmit anyway? (Or tap N/A if you did not test this side.)')) return;
+    const np=rows.filter(function(r){ return !(r.photos||[]).length; }).length;
+    if(np&&!confirm(np+' reading'+(np!==1?'s have':' has')+' no photo yet.\n\nSubmit anyway?')) return;
+    ebSet(j,q+'.done',true); ebSet(j,'testsNote.submitted',new Date().toISOString()); }
+  ebPut(j); ebPaint(); ebQueueSync(); if(act==='done') showSaveToast('Submitted: '+sd);
 }
 function ebMeasure(j){
   const miss=ebNeedB(j,'Measurements'); if(miss) return miss; if(!j.buildings[EB.b]) EB.b=0;
@@ -11749,7 +11768,7 @@ const EB_NEED={
   earth:['Type the <b>address</b> and tap <b>Find</b>. The app fetches the satellite picture itself.','Tap the <b>corners of the building</b> in order, then tap the first corner again to close the shape.','The app measures every side, works out which way it faces (N/E/S/W) and the roof area.','<b>Save to the building</b>: the lengths go into Measurements and the picture is kept for the report. Do one outline per building.'],
   property:['Every building named, with its use, storeys, wall type and roof type (report page 4).','All 4 sides and the roof of each building walked, and anything you could not reach.','Which tests you used, and a sketch or the satellite picture showing north and where you tested.'],
   cond:['Every element of the site: substrate, condition (Good, Fair, Poor, Very poor), main defect and priority. Or tap <b>N/A</b>.','Tap <b>Ask Claude to pre-fill</b>: Claude fills the blocks from your photos, you check and edit.','<b>＋ Add new section</b> for anything this building has that is not on the list.'],
-  tests:['<b>Damp</b>: a moisture meter reading at the worst spots (wall bases, under windows, at drain pipes). Photo of the <b>meter screen with the wall behind it</b>, and say which side.','<b>Cracks</b>: the width from the crack microscope or gauge, with the photo.','Then write <b>what the tests show</b> in your own words and tap <b>Submit</b>. Claude tidies the wording.'],
+  tests:['<b>Damp</b>: a moisture meter reading at the worst spots (wall bases, under windows, at drain pipes). Photo of the <b>meter screen with the wall behind it</b>, and say which side.','<b>Cracks</b>: the width from the crack microscope or gauge, with the photo.','One <b>block per facade</b> (North, East, South, West, Roof, Inside): add the readings and cracks with photos, a few words on what you found, then <b>Submit</b>. N/A for a side you did not test.'],
   findings:['<b>4 to 8 findings</b>: the problems that drive the work (report pages 6–8).','Each one: a short title, where, priority, what we found, why it happens, the fix.','<b>2 photos each</b>: one wide (where it is) and one close-up (what it is).'],
   spec:['For every surface: the existing coating and its state. Do the <b>rub test</b> (chalky?) and the <b>tape test</b> (flaking?).','The preparation it needs, and the system or product you would suggest (report pages 9 and 11).'],
   repairs:['A quantity for every repair type, for the whole site. Enter <b>0</b> if there is none (report page 10).','Metres for cracks and joints, a count for windows and sills, m² for damp and loose plaster.'],
