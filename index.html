@@ -11248,6 +11248,8 @@ function ebCover(j){
   if(!B.length) M[2].push('Add the buildings');
   B.forEach(function(b){ const s=b.sides||{}; ['North','East','South','West','Roof'].forEach(function(x){ if(!s[x]) M[2].push(bn(b)+': '+x+' not walked'); }); });
   if(!Object.values(j.testsUsed||{}).some(Boolean)) M[2].push('Tests used');
+  ebShotMiss(j).forEach(function(x){ M[2].push('Photo: '+x); });
+  B.forEach(function(b){ if((b.moist||[]).length&&(b.moist||[]).length<2) M[4].push(bn(b)+': only 1 moisture location (need 2)'); if((b.dft||[]).length&&(b.dft||[]).length<3) M[4].push(bn(b)+': under 3 film thickness locations'); });
   B.forEach(function(b){ const c=b.cond||{}; const left=EB_ELEMENTS.filter(function(e,i){ return !(c[i]&&c[i].rate); }).length; if(left) M[3].push(bn(b)+': '+left+' elements not rated'); });
   if(!B.length) M[3].push('No buildings yet');
   B.forEach(function(b){
@@ -11298,23 +11300,32 @@ function ebCard(inner){ return `<div class="ledger-card" style="padding:12px;mar
 function ebRowDel(path,i,what){ return `<button type="button" onclick="ebDel('${path}',${i},'${what}')" style="background:none;border:none;color:#B2342A;font-weight:800;font-size:12px;font-family:inherit;cursor:pointer;padding:6px 0">🗑 Remove</button>`; }
 function ebAdd(path,tpl){ const job=ebJob(); if(!job) return; let a=ebGet(job,path); if(!Array.isArray(a)){ a=[]; ebSet(job,path,a); } a.push(tpl==='r'?{r:[]}:tpl==='t'?{t:[]}:{}); ebPut(job); ebPaint(); }
 function ebDel(path,i,what){ if(!confirm('Remove this '+what+'?')) return; const job=ebJob(); const a=ebGet(job,path); if(!Array.isArray(a)) return; const gone=a.splice(i,1)[0]; ebAllPhotos(gone).forEach(function(p){ ebPhotoDel(p.id); }); ebPut(job); ebPaint(); }
-function ebPhotos(path,job){
-  const a=ebGet(job,path)||[]; const iid='ebp_'+path.replace(/\./g,'_');
+function ebPhotos(path,job,opt){
+  opt=opt||{}; const a=ebGet(job,path)||[]; const iid='ebp_'+path.replace(/\./g,'_');
+  const btn='height:64px;min-width:74px;padding:0 8px;border-radius:8px;border:1px dashed #A39E8C;background:#fff;color:#1A1A1A;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer';
   return `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">`
-    +a.map(function(p,i){ return `<div style="position:relative;width:64px;height:64px;border-radius:8px;background:#EFECE3;overflow:hidden"><img data-ph="${p.id}" data-url="${esc(p.url||'')}" style="width:100%;height:100%;object-fit:cover"/><button type="button" onclick="ebPhotoRemove('${path}',${i})" aria-label="Remove photo" style="position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,.65);color:#fff;font-size:12px;cursor:pointer">✕</button></div>`; }).join('')
-    +`<input type="file" id="${iid}" accept="image/*" capture="environment" style="display:none" onchange="ebPhotoChosen('${path}',this)"/><button type="button" onclick="document.getElementById('${iid}').click()" style="height:64px;min-width:78px;padding:0 10px;border-radius:8px;border:1px dashed #A39E8C;background:#fff;color:#1A1A1A;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">📷 Photo${a.length?' ('+a.length+')':''}</button></div>`;
+    +a.map(function(p,i){ const x=`<button type="button" onclick="ebPhotoRemove('${path}',${i})" aria-label="Remove" style="position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,.65);color:#fff;font-size:12px;cursor:pointer">✕</button>`;
+      return p.kind==='pdf'?`<div style="position:relative;width:64px;height:64px;border-radius:8px;background:#F3EEE2;overflow:hidden;cursor:pointer" onclick="ebOpenDoc('${p.id}','${esc(p.url||'')}')"><div style="font-size:24px;text-align:center;margin-top:6px">📄</div><div style="font-size:9px;line-height:1.1;padding:0 3px;text-align:center;overflow:hidden;max-height:22px">${esc(p.name||'PDF')}</div>${x}</div>`
+        :`<div style="position:relative;width:64px;height:64px;border-radius:8px;background:#EFECE3;overflow:hidden"><img data-ph="${p.id}" data-url="${esc(p.url||'')}" style="width:100%;height:100%;object-fit:cover"/>${x}</div>`; }).join('')
+    +(opt.doc?`<input type="file" id="${iid}" accept="image/*,application/pdf" multiple style="display:none" onchange="ebPhotoChosen('${path}',this)"/><button type="button" onclick="document.getElementById('${iid}').click()" style="${btn}">📎 Add file${a.length?' ('+a.length+')':''}</button>`
+      :`<input type="file" id="${iid}" accept="image/*" capture="environment" style="display:none" onchange="ebPhotoChosen('${path}',this)"/><input type="file" id="${iid}_g" accept="image/*" multiple style="display:none" onchange="ebPhotoChosen('${path}',this)"/><button type="button" onclick="document.getElementById('${iid}').click()" style="${btn}">📷 Photo${a.length?' ('+a.length+')':''}</button><button type="button" onclick="document.getElementById('${iid}_g').click()" style="${btn};min-width:64px" title="Add from the gallery">🖼 Gallery</button>`)
+    +`</div>`;
 }
 async function ebPhotoChosen(path,input){
-  const f=input.files&&input.files[0]; if(!f) return; input.value='';
-  showSaveToast('Saving photo…');
-  try{
-    const blob=await shrinkImageFile(f,1600,0.8); const id=uid();
-    await ebPhotoPut(id,blob);
-    const job=ebJob(); if(!job) return; let a=ebGet(job,path); if(!Array.isArray(a)){ a=[]; ebSet(job,path,a); }
-    a.push({id:id,url:'',at:new Date().toISOString()}); ebPut(job); ebPaint(); showSaveToast('Photo saved');
-  }catch(e){ showSaveToast('Could not save that photo. Please take it again.'); }
+  const fs=Array.from(input.files||[]); input.value=''; if(!fs.length) return;
+  showSaveToast('Saving '+(fs.length>1?fs.length+' files':'file')+'…'); let ok=0;
+  for(let k=0;k<fs.length;k++){ const f=fs[k];
+    try{
+      const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||''); const id=uid();
+      const blob=pdf?f:await shrinkImageFile(f,1600,0.8);
+      await ebPhotoPut(id,blob);
+      const job=ebJob(); if(!job) return; let a=ebGet(job,path); if(!Array.isArray(a)){ a=[]; ebSet(job,path,a); }
+      a.push(pdf?{id:id,url:'',at:new Date().toISOString(),kind:'pdf',ext:'pdf',name:f.name||'document.pdf'}:{id:id,url:'',at:new Date().toISOString()}); ebPut(job); ok++;
+    }catch(e){}
+  }
+  ebPaint(); showSaveToast(ok===fs.length?'Saved':'Saved '+ok+' of '+fs.length+'. Please add the rest again.');
 }
-function ebPhotoRemove(path,i){ if(!confirm('Remove this photo?')) return; const job=ebJob(); const a=ebGet(job,path)||[]; const g=a.splice(i,1)[0]; if(g) ebPhotoDel(g.id); ebPut(job); ebPaint(); }
+function ebPhotoRemove(path,i){ if(!confirm('Remove this file?')) return; const job=ebJob(); const a=ebGet(job,path)||[]; const g=a.splice(i,1)[0]; if(g) ebPhotoDel(g.id); ebPut(job); ebPaint(); }
 async function ebPaintThumbs(){ const els=document.querySelectorAll('img[data-ph]:not([src])'); for(let i=0;i<els.length;i++){ const b=await ebPhotoGet(els[i].getAttribute('data-ph')); if(b) els[i].src=URL.createObjectURL(b); else if(els[i].getAttribute('data-url')) els[i].src=els[i].getAttribute('data-url'); } }
 
 // ── sync: photos first, then the job ──
@@ -11327,7 +11338,7 @@ async function ebSyncAll(){
       const job=ebLoad().find(function(j){ return j.id===ids[k]; }); if(!job) continue;
       const stamp=job.updated;
       const ph=ebAllPhotos(job).filter(function(p){ return !p.url; }); const done={};
-      for(let i=0;i<ph.length;i++){ const b=await ebPhotoGet(ph[i].id); if(!b) continue; const u=await sbUploadFile('ebar/'+job.id+'/'+ph[i].id+'.jpg', b); if(u) done[ph[i].id]=u; }
+      for(let i=0;i<ph.length;i++){ const b=await ebPhotoGet(ph[i].id); if(!b) continue; const u=await sbUploadFile('ebar/'+job.id+'/'+ph[i].id+'.'+(ph[i].ext||'jpg'), b); if(u) done[ph[i].id]=u; }
       const list=ebLoad(); const cur=list.find(function(j){ return j.id===ids[k]; }); if(!cur) continue;
       ebAllPhotos(cur).forEach(function(p){ if(done[p.id]) p.url=done[p.id]; });
       ebSaveAll(list);
@@ -11358,9 +11369,9 @@ function ebStart(){ const j=ebNewJob(); ebPut(j); ebOpen(j.id); }
 function ebDeleteJob(){ const j=ebJob(); if(!j) return; if(!confirm('Delete this whole inspection for '+(j.site||'this site')+'? This cannot be undone.')) return; ebAllPhotos(j).forEach(function(p){ ebPhotoDel(p.id); }); ebSaveAll(ebLoad().filter(function(x){ return x.id!==j.id; })); try{ sbDelete('ebar_jobs','id=eq.'+encodeURIComponent(j.id)); }catch(e){} ebClose(); }
 function ebPaint(){
   const y=window.scrollY; const job=EB.job?ebJob():null; if(EB.job&&!job){ EB.job=null; }
-  const V={home:ebHome,property:ebProperty,cond:ebCond,tests:ebTests,measure:ebMeasure,findings:ebFindings,spec:ebSpec,repairs:ebRepairs,summary:ebSummary,budget:ebBudget,phasing:ebPhasing,limits:ebLimits,finish:ebFinish};
+  const V={home:ebHome,property:ebProperty,cond:ebCond,tests:ebTests,measure:ebMeasure,findings:ebFindings,spec:ebSpec,repairs:ebRepairs,summary:ebSummary,budget:ebBudget,phasing:ebPhasing,limits:ebLimits,finish:ebFinish,docs:ebDocs,shots:ebShots,earth:ebEarth};
   $('pageBody').innerHTML=job?(V[EB.view]||ebHome)(job):ebList();
-  window.scrollTo(0,y); ebPaintThumbs();
+  window.scrollTo(0,y); ebPaintThumbs(); if(job&&EB.view==='earth') ebMapInit();
 }
 function ebList(){
   const all=ebLoad().slice().sort(function(a,b){ return String(b.updated||'').localeCompare(String(a.updated||'')); });
@@ -11371,17 +11382,23 @@ function ebList(){
   return h+all.map(function(j){ const c=ebCover(j); const ok=c.filter(function(x){ return !x.miss.length; }).length;
     return `<div class="ledger-card" style="padding:12px 14px;margin-bottom:10px;cursor:pointer" onclick="ebOpen('${j.id}')"><div style="display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div style="font-size:14px;font-weight:800;color:#1A1A1A">${esc(j.site||'(no site name yet)')}</div><div style="font-size:11.5px;color:#8A8470;margin-top:2px">${esc(j.client||'')}${j.client?' · ':''}${esc(j.date||'')} · ${(j.buildings||[]).length} building${(j.buildings||[]).length!==1?'s':''}</div></div><div style="flex:0 0 auto;font-size:13px;font-weight:800;color:${ok===12?'#3F5A4C':'#8B1A1A'}">${ok}/12</div></div><div style="font-size:11px;color:#8A8470;margin-top:6px">${esc(j.status||'')} · ${ebSyncText(j)}</div></div>`; }).join('');
 }
-function ebTop(t,sub,back){ return `<button onclick="${back||"ebGo('home')"}" style="background:#EFECE3;border:none;border-radius:9px;min-height:40px;padding:0 14px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;margin-bottom:10px">← Back</button><div class="page-title" style="margin:0;font-size:22px">${t}</div><div class="snap-meta" style="margin-bottom:10px">${sub||''}</div>`; }
+function ebTop(t,sub,back){ return `<button onclick="${back||"ebGo('home')"}" style="background:#EFECE3;border:none;border-radius:9px;min-height:40px;padding:0 14px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;margin-bottom:10px">← Back</button><div class="page-title" style="margin:0;font-size:22px">${t}</div><div class="snap-meta" style="margin-bottom:10px">${sub||''}</div>`+(EB.job?ebNeedBox(EB.view):''); }
 function ebDone(){ return `<button class="cta-btn" style="margin-top:14px" onclick="ebGo('home')">Done: back to the board</button>`; }
 function ebPickB(job,view){ const B=job.buildings||[]; if(B.length<2) return ''; return `<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px">`+B.map(function(b,i){ const on=i===EB.b; return `<button onclick="ebGo('${view}',${i})" style="flex:0 0 auto;min-height:40px;padding:0 13px;border-radius:9px;border:none;background:${on?'#1A1A1A':'#EFECE3'};color:${on?'#fff':'#1A1A1A'};font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">${esc(b.name||'Building '+(i+1))}</button>`; }).join('')+`</div>`; }
 function ebNeedB(job,t){ if((job.buildings||[]).length) return ''; return ebTop(t,'')+`<div style="padding:20px;text-align:center;color:#8A8470">Add the buildings first.</div><button class="cta-btn" onclick="ebGo('property')">Add buildings</button>`; }
 function ebHome(j){
   const c=ebCover(j); const ok=c.filter(function(x){ return !x.miss.length; }).length;
   let h=ebTop(esc(j.site||'New inspection'),`<span id="ebSyncState">${ebSyncText(j)}</span>`,'ebClose()');
-  h+=ebCard(ebF('Site / property','site',j)+ebF('Client','client',j)+`<div style="display:flex;gap:8px">${ebF('Contact on site','contact',j,{flex:1})}${ebF('Phone','phone',j,{flex:1,type:'tel'})}</div><div style="display:flex;gap:8px">${ebF('Date','date',j,{flex:1,type:'date'})}${ebF('Report no.','reportNo',j,{flex:1})}</div><div style="display:flex;gap:8px">${ebF('Lead','lead',j,{flex:1})}${ebF('Assistant','assistant',j,{flex:1})}</div>`+ebF('Weather today / rain in last 48 hours','weather',j,{mb:0}));
-  h+=ebH('Coverage board: '+ok+' of 12 complete','Tap a section to fill it in. Red lists what is still missing.');
+  h+=ebCard(ebF('Site / property','site',j)+ebF('Client','client',j)+`<div style="display:flex;gap:8px">${ebF('Contact on site','contact',j,{flex:1})}${ebF('Phone','phone',j,{flex:1,type:'tel'})}</div><div style="display:flex;gap:8px">${ebF('Date','date',j,{flex:1,type:'date'})}${ebF('Report no.','reportNo',j,{flex:1})}</div>`+ebF('Address','address',j,{ph:'Street, suburb, town (used for the satellite view)'})+`<div style="display:flex;gap:8px">${ebF('Lead','lead',j,{flex:1})}${ebF('Assistant','assistant',j,{flex:1})}</div>`+ebF('Weather today / rain in last 48 hours','weather',j,{mb:0}));
+  const sm=ebShotMiss(j), st=ebShotTotal(j), dc=ebDocCount(j);
+  const tool=function(ico,t,sub,v,done){ return `<div class="ledger-card" onclick="ebGo('${v}')" style="padding:11px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:center;cursor:pointer"><div style="flex:0 0 34px;height:34px;border-radius:9px;background:${done?'#3F5A4C':'#1A1A1A'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px">${done?'✓':ico}</div><div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:800">${t}</div><div style="font-size:11.5px;color:#8A8470">${sub}</div></div><div style="color:#A39E8C">›</div></div>`; };
+  h+=ebH('Tools');
+  h+=tool('📎','Documents: PO, quote, plans',(j.poNumber?'PO '+esc(j.poNumber)+' · ':'No PO number yet · ')+dc+' file'+(dc!==1?'s':''),'docs',!!(j.poNumber&&dc));
+  h+=tool('📷','Photo checklist',(st-sm.length)+' of '+st+' photo items done'+(sm.length?' · next: '+esc(sm[0]):''),'shots',!sm.length&&st>0);
+  h+=tool('🛰','Satellite & measure',(j.buildings||[]).filter(function(b){ return b.earth; }).length+' of '+(j.buildings||[]).length+' buildings outlined'+(j.address?'':' · add the address'),'earth',(j.buildings||[]).length>0&&(j.buildings||[]).every(function(b){ return b.earth; }));
+  h+=ebH('Coverage board: '+ok+' of 12 complete','Each section is one part of the report. Red lists what is still missing.');
   h+=c.map(function(s){ const done=!s.miss.length;
-    return `<div class="ledger-card" style="padding:0;margin-bottom:8px;overflow:hidden"><div onclick="ebGo('${s.v}')" style="display:flex;gap:10px;align-items:center;padding:11px 12px;cursor:pointer"><div style="flex:0 0 30px;height:30px;border-radius:50%;background:${done?'#3F5A4C':'#EFECE3'};color:${done?'#fff':'#1A1A1A'};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12.5px">${done?'✓':s.n}</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:800">${esc(s.t)}</div><div style="font-size:11px;color:#8A8470">${s.who}${s.per?' · per building':''}</div></div><div style="color:#A39E8C">›</div></div>${done?'':`<div style="padding:0 12px 9px 52px;font-size:11px;color:#B2342A;line-height:1.4">${esc(s.miss.slice(0,3).join(' · '))}${s.miss.length>3?' · and '+(s.miss.length-3)+' more':''}</div>`}<div style="padding:0 12px 6px 52px">${ebTick('Lead checked','check.'+s.n,j)}</div></div>`; }).join('');
+    return `<div class="ledger-card" style="padding:0;margin-bottom:8px;overflow:hidden"><div onclick="ebGo('${s.v}')" style="display:flex;gap:10px;align-items:center;padding:11px 12px;cursor:pointer"><div style="flex:0 0 30px;height:30px;border-radius:50%;background:${done?'#3F5A4C':'#EFECE3'};color:${done?'#fff':'#1A1A1A'};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12.5px">${done?'✓':s.n}</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:800">${esc(s.t)}</div><div style="font-size:11px;color:#8A8470">Report ${EB_PAGES[s.n]} · ${s.who}${s.per?' · per building':''}</div></div><div style="color:#A39E8C">›</div></div>${done?'':`<div style="padding:0 12px 9px 52px;font-size:11px;color:#B2342A;line-height:1.4">${esc(s.miss.slice(0,3).join(' · '))}${s.miss.length>3?' · and '+(s.miss.length-3)+' more':''}</div>`}<div style="padding:0 12px 6px 52px">${ebTick('Lead checked','check.'+s.n,j)}</div></div>`; }).join('');
   h+=`<button class="cta-btn" style="margin-top:8px" onclick="ebGo('finish')">Finish the inspection →</button>`;
   h+=`<button class="cta-btn ghost" style="margin-top:8px;color:#B2342A" onclick="ebDeleteJob()">🗑 Delete this inspection</button>`;
   return h;
@@ -11431,8 +11448,11 @@ function ebMeasure(j){
   const miss=ebNeedB(j,'Measurements'); if(miss) return miss; if(!j.buildings[EB.b]) EB.b=0;
   const p='buildings.'+EB.b;
   let h=ebTop('Measurements','Section 9: within 5%. Write “estimated” in the note if you could not reach it.')+ebPickB(j,'measure');
+  const bb=j.buildings[EB.b], e=bb.earth;
+  h+=ebCard(`<div style="font-size:13px;font-weight:800;margin-bottom:4px">🛰 Satellite outline</div><div style="font-size:12px;color:#8A8470;margin-bottom:8px">${e?'Outlined: perimeter '+e.perim+' m, footprint '+e.area+' m². North '+e.faces.North+' m · East '+e.faces.East+' m · South '+e.faces.South+' m · West '+e.faces.West+' m.':'Not outlined yet. Outline the building on the satellite and the lengths fill in below.'}</div><button type="button" class="cta-btn ghost" style="margin:0;min-height:42px" onclick="ebGo('earth')">${e?'Redo on the satellite':'Measure on the satellite'}</button>`+ebPhotos(p+'.earthImg.photos',j));
   h+=ebH('Walls by side','Length × height, less windows and doors. Include parapets.');
-  h+=EB_SIDES.map(function(s){ const q=p+'.walls.'+s; return ebCard(`<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;margin-bottom:6px"><span>${s}</span><span data-calc="net|${q}">${ebCalcText('net',j,q)}</span></div><div style="display:flex;gap:6px">${ebF('Length m',q+'.l',j,{flex:1,num:1,mb:6})}${ebF('Height m',q+'.h',j,{flex:1,num:1,mb:6})}${ebF('Openings m²',q+'.o',j,{flex:1,num:1,mb:6})}</div>`+ebF('Note',q+'.note',j,{mb:0})); }).join('');
+  h+=`<button type="button" class="cta-btn ghost" style="margin:0 0 10px;min-height:42px" onclick="ebStoreyHeights()">📐 Fill empty heights from storeys × 3 m</button>`;
+  h+=EB_SIDES.map(function(s){ const q=p+'.walls.'+s; const w=(bb.walls||{})[s]||{}; return ebCard(`<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;margin-bottom:6px"><span>${s}</span><span data-calc="net|${q}">${ebCalcText('net',j,q)}</span></div><div style="display:flex;gap:6px">${ebF('Length m',q+'.l',j,{flex:1,num:1,mb:6})}${ebF('Height m',q+'.h',j,{flex:1,num:1,mb:6})}${ebF('Openings m²',q+'.o',j,{flex:1,num:1,mb:6})}</div>`+(w.l||w.h?`<label style="${EB_LBL}">Length came from</label>`+ebChips(q+'.src',['Tape/laser','Satellite','Plans'],j):'')+(w.hsrc?`<div style="font-size:11px;color:#8A6D1F;margin:-2px 0 6px">Height: ${esc(w.hsrc)}</div>`:'')+ebF('Note',q+'.note',j,{mb:0})); }).join('');
   h+=`<div class="ledger-card" style="padding:12px;margin-bottom:10px;display:flex;justify-content:space-between;font-weight:800;font-size:14px"><span>Total walls</span><span data-calc="total|${p}">${ebCalcText('total',j,p)}</span></div>`;
   h+=ebH('Other surfaces')+EB_OTHER.map(function(o,i){ const q=p+'.other.'+i; return ebCard(`<div style="display:flex;gap:8px;align-items:flex-end">${ebF(esc(o[0])+' ('+o[1]+')',q+'.qty',j,{flex:2,num:1,mb:0})}<div style="flex:1">${ebTick('N/A',q+'.na',j)}</div></div>`+ebF('How worked out',q+'.how',j,{mb:0})); }).join('');
   h+=ebH('Drainage count')+EB_DRAIN.map(function(o,i){ const q=p+'.drain.'+i; return ebCard(`<div style="display:flex;gap:8px;align-items:flex-end">${ebF(esc(o),q+'.n',j,{flex:1,num:1,mb:0})}<div style="flex:1">${ebTick('Blocked',q+'.blocked',j)}</div></div>`+ebF('Extra needed / note',q+'.extra',j,{mb:0})); }).join('');
@@ -11481,8 +11501,222 @@ function ebFinish(j){
   h+=ebCard(EB_GATE.map(function(e,i){ return ebTick(e,'gate.'+i,j); }).join('')+ebTick('Photos have finished uploading, or will upload when there is signal','gate.photos',j));
   h+=ebCard(`<label style="${EB_LBL}">Status</label>`+ebChips('status',['Inspecting','Ready for report','Report done'],j)+ebF('Report date promised','reportDate',j,{type:'date',mb:0}));
   h+=`<div style="font-size:12px;color:#8A8470;margin:0 0 10px"><span id="ebSyncState">${ebSyncText(j)}</span></div>`;
-  h+=`<button class="cta-btn" onclick="ebSyncNow()">☁ Back up now</button><button class="cta-btn ghost" style="margin-top:8px" onclick="ebDownload()">⬇ Download job file</button>`;
+  h+=`<button class="cta-btn" onclick="ebSyncNow()">☁ Back up now</button><button class="cta-btn ghost" style="margin-top:8px" onclick="ebDownload()">⬇ Download job file</button><button class="cta-btn" style="margin-top:14px;background:#3F5A4C" onclick="ebSendReport()">📤 Send for report</button>`;
   return h+`<button class="cta-btn ghost" style="margin-top:8px" onclick="ebGo('home')">← Back to the board</button>`;
+}
+// ── EBAR v2: documents, named photo checklist, "what I need" boxes, satellite measuring, send for report ──
+const EB_PAGES={1:'page 3',2:'page 4',3:'page 4',4:'page 5',5:'pages 6–8',6:'page 9',7:'page 10',8:'page 11',9:'page 12',10:'page 13',11:'page 14',12:'page 15'};
+const EB_NEED={
+  docs:['The client’s official <b>purchase order</b> (PDF or a photo of it) and the PO number.','<b>Our quotation</b> as sent.','<b>Building plans or elevations</b> if the client has them: they make the measurements far more accurate.','Anything else: site induction, access letters, old reports, warranties.'],
+  shots:['Every photo on this list, taken on site (or added from your gallery afterwards).','A <b>full view of every side</b> of every building, from far enough back to see it top to bottom.','The <b>cover photo</b>: the best-looking full view, landscape, sun behind you.','Tick N/A where a building does not have that item.'],
+  earth:['Type the <b>address</b> and tap <b>Find</b>. The app fetches the satellite picture itself.','Tap the <b>corners of the building</b> in order, then tap the first corner again to close the shape.','The app measures every side, works out which way it faces (N/E/S/W) and the roof area.','<b>Save to the building</b>: the lengths go into Measurements and the picture is kept for the report. Do one outline per building.'],
+  property:['Every building named, with its use, storeys, wall type and roof type (report page 4).','All 4 sides and the roof of each building walked, and anything you could not reach.','Which tests you used, and a sketch or the satellite picture showing north and where you tested.'],
+  cond:['Rate <b>all 14 elements</b> for every building: Good, Fair, Poor or N/A (the table on report page 4).','For every Fair or Poor: the main defect, the surface/material, a priority and <b>1 photo</b>.'],
+  tests:['<b>Moisture</b>: at least 2 locations per building (a wall base and under a window). 6 readings each. Photo of the <b>meter screen with the wall behind it</b>.','<b>Film thickness (DFT)</b>: 3 locations per building, 3 tests each. Photo of the <b>gauge or microscope reading</b>. Write down the paint product if known.','<b>Cracks</b>: each type of crack, width with the crack card <b>in the photo</b>, and the length.'],
+  findings:['<b>4 to 8 findings</b>: the problems that drive the work (report pages 6–8).','Each one: a short title, where, priority, what we found, why it happens, the fix.','<b>2 photos each</b>: one wide (where it is) and one close-up (what it is).'],
+  spec:['For every surface: the existing coating and its state. Do the <b>rub test</b> (chalky?) and the <b>tape test</b> (flaking?).','The preparation it needs, and the system or product you would suggest (report pages 9 and 11).'],
+  repairs:['A quantity for every repair type, for the whole site. Enter <b>0</b> if there is none (report page 10).','Metres for cracks and joints, a count for windows and sills, m² for damp and loose plaster.'],
+  measure:['Every side: <b>length × height</b>, less windows and doors (report page 12, the Bill of Quantities).','Lengths can come from the <b>satellite outline</b>; heights from the laser, or storeys × 3 m. Say where each figure came from.','Other surfaces in m², and the drainage counts: gutters, downpipes, outlets.'],
+  summary:['Your overall rating and timing, and the one main message for the client (report page 3).'],
+  budget:['Access (ladders, scaffolding, cherry picker), the highest working height and working-hour limits (report page 13).'],
+  phasing:['Place each finding in a phase: quick wins, before the rains, within 12 months, when budget allows (report page 14).','What the client told you about maintenance and when it was last painted.'],
+  limits:['Every area you could not reach and why, and where you looked at it from instead (report page 15).','Whether a structural engineer is needed.']
+};
+const EB_SHOTS_JOB=[
+  ['cover','Cover photo','The best full view of the property, landscape, sun behind you. Used on the front page.',1,0],
+  ['entrance','Entrance & name board','The main entrance with the property name or sign visible.',1,1],
+  ['earth','Satellite picture of the site','Made by the app: tap “🛰 Satellite & measure”. You can also add a screenshot.',1,0],
+  ['boundary','Boundary walls, gates & palisades','A wide photo of each boundary, plus close-ups of damage.',2,1],
+  ['parking','Parking, paving & road marking','A wide view, plus close-ups of faded lines and arrows.',1,1],
+  ['before','“Before” photos from repeatable spots','3–4 photos from spots you can stand on again after the work, for before-and-after.',3,1]
+];
+const EB_SHOTS_B=[
+  ['North','North side: full view','Far enough back to see the whole side, top to bottom.',1,0],
+  ['East','East side: full view','Far enough back to see the whole side, top to bottom.',1,0],
+  ['South','South side: full view','Far enough back to see the whole side, top to bottom.',1,0],
+  ['West','West side: full view','Far enough back to see the whole side, top to bottom.',1,0],
+  ['roof','Roof','An overview, then close-ups of ridges, fixings, laps and the coating.',3,1],
+  ['drain','Gutters, outlets & downpipes','Each type, and every blocked outlet or rusted gutter.',2,1],
+  ['parapet','Parapets & flat tops','Parapet tops, coping joints and flat-roof waterproofing.',1,1],
+  ['windows','Windows, sills & reveals','Close-ups of the sealant at the frame and the sill, on the worst side.',2,1],
+  ['soffit','Soffits, ceilings & concrete edges','Undersides of roofs, balconies and walkway edges.',1,1],
+  ['steel','Steelwork','Balustrades, handrails, pergolas, awnings: rust at edges and joints.',2,1],
+  ['coating','Existing paint','Your hand after the rub test, the tape after the tape test, any old paint tin or label.',1,1]
+];
+const EB_DOCS=[['po','Purchase order','The client’s official PO: PDF, or a photo of it.'],['quote','Our quotation','The quotation we sent.'],['plans','Building plans & drawings','Elevations and floor plans, if the client has them.'],['other','Other documents','Site induction, access letters, old reports, warranties.']];
+
+function ebNeedBox(view){
+  const L=EB_NEED[view]; if(!L) return '';
+  return `<details open style="background:#FBF3E2;border:1px solid #EAD9AE;border-radius:10px;padding:9px 12px;margin:0 0 12px"><summary style="font-size:12px;font-weight:800;color:#6b5a2b;cursor:pointer">📋 What I need from you here</summary><ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.45;color:#4a3f1f">${L.map(function(x){ return '<li style="margin-bottom:3px">'+x+'</li>'; }).join('')}</ul></details>`;
+}
+function ebShotDone(o,key,min){ const s=(o.shots||{})[key]||{}; return !!s.na||((s.photos||[]).length>=min); }
+function ebShotMiss(j){
+  const out=[];
+  EB_SHOTS_JOB.forEach(function(s){ if(!ebShotDone(j,s[0],s[3])) out.push(s[1]); });
+  (j.buildings||[]).forEach(function(b){ EB_SHOTS_B.forEach(function(s){ if(!ebShotDone(b,s[0],s[3])) out.push((b.name||'Building')+': '+s[1]); }); });
+  return out;
+}
+function ebShotTotal(j){ return EB_SHOTS_JOB.length+(j.buildings||[]).length*EB_SHOTS_B.length; }
+function ebDocCount(j){ return EB_DOCS.reduce(function(n,d){ return n+(((j.docs||{})[d[0]]||{}).photos||[]).length; },0); }
+
+function ebShotRow(o,base,s,j){
+  const q=base+'shots.'+s[0]; const done=ebShotDone(o,s[0],s[3]); const n=(((o.shots||{})[s[0]]||{}).photos||[]).length;
+  return ebCard(`<div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:0 0 26px;height:26px;border-radius:50%;background:${done?'#3F5A4C':'#EFECE3'};color:${done?'#fff':'#8A8470'};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px">${done?'✓':n+'/'+s[3]}</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:800">${esc(s[1])}</div><div style="font-size:11.5px;color:#8A8470;line-height:1.4">${esc(s[2])}${s[3]>1?' At least '+s[3]+'.':''}</div></div>${s[4]?`<div style="flex:0 0 auto">${ebTick('N/A',q+'.na',j)}</div>`:''}</div>`+(((o.shots||{})[s[0]]||{}).na?'':ebPhotos(q+'.photos',j)));
+}
+function ebShots(j){
+  let h=ebTop('Photo checklist','Every photo the report needs. Each turns green when it is done.');
+  h+=ebH('Whole site')+EB_SHOTS_JOB.map(function(s){ return ebShotRow(j,'',s,j)+(s[0]==='earth'?`<button type="button" class="cta-btn ghost" style="margin:-4px 0 10px;min-height:40px" onclick="ebGo('earth')">🛰 Open the satellite view</button>`:''); }).join('');
+  if(!(j.buildings||[]).length) return h+ebCard(`<div style="text-align:center;color:#8A8470;font-size:13px">Add the buildings (section 2) to get the photo list for each building.</div><button class="cta-btn" style="margin-top:8px" onclick="ebGo('property')">Add buildings</button>`)+ebDone();
+  if(!j.buildings[EB.b]) EB.b=0;
+  const b=j.buildings[EB.b], base='buildings.'+EB.b+'.';
+  h+=ebH('Per building: '+esc(b.name||'Building'))+ebPickB(j,'shots')+EB_SHOTS_B.map(function(s){ return ebShotRow(b,base,s,j); }).join('');
+  const m=(b.moist||[]), d=(b.dft||[]), c=(b.cracks||[]);
+  const ph=function(a){ return a.filter(function(r){ return (r.photos||[]).length; }).length; };
+  h+=ebH('Test photos for this building','These are taken in Test results, next to each reading.')+ebCard(`<div style="font-size:13px;line-height:1.8">💧 Moisture: <b>${ph(m)} of ${m.length}</b> locations have a photo${m.length<2?' · <span style="color:#B2342A">need at least 2 locations</span>':''}<br>📏 Film thickness: <b>${ph(d)} of ${d.length}</b> have a photo${d.length<3?' · <span style="color:#B2342A">need 3 locations</span>':''}<br>〰 Cracks: <b>${ph(c)} of ${c.length}</b> have a photo${!c.length&&!b.noCracks?' · <span style="color:#B2342A">none logged</span>':''}</div><button class="cta-btn ghost" style="margin-top:8px;min-height:40px" onclick="ebGo('tests')">Go to Test results</button>`);
+  const f=(j.findings||[]); const f2=f.filter(function(x){ return (x.photos||[]).length>=2; }).length;
+  h+=ebCard(`<div style="font-size:13px">🔎 Findings with 2 photos: <b>${f2} of ${f.length}</b></div><button class="cta-btn ghost" style="margin-top:8px;min-height:40px" onclick="ebGo('findings')">Go to Key findings</button>`);
+  return h+ebDone();
+}
+function ebDocs(j){
+  let h=ebTop('Documents','The PO, our quote, plans and anything else for this job.');
+  h+=ebCard(`<div style="display:flex;gap:8px">${ebF('PO number','poNumber',j,{flex:1})}${ebF('PO amount (excl. VAT)','poAmount',j,{flex:1,num:1})}</div>`+ebF('Invoice to (company on the PO)','poCompany',j,{mb:0}));
+  h+=EB_DOCS.map(function(d){ return ebCard(`<div style="font-size:13px;font-weight:800">${esc(d[1])}</div><div style="font-size:11.5px;color:#8A8470">${esc(d[2])}</div>`+ebPhotos('docs.'+d[0]+'.photos',j,{doc:1})); }).join('');
+  return h+ebDone();
+}
+
+// ── satellite view: fetched from the address, measure by tapping corners ──
+let EBM=null;
+const EBM_TILE='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
+function ebmW(lat,lng,z){ const s=256*Math.pow(2,z); const sn=Math.sin(lat*Math.PI/180); return {x:(lng+180)/360*s, y:(0.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*s}; }
+function ebmLL(x,y,z){ const s=256*Math.pow(2,z); const n=Math.PI-2*Math.PI*y/s; return {lng:x/s*360-180, lat:180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)))}; }
+function ebmDist(a,b){ const R=6371000, r=Math.PI/180; const dl=(b.lat-a.lat)*r, dn=(b.lng-a.lng)*r; const h=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)*Math.sin(dn/2); return 2*R*Math.asin(Math.sqrt(h)); }
+function ebmXY(p,o){ const k=Math.cos(o.lat*Math.PI/180)*111320; return {x:(p.lng-o.lng)*k, y:(p.lat-o.lat)*110540}; }
+function ebmShape(pts,closed){
+  const out={edges:[],perim:0,area:0,faces:{North:0,East:0,South:0,West:0}};
+  if(pts.length<2) return out;
+  const o=pts[0], P=pts.map(function(p){ return ebmXY(p,o); });
+  let sa=0; if(closed&&P.length>2){ for(let i=0;i<P.length;i++){ const a=P[i], b=P[(i+1)%P.length]; sa+=a.x*b.y-b.x*a.y; } }
+  out.area=Math.round(Math.abs(sa)/2);
+  const n=closed?pts.length:pts.length-1;
+  for(let i=0;i<n;i++){
+    const a=P[i], b=P[(i+1)%P.length]; const len=Math.round(ebmDist(pts[i],pts[(i+1)%pts.length])*10)/10;
+    let face='';
+    if(closed&&P.length>2){ const dx=b.x-a.x, dy=b.y-a.y; const nx=sa>0?dy:-dy, ny=sa>0?-dx:dx; const brg=(Math.atan2(nx,ny)*180/Math.PI+360)%360; face=brg>=315||brg<45?'North':brg<135?'East':brg<225?'South':'West'; out.faces[face]=Math.round((out.faces[face]+len)*10)/10; }
+    out.edges.push({len:len,face:face}); out.perim+=len;
+  }
+  out.perim=Math.round(out.perim*10)/10; return out;
+}
+function ebEarth(j){
+  let h=ebTop('Satellite & measure','Fetched from the address. Tap the corners of a building to measure it.');
+  h+=ebCard(ebF('Address of the property','address',j,{ph:'e.g. 123 Rivonia Road, Sandown, Sandton'})+`<button type="button" class="cta-btn" style="margin:0;min-height:44px" onclick="ebmFind()">🔎 Find on the satellite</button><div id="ebmMsg" style="font-size:12px;color:#8A8470;margin-top:6px">${j.geo?'Found: '+esc(j.geo.label||''):''}</div>`);
+  if((j.buildings||[]).length>1) h+=`<div style="font-size:11px;font-weight:700;color:#8A8470;margin-bottom:4px">Measuring building:</div>`+ebPickB(j,'earth');
+  h+=`<div style="position:relative;border-radius:10px;overflow:hidden;background:#2b2b2b;margin-bottom:8px"><canvas id="ebmCv" style="display:block;width:100%;height:380px;touch-action:none;cursor:crosshair"></canvas>
+    <div style="position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:6px"><button type="button" onclick="ebmZoom(1)" style="width:42px;height:42px;border-radius:9px;border:none;background:#fff;font-size:22px;font-weight:800;cursor:pointer">＋</button><button type="button" onclick="ebmZoom(-1)" style="width:42px;height:42px;border-radius:9px;border:none;background:#fff;font-size:22px;font-weight:800;cursor:pointer">－</button></div></div>`;
+  h+=`<div style="display:flex;gap:6px;margin-bottom:8px"><button type="button" class="cta-btn ghost" style="margin:0;min-height:42px;flex:1" onclick="ebmUndo()">↶ Undo corner</button><button type="button" class="cta-btn ghost" style="margin:0;min-height:42px;flex:1" onclick="ebmClear()">✕ Start again</button></div>`;
+  h+=`<div id="ebmRes"></div>`;
+  h+=`<button type="button" class="cta-btn" style="margin-top:6px" onclick="ebmSave(1)">💾 Save outline to the building</button><button type="button" class="cta-btn ghost" style="margin-top:8px" onclick="ebmSave(0)">📸 Save picture of the whole site</button>`;
+  h+=`<div style="font-size:11px;color:#8A8470;margin-top:8px;line-height:1.4">Drag to move, ＋ / － to zoom, tap to add a corner. Tap the first corner again to close the shape. Satellite measurements are within about 1 metre; heights still come from the laser or the storeys.</div>`;
+  return h+ebDone();
+}
+function ebmState(){
+  const j=ebJob(); if(!EBM||EBM.job!==j.id||EBM.b!==EB.b){
+    const b=(j.buildings||[])[EB.b]; const e=b&&b.earth;
+    EBM={job:j.id,b:EB.b,lat:(e&&e.lat)||(j.geo&&j.geo.lat)||-26.1043,lng:(e&&e.lng)||(j.geo&&j.geo.lng)||28.0599,z:(e&&e.z)||(j.geo?19:16),pts:e&&e.pts?e.pts.slice():[],closed:!!(e&&e.closed),tiles:{}};
+  }
+  return EBM;
+}
+function ebMapInit(){
+  const cv=$('ebmCv'); if(!cv) return; const M=ebmState();
+  const dpr=window.devicePixelRatio||1; cv.width=Math.round(cv.clientWidth*dpr); cv.height=Math.round(cv.clientHeight*dpr);
+  let down=null, moved=false;
+  cv.onpointerdown=function(e){ down={x:e.clientX,y:e.clientY}; moved=false; cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove=function(e){ if(!down) return; const dx=e.clientX-down.x, dy=e.clientY-down.y; if(!moved&&Math.abs(dx)+Math.abs(dy)<7) return; moved=true; const c=ebmW(M.lat,M.lng,M.z); const ll=ebmLL(c.x-dx,c.y-dy,M.z); M.lat=ll.lat; M.lng=ll.lng; down={x:e.clientX,y:e.clientY}; ebmDraw(); };
+  cv.onpointerup=function(e){ if(down&&!moved){ const r=cv.getBoundingClientRect(); ebmTap(e.clientX-r.left,e.clientY-r.top); } down=null; };
+  cv.onwheel=function(e){ e.preventDefault(); ebmZoom(e.deltaY<0?1:-1); };
+  ebmDraw();
+  const j=ebJob(); if(!j.geo&&(j.address||'').trim()) ebmFind();
+}
+function ebmTap(px,py){
+  const M=EBM, cv=$('ebmCv'); if(!M||!cv) return; if(M.closed){ showSaveToast('Shape is closed. Tap “Start again” to redraw.'); return; }
+  const W=cv.clientWidth, H=cv.clientHeight, c=ebmW(M.lat,M.lng,M.z);
+  if(M.pts.length>=3){ const f=ebmW(M.pts[0].lat,M.pts[0].lng,M.z); if(Math.hypot(f.x-(c.x-W/2+px),f.y-(c.y-H/2+py))<18){ M.closed=true; ebmDraw(); return; } }
+  M.pts.push(ebmLL(c.x-W/2+px,c.y-H/2+py,M.z)); ebmDraw();
+}
+function ebmZoom(d){ const M=EBM; if(!M) return; M.z=Math.max(14,Math.min(20,M.z+d)); ebmDraw(); }
+function ebmUndo(){ const M=EBM; if(!M) return; if(M.closed) M.closed=false; else M.pts.pop(); ebmDraw(); }
+function ebmClear(){ const M=EBM; if(!M) return; M.pts=[]; M.closed=false; ebmDraw(); }
+function ebmDraw(){
+  const cv=$('ebmCv'), M=EBM; if(!cv||!M) return; const ctx=cv.getContext('2d'); const dpr=cv.width/(cv.clientWidth||1);
+  const W=cv.clientWidth, H=cv.clientHeight, c=ebmW(M.lat,M.lng,M.z), L=c.x-W/2, T=c.y-H/2, n=Math.pow(2,M.z);
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#2b2b2b'; ctx.fillRect(0,0,W,H);
+  for(let tx=Math.floor(L/256);tx<=Math.floor((L+W)/256);tx++){ for(let ty=Math.floor(T/256);ty<=Math.floor((T+H)/256);ty++){
+    if(ty<0||ty>=n) continue; const wx=((tx%n)+n)%n, key=M.z+'/'+ty+'/'+wx; let im=M.tiles[key];
+    if(!im){ im=new Image(); im.crossOrigin='anonymous'; im.onload=function(){ ebmDraw(); }; im.src=EBM_TILE+key; M.tiles[key]=im; }
+    if(im.complete&&im.naturalWidth) ctx.drawImage(im,tx*256-L,ty*256-T,256,256);
+  } }
+  const P=M.pts.map(function(p){ const w=ebmW(p.lat,p.lng,M.z); return {x:w.x-L,y:w.y-T}; });
+  if(P.length){
+    ctx.lineWidth=3; ctx.strokeStyle='#FFD400'; ctx.fillStyle='rgba(255,212,0,.18)';
+    ctx.beginPath(); P.forEach(function(p,i){ if(i) ctx.lineTo(p.x,p.y); else ctx.moveTo(p.x,p.y); }); if(M.closed){ ctx.closePath(); ctx.fill(); } ctx.stroke();
+    P.forEach(function(p,i){ ctx.beginPath(); ctx.arc(p.x,p.y,i===0&&!M.closed&&P.length>=3?8:5,0,7); ctx.fillStyle=i===0?'#FF5A36':'#FFD400'; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='#1A1A1A'; ctx.stroke(); });
+    const S=ebmShape(M.pts,M.closed); ctx.font='bold 12px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    S.edges.forEach(function(e,i){ const a=P[i], b=P[(i+1)%P.length]; const t=e.len+' m'+(e.face?' '+e.face[0]:''); const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, tw=ctx.measureText(t).width+8; ctx.fillStyle='rgba(0,0,0,.72)'; ctx.fillRect(mx-tw/2,my-9,tw,18); ctx.fillStyle='#fff'; ctx.fillText(t,mx,my); });
+  }
+  ctx.font='10px Arial'; ctx.textAlign='right'; ctx.textBaseline='bottom'; const at='Imagery © Esri, Maxar, Earthstar Geographics'; const aw=ctx.measureText(at).width+8; ctx.fillStyle='rgba(255,255,255,.75)'; ctx.fillRect(W-aw,H-15,aw,15); ctx.fillStyle='#333'; ctx.fillText(at,W-4,H-2);
+  ctx.beginPath(); ctx.moveTo(22,40); ctx.lineTo(14,58); ctx.lineTo(22,53); ctx.lineTo(30,58); ctx.closePath(); ctx.fillStyle='#fff'; ctx.fill(); ctx.font='bold 12px Arial'; ctx.textAlign='center'; ctx.fillText('N',22,36);
+  ebmResult();
+}
+function ebmResult(){
+  const el=$('ebmRes'), M=EBM; if(!el||!M) return; const S=ebmShape(M.pts,M.closed);
+  if(!M.pts.length){ el.innerHTML=''; return; }
+  el.innerHTML=ebCard(`<div style="font-size:13px;font-weight:800;margin-bottom:4px">${M.closed?'Outline closed':'Corners: '+M.pts.length+' · tap the first corner to close'}</div>`
+    +S.edges.map(function(e,i){ return `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:2px 0;border-bottom:1px solid #EFECE3"><span>Side ${i+1}${e.face?' · faces '+e.face:''}</span><b>${e.len} m</b></div>`; }).join('')
+    +(M.closed?`<div style="font-size:12.5px;margin-top:6px;line-height:1.6">Perimeter <b>${S.perim} m</b> · Footprint / roof area <b>${S.area} m²</b><br>North ${S.faces.North} m · East ${S.faces.East} m · South ${S.faces.South} m · West ${S.faces.West} m</div>`:''));
+}
+async function ebmFind(){
+  const j=ebJob(); if(!j) return; const q=String(j.address||j.site||'').trim(); const msg=$('ebmMsg');
+  if(!q){ showSaveToast('Type the address first'); return; }
+  if(msg) msg.textContent='Looking up the address…';
+  try{
+    const go=function(extra){ return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1'+extra+'&q='+encodeURIComponent(q)).then(function(r){ return r.json(); }); };
+    let r=await go('&countrycodes=za'); if(!r.length) r=await go('');
+    if(!r.length){ if(msg) msg.textContent='Address not found. Try the street and suburb only (e.g. 123 Rivonia Road, Sandton), then drag the map to the building.'; return; }
+    j.geo={lat:+r[0].lat,lng:+r[0].lon,label:r[0].display_name}; ebPut(j);
+    const M=ebmState(); M.lat=j.geo.lat; M.lng=j.geo.lng; M.z=19; ebmDraw();
+    if(msg) msg.textContent='Found: '+r[0].display_name+'. Drag the map if the building is not in the middle.';
+  }catch(e){ if(msg) msg.textContent='Could not reach the address service. Check the signal and try again.'; }
+}
+function ebmBlob(){ const cv=$('ebmCv'); return new Promise(function(res){ try{ cv.toBlob(function(b){ res(b); },'image/jpeg',0.88); }catch(e){ res(null); } }); }
+async function ebmSave(toBuilding){
+  const M=EBM, j=ebJob(); if(!M||!j) return;
+  const blob=await ebmBlob(); if(!blob){ showSaveToast('Could not save the picture. Try again when the map has loaded.'); return; }
+  const id=uid(); await ebPhotoPut(id,blob); const rec={id:id,url:'',at:new Date().toISOString()};
+  if(!toBuilding){ j.shots=j.shots||{}; j.shots.earth=j.shots.earth||{}; (j.shots.earth.photos=j.shots.earth.photos||[]).push(rec); j.geo=j.geo||{}; j.geo.lat=M.lat; j.geo.lng=M.lng; ebPut(j); ebPaint(); showSaveToast('Site picture saved to the photo checklist'); return; }
+  if(!M.closed){ showSaveToast('Close the outline first: tap the first corner again'); return; }
+  if(!(j.buildings||[]).length){ j.buildings=[ebNewBuilding('Block A')]; EB.b=0; }
+  const b=j.buildings[EB.b]; const S=ebmShape(M.pts,true);
+  b.earth={pts:M.pts.slice(),closed:true,lat:M.lat,lng:M.lng,z:M.z,perim:S.perim,area:S.area,faces:S.faces,edges:S.edges,at:new Date().toISOString()};
+  b.earthImg=b.earthImg||{}; (b.earthImg.photos=b.earthImg.photos||[]).push(rec);
+  b.walls=b.walls||{}; let filled=[];
+  ['North','East','South','West'].forEach(function(s){ if(S.faces[s]>0){ const w=b.walls[s]=b.walls[s]||{}; if(w.l===undefined||w.l===''){ w.l=String(S.faces[s]); w.src='Satellite'; filled.push(s); } } });
+  b.other=b.other||{}; { const ri=/flat|concrete|slab/i.test(b.roof||'')?4:3; const o=b.other[ri]=b.other[ri]||{}; if(o.qty===undefined||o.qty===''){ o.qty=String(S.area); o.how='Satellite footprint (plan area; add for roof pitch)'; } }
+  if(!((j.shots||{}).earth||{}).photos||!j.shots.earth.photos.length){ const id2=uid(); await ebPhotoPut(id2,blob); j.shots=j.shots||{}; j.shots.earth={photos:[{id:id2,url:'',at:rec.at}]}; }
+  ebPut(j); ebPaint(); showSaveToast(filled.length?'Saved. Lengths filled in for: '+filled.join(', '):'Outline saved to '+(b.name||'the building'));
+}
+function ebStoreyHeights(){
+  const j=ebJob(); const b=(j.buildings||[])[EB.b]; if(!b) return; const s=parseFloat(b.storeys); if(isNaN(s)){ showSaveToast('Fill in the storeys in section 2 first'); return; }
+  b.walls=b.walls||{}; let n=0; EB_SIDES.forEach(function(x){ const w=b.walls[x]; if(w&&w.l&&(w.h===undefined||w.h==='')){ w.h=String(Math.round((s*3+0.6)*10)/10); w.hsrc='Storeys × 3 m + parapet (estimate)'; n++; } });
+  ebPut(j); ebPaint(); showSaveToast(n?'Estimated heights filled in for '+n+' side'+(n!==1?'s':'')+'. Check with the laser.':'No sides with a length and an empty height');
+}
+async function ebOpenDoc(id,url){ const b=await ebPhotoGet(id); const u=b?URL.createObjectURL(b):url; if(u) window.open(u,'_blank'); else showSaveToast('File not on this device yet'); }
+async function ebSendReport(){
+  const j=ebJob(); if(!j) return;
+  if(!confirm('Send this inspection for the report? Everything is backed up and a job file is saved as well.')) return;
+  j.status='Ready for report'; j.sentAt=new Date().toISOString(); ebPut(j);
+  showSaveToast('Uploading everything…'); await ebSyncAll(); ebDownload();
+  const k=ebJob(); const w=ebAllPhotos(k).filter(function(p){ return !p.url; }).length;
+  alert(k.dirty?('Saved on this phone, but not everything is uploaded yet'+(w?' ('+w+' photos/files waiting)':'')+'. Keep the app open with signal and tap “Back up now”. The job file was also downloaded as a backup.'):('Sent. Everything is backed up.\n\nNow tell Claude: “Build the EBAR for '+(k.site||'this site')+'”.'));
+  ebPaint();
 }
 async function ebSyncNow(){ showSaveToast('Backing up…'); await ebSyncAll(); const j=ebJob(); showSaveToast(j&&!j.dirty?'Backed up':'Saved on this phone. It will upload later.'); }
 function ebDownload(){ const j=ebJob(); if(!j) return; const name='EBAR job - '+String(j.site||'site').replace(/[^A-Za-z0-9 ]+/g,' ').trim()+'.json'; saveBlobFile(new Blob([JSON.stringify(j,null,2)],{type:'application/json'}),name); }
