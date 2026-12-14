@@ -11316,6 +11316,7 @@ async function ebPhotoChosen(path,input){
   const fs=Array.from(input.files||[]); input.value=''; if(!fs.length) return;
   showSaveToast('Saving '+(fs.length>1?fs.length+' files':'file')+'…'); let ok=0;
   for(let k=0;k<fs.length;k++){ const f=fs[k];
+    if(fs.length>3&&k%5===0) showSaveToast('Saving '+(k+1)+' of '+fs.length+'… keep the app open');
     try{
       const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||''); const id=uid();
       const blob=pdf?f:await shrinkImageFile(f,1600,0.8);
@@ -11393,6 +11394,14 @@ function ebHome(j){
   h+=ebCard(ebF('Site / property','site',j)+ebF('Client','client',j)+`<div style="display:flex;gap:8px">${ebF('Contact on site','contact',j,{flex:1})}${ebF('Phone','phone',j,{flex:1,type:'tel'})}</div><div style="display:flex;gap:8px">${ebF('Date','date',j,{flex:1,type:'date'})}${ebF('Report no.','reportNo',j,{flex:1})}</div>`+ebF('Address','address',j,{ph:'Street, suburb, town (used for the satellite view)'})+`<div style="display:flex;gap:8px">${ebF('Lead','lead',j,{flex:1})}${ebF('Assistant','assistant',j,{flex:1})}</div>`+ebF('Weather today / rain in last 48 hours','weather',j,{mb:0}));
   const sm=ebShotMiss(j), st=ebShotTotal(j), dc=ebDocCount(j);
   const tool=function(ico,t,sub,v,done){ return `<div class="ledger-card" onclick="ebGo('${v}')" style="padding:11px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:center;cursor:pointer"><div style="flex:0 0 34px;height:34px;border-radius:9px;background:${done?'#3F5A4C':'#1A1A1A'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px">${done?'✓':ico}</div><div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:800">${t}</div><div style="font-size:11.5px;color:#8A8470">${sub}</div></div><div style="color:#A39E8C">›</div></div>`; };
+  h+=ebH('All site photos','Load every photo from your phone in one go. On the laptop, download them all as one zip file.');
+  const allN=ebAllPhotos(j).filter(function(p){ return p.kind!=='pdf'; }).length, bulkN=((j.bulk||{}).photos||[]).length;
+  h+=ebCard(`<input type="file" id="ebBulkIn" accept="image/*" multiple style="display:none" onchange="ebPhotoChosen('bulk.photos',this)"/>
+    <div style="font-size:12.5px;color:#4A4A4A;margin-bottom:9px"><b>${allN}</b> photo${allN!==1?'s':''} in this inspection${bulkN?' ('+bulkN+' uploaded in bulk, not sorted into sections)':''}.</div>
+    <button type="button" class="cta-btn" style="margin:0 0 8px" onclick="document.getElementById('ebBulkIn').click()">📥 Upload all building inspection photos</button>
+    <div style="font-size:11px;color:#8A8470;margin:-2px 0 10px">Pick them all at once from your gallery (tap and hold the first photo, then tap the rest). No need to sort them: Claude sorts them into the report.</div>
+    <button type="button" class="cta-btn ghost" style="margin:0" onclick="ebZipAll()">⬇ Download all photos</button>
+    <div style="font-size:11px;color:#8A8470;margin-top:6px">One zip file with every photo of this inspection, named by section. Works on the laptop once the phone has backed up (☁).</div>`);
   h+=ebH('Tools');
   h+=tool('📎','Documents: PO, quote, plans',(j.poNumber?'PO '+esc(j.poNumber)+' · ':'No PO number yet · ')+dc+' file'+(dc!==1?'s':''),'docs',!!(j.poNumber&&dc));
   h+=tool('📷','Photo checklist',(st-sm.length)+' of '+st+' photo items done'+(sm.length?' · next: '+esc(sm[0]):''),'shots',!sm.length&&st>0);
@@ -11774,6 +11783,37 @@ function ebLinkInvoice(jobId,inv){
   if(EB.job===jobId&&$('ebSyncState')) ebPaint();
 }
 async function ebInvOpen(){ if(!OWNER.loaded){ try{ await loadOwnerFin(); }catch(e){} } const iv=ebInvFind(ebJob()); if(iv) openInvoicePDF(iv); else showSaveToast('Could not find the invoice. Check the signal and try again.'); }
+
+// ── all photos of one inspection → one zip (named by section) ──
+function ebPhotoList(o,trail,out){ out=out||[]; trail=trail||[];
+  if(Array.isArray(o)){ o.forEach(function(x,i){ ebPhotoList(x,trail.concat([String(i+1)]),out); }); }
+  else if(o&&typeof o==='object'){ Object.keys(o).forEach(function(k){ if(k==='photos'&&Array.isArray(o[k])) o[k].forEach(function(p){ out.push({p:p,trail:trail}); }); else ebPhotoList(o[k],trail.concat([o.name&&k!=='name'?String(o.name):'' ,k].filter(Boolean)),out); }); }
+  return out; }
+function ebLoadJSZip(){ return window.JSZip?Promise.resolve():new Promise(function(res,rej){ const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; sc.onload=res; sc.onerror=rej; document.head.appendChild(sc); }); }
+async function ebZipAll(){
+  const j=ebJob(); if(!j) return;
+  const list=ebPhotoList(j).filter(function(x){ return x.p&&x.p.kind!=='pdf'; });
+  if(!list.length){ alert('There are no photos in this inspection yet.'); return; }
+  try{ await ebLoadJSZip(); }catch(e){ alert('Could not load the zip tool. Check the internet and try again.'); return; }
+  const zip=new JSZip(); let ok=0, miss=0; const used={};
+  for(let k=0;k<list.length;k++){
+    if(k%5===0) showSaveToast('Packing photo '+(k+1)+' of '+list.length+'…');
+    const x=list[k]; let b=null;
+    try{ b=await ebPhotoGet(x.p.id); }catch(e){}
+    if(!b&&x.p.url){ try{ const r=await fetch(x.p.url); if(r.ok) b=await r.blob(); }catch(e){} }
+    if(!b){ miss++; continue; }
+    let nm=x.trail.map(function(w){ return ({bulk:'Site photo',shots:'Checklist',buildings:'Building',earthImg:'Satellite'})[w]||w; }).join(' - ').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()||'photo';
+    used[nm]=(used[nm]||0)+1; const ext=(x.p.ext&&x.p.ext!=='pdf')?x.p.ext:'jpg';
+    zip.file(String(k+1).padStart(3,'0')+' '+nm+' '+used[nm]+'.'+ext, b); ok++;
+  }
+  if(!ok){ alert('None of the photos could be reached. Back them up from the phone first (Finish › ☁ Back up now).'); return; }
+  showSaveToast('Making the zip file…');
+  const blob=await zip.generateAsync({type:'blob'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='EBAR photos - '+String(j.site||'inspection').replace(/[\\/:*?"<>|]+/g,' ')+' - '+(j.date||'')+'.zip';
+  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },4000);
+  showSaveToast(ok+' photos downloaded'+(miss?' · '+miss+' not backed up yet (open it on the phone that took them)':''));
+}
 async function ebSyncNow(){ showSaveToast('Backing up…'); await ebSyncAll(); const j=ebJob(); showSaveToast(j&&!j.dirty?'Backed up':'Saved on this phone. It will upload later.'); }
 function ebDownload(){ const j=ebJob(); if(!j) return; const name='EBAR job - '+String(j.site||'site').replace(/[^A-Za-z0-9 ]+/g,' ').trim()+'.json'; saveBlobFile(new Blob([JSON.stringify(j,null,2)],{type:'application/json'}),name); }
 window.addEventListener('online',function(){ try{ ebSyncAll(); }catch(e){} });
