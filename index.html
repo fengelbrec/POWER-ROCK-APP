@@ -11263,7 +11263,9 @@ function ebCover(j){
   ebAreasAll().forEach(function(ar){ const x=(j.areas||{})[ar.key]||{}; if(!x.na&&!x.done) M[5].push(ar.name+': to do'); });
   (j.findings||[]).forEach(function(f,i){ const n='Finding '+(i+1)+': '; if(!f.found) M[5].push(n+'what we found'); if(!f.why) M[5].push(n+'why it happens'); if(!f.fix) M[5].push(n+'the fix'); if(!f.pri) M[5].push(n+'priority'); if((f.photos||[]).length<2) M[5].push(n+'needs 2 photos'); });
   EB_SURFACES.forEach(function(s,i){ const x=(j.spec||{})[i]||{}; if(!x.na&&!x.sys) M[6].push(s+': suggested system'); if(!x.na&&!x.coat) M[8].push(s+': existing coating'); if(!x.na&&!x.prep) M[8].push(s+': preparation'); });
-  EB_REPAIRS.forEach(function(r,i){ const x=(j.repairs||{})[i]||{}; if(x.qty===undefined||x.qty==='') M[7].push(r[0]); });
+  if(!(j.repairMethods||[]).filter(function(r){ return !r.na; }).length) M[7].push('Repair methods');
+  (j.repairMethods||[]).forEach(function(r,i){ if(!r.na&&!String(r.steps||'').trim()) M[7].push((r.title||'Repair '+(i+1))+': steps'); });
+  EB_REPAIRS.forEach(function(r,i){ const x=(j.repairs||{})[i]||{}; if(x.qty===undefined||x.qty==='') M[9].push('Repair qty: '+r[0]); });
   B.forEach(function(b){ if(!EB_SIDES.some(function(x){ return ebNet((b.walls||{})[x])!=null; })) M[9].push(bn(b)+': walls not measured'); EB_OTHER.forEach(function(o,i){ const x=(b.other||{})[i]||{}; if(!x.na&&(x.qty===undefined||x.qty==='')) M[9].push(bn(b)+': '+o[0]); }); EB_DRAIN.forEach(function(o,i){ const x=(b.drain||{})[i]||{}; if(x.n===undefined||x.n==='') M[9].push(bn(b)+': '+o); }); });
   if(!B.length) M[9].push('No buildings yet');
   if(!Object.values((j.budget||{}).ticks||{}).some(Boolean)&&!(j.budget||{}).height) M[10].push('Access and working height');
@@ -11716,10 +11718,22 @@ function ebSpec(j){
   return h+ebDone();
 }
 function ebRepairs(j){
-  let h=ebTop('Repairs','Section 7: whole site. Enter 0 if there are none.');
+  const R=j.repairMethods||[];
+  let h=ebTop('Repairs','Section 7: how each repair must be done. One block per repair type, step by step. N/A keeps a block out of the report.');
+  h+=R.map(function(r,i){ const q='repairMethods.'+i;
+    const head=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:14px;font-weight:800;flex:1">${esc(r.title||'New repair')}${r.size?` <span style="font-weight:600;color:#8A8470;font-size:12px">${esc(r.size)}</span>`:''}</div>`;
+    if(r.na) return ebCard(head+`<button type="button" onclick="ebRepNA(${i})" style="background:#EFECE3;border:none;border-radius:8px;min-height:36px;padding:0 12px;font-weight:800;font-family:inherit;cursor:pointer">N/A ✓ · Undo</button></div>`);
+    return ebCard(head+`<button type="button" onclick="ebRepNA(${i})" style="background:#fff;border:1.5px solid #A39E8C;border-radius:8px;min-height:36px;padding:0 14px;font-weight:800;font-family:inherit;cursor:pointer">N/A</button></div><div style="height:8px"></div>`
+      +`<div style="display:flex;gap:8px">${ebF('Repair',q+'.title',j,{flex:2})}${ebF('Size / where',q+'.size',j,{flex:1,ph:'e.g. 1–2 mm'})}</div>`
+      +ebF('Steps (one per line)',q+'.steps',j,{area:Math.min(9,Math.max(4,String(r.steps||'').split('\n').length+1)),mb:0,ph:'1. Open to a V-joint…'})
+      +(r.by==='claude'?`<div style="font-size:11px;color:#8A8470;margin-top:4px">Filled in by Claude from your notes and the sample report: check it.</div>`:''));
+  }).join('');
+  h+=`<button type="button" class="cta-btn ghost" style="margin:0 0 8px" onclick="ebAdd('repairMethods')">＋ Add a repair block</button>`;
+  h+=ebH('Quantities (for the Bill of Quantities)','Fill these in with the measurements (section 9). Enter 0 if there are none.');
   h+=EB_REPAIRS.map(function(r,i){ const q='repairs.'+i; return ebCard(ebF(esc(r[0])+' ('+r[1]+')',q+'.qty',j,{num:1,mb:6})+ebF('Where / note',q+'.note',j,{mb:0})); }).join('');
   return h+ebDone();
 }
+function ebRepNA(i){ const j=ebJob(); if(!j) return; const q='repairMethods.'+i; ebSet(j,q+'.na',!ebGet(j,q+'.na')); ebPut(j); ebPaint(); ebQueueSync(); }
 function ebSummary(j){
   const S=j.summary||{};
   let h=ebTop('Executive summary','Section 1, report page 3. Your overall view, in your own words.');
