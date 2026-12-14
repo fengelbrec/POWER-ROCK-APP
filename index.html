@@ -11245,7 +11245,8 @@ function ebCover(j){
   const bn=function(b){ return b.name||'Unnamed building'; };
   if(!(j.summary&&j.summary.overall)) M[1].push('Overall condition');
   if(!(j.summary&&j.summary.timing)) M[1].push('Timing');
-  if(!(j.findings||[]).length) M[1].push('Top findings (from section 5)');
+  if(!(j.summary&&String(j.summary.notes||'').trim())) M[1].push('Key findings in your own words');
+  if(!(j.summary&&j.summary.submitted)) M[1].push('Submit');
   if(!B.length) M[2].push('Add the buildings');
   B.forEach(function(b){ const s=b.sides||{}; ['North','East','South','West','Roof'].forEach(function(x){ if(!s[x]) M[2].push(bn(b)+': '+x+' not walked'); }); });
   if(!Object.values(j.testsUsed||{}).some(Boolean)) M[2].push('Tests used');
@@ -11262,7 +11263,7 @@ function ebCover(j){
     (b.cracks||[]).forEach(function(r,i){ if(!(r.photos||[]).length) M[4].push(bn(b)+': crack '+(i+1)+' no photo'); });
   });
   if(!B.length) M[4].push('No buildings yet');
-  if(!(j.findings||[]).length) M[5].push('No findings yet');
+  ebAreasAll().forEach(function(ar){ const x=(j.areas||{})[ar.key]||{}; if(!x.na&&!x.done) M[5].push(ar.name+': to do'); });
   (j.findings||[]).forEach(function(f,i){ const n='Finding '+(i+1)+': '; if(!f.found) M[5].push(n+'what we found'); if(!f.why) M[5].push(n+'why it happens'); if(!f.fix) M[5].push(n+'the fix'); if(!f.pri) M[5].push(n+'priority'); if((f.photos||[]).length<2) M[5].push(n+'needs 2 photos'); });
   EB_SURFACES.forEach(function(s,i){ const x=(j.spec||{})[i]||{}; if(!x.na&&!x.sys) M[6].push(s+': suggested system'); if(!x.na&&!x.coat) M[8].push(s+': existing coating'); if(!x.na&&!x.prep) M[8].push(s+': preparation'); });
   EB_REPAIRS.forEach(function(r,i){ const x=(j.repairs||{})[i]||{}; if(x.qty===undefined||x.qty==='') M[7].push(r[0]); });
@@ -11285,7 +11286,7 @@ function ebInput(el){
 function ebF(label,path,job,opt){
   opt=opt||{}; const v=ebGet(job,path); const a=opt.num?'inputmode="decimal"':'';
   return `<div style="margin-bottom:${opt.mb==null?10:opt.mb}px;${opt.flex?'flex:'+opt.flex+';min-width:0':''}">${label?`<label style="${EB_LBL}">${label}</label>`:''}`
-    +(opt.area?`<textarea class="f-input" rows="${opt.area}" style="margin:0" data-eb="${path}" oninput="ebInput(this)" placeholder="${esc(opt.ph||'')}">${esc(v==null?'':v)}</textarea>`
+    +(opt.area?`<textarea class="f-input" rows="${opt.area}" spellcheck="true" autocapitalize="sentences" style="margin:0" data-eb="${path}" oninput="ebInput(this)" placeholder="${esc(opt.ph||'')}">${esc(v==null?'':v)}</textarea>`
     :`<input class="f-input" style="margin:0" ${a} data-eb="${path}" oninput="ebInput(this)" value="${esc(v==null?'':v)}" placeholder="${esc(opt.ph||'')}"${opt.type?` type="${opt.type}"`:''}/>`)+`</div>`;
 }
 function ebTick(label,path,job){
@@ -11462,7 +11463,7 @@ async function ebCloudPull(){
 }
 
 // ── screens ──
-async function renderEbar(){ if(!EB.job){ try{ await ebCloudPull(); }catch(e){} } if(!OWNER.loaded){ try{ await loadOwnerFin(); }catch(e){} } ebSyncAll(); ebPaint(); }
+async function renderEbar(){ if(!EB.job){ try{ await ebCloudPull(); }catch(e){} try{ await ebAreasPull(); }catch(e){} } if(!OWNER.loaded){ try{ await loadOwnerFin(); }catch(e){} } ebSyncAll(); ebPaint(); }
 function ebGo(view,b){ EB.view=view; if(b!=null) EB.b=b; ebPaint(); window.scrollTo(0,0); }
 function ebOpen(id){ EB.job=id; EB.view='home'; ebPaint(); window.scrollTo(0,0); }
 function ebClose(){ EB.job=null; EB.view='home'; ebPaint(); window.scrollTo(0,0); }
@@ -11571,10 +11572,66 @@ function ebMeasure(j){
   h+=ebH('Drainage count')+EB_DRAIN.map(function(o,i){ const q=p+'.drain.'+i; return ebCard(`<div style="display:flex;gap:8px;align-items:flex-end">${ebF(esc(o),q+'.n',j,{flex:1,num:1,mb:0})}<div style="flex:1">${ebTick('Blocked',q+'.blocked',j)}</div></div>`+ebF('Extra needed / note',q+'.extra',j,{mb:0})); }).join('');
   return h+ebDone();
 }
+// ── Key findings: standard areas + Ferdi's own areas (kept for every future report) ──
+const EB_AREAS_STD=[
+  {key:'cracks',name:'Plaster & movement cracks, expansion joints'},
+  {key:'damp',name:'Damp at wall bases (rising & penetrating)'},
+  {key:'sealant',name:'Sealant & grout at window frames'},
+  {key:'spalling',name:'Spalling concrete & loose material overhead'},
+  {key:'rust',name:'Rust & peeling paint on steelwork (pergolas, balustrades, palisades)'},
+  {key:'roof',name:'Roof coating, gutters & roof outlets'}];
+const EB_PRI=['High - before rains','High - safety','Medium - 12 months','Low - monitor'];
+function ebAreasCustom(){ try{ return JSON.parse(localStorage.getItem('pr_ebar_areas')||'[]')||[]; }catch(e){ return []; } }
+function ebAreasAll(){ return EB_AREAS_STD.concat(ebAreasCustom()); }
+function ebAreasMerge(a,b){ const out=(a||[]).slice(); (b||[]).forEach(function(x){ if(x&&x.key&&!out.some(function(y){ return y.key===x.key; })) out.push(x); }); return out; }
+async function ebAreasPull(){
+  try{ const r=await sbGetRows('sites','id=eq.'+EB_INV_SITE+'&select=details'); const cl=(Array.isArray(r)&&r[0]&&r[0].details&&r[0].details.ebar_areas)||[];
+    const mine=ebAreasCustom(); const m=ebAreasMerge(mine,cl); localStorage.setItem('pr_ebar_areas',JSON.stringify(m));
+    if(m.length>cl.length) ebAreasPush(); }catch(e){}
+}
+async function ebAreasPush(){
+  try{
+    const r=await sbGetRows('sites','id=eq.'+EB_INV_SITE+'&select=*'); const row=Array.isArray(r)&&r[0];
+    if(row){ const d=Object.assign({},row.details||{}); d.ebar_areas=ebAreasMerge(d.ebar_areas,ebAreasCustom());
+      const ok=await sbPatch('sites','id=eq.'+encodeURIComponent(EB_INV_SITE),{details:d});
+      if(ok&&typeof OWNER!=='undefined'){ const os=(OWNER.sites||[]).find(function(x){ return x.id===EB_INV_SITE; }); if(os) os.details=d; } return ok; }
+    const nr={ id:EB_INV_SITE, name:'EBAR assessments', client:'', team_leader:'', status:'active', quote_value:0, details:{ is_general:true, is_ebar:true, invoices:[], purchase_orders:[], ebar_areas:ebAreasCustom() } };
+    const ok=await sbUpsert('sites',nr); if(ok&&typeof OWNER!=='undefined'&&OWNER.sites&&!OWNER.sites.some(function(x){ return x.id===EB_INV_SITE; })) OWNER.sites.push(typeof normSiteEnd==='function'?normSiteEnd(nr):nr); return ok;
+  }catch(e){ return false; }
+}
+function ebAreaAdd(){
+  const name=(prompt('Name of the new area (e.g. Pool deck, Entrance canopy ceiling, Basement ramp):')||'').trim(); if(!name) return;
+  const list=ebAreasCustom(); if(ebAreasAll().some(function(a){ return a.name.toLowerCase()===name.toLowerCase(); })){ alert('“'+name+'” is already in the list.'); return; }
+  list.push({ key:'c'+Date.now().toString(36), name:name, added:new Date().toISOString() });
+  localStorage.setItem('pr_ebar_areas',JSON.stringify(list)); ebPaint();
+  ebAreasPush().then(function(ok){ showSaveToast(ok?'“'+name+'” added. It will be on every future report.':'Added on this phone. It will be shared when there is signal.'); });
+}
+function ebAreaNA(key){ const j=ebJob(); if(!j) return; const x=ebGet(j,'areas.'+key)||{}; ebSet(j,'areas.'+key+'.na',!x.na); if(!x.na) ebSet(j,'areas.'+key+'.done',false); ebPut(j); ebPaint(); }
+function ebAreaEdit(key){ const j=ebJob(); if(!j) return; ebSet(j,'areas.'+key+'.done',false); ebSet(j,'areas.'+key+'.na',false); ebPut(j); ebPaint(); }
+function ebAreaSubmit(key){
+  const j=ebJob(); if(!j) return; const x=ebGet(j,'areas.'+key)||{};
+  if(!String(x.found||'').trim()&&!(x.photos||[]).length){ alert('Type what you found (or add photos), or tap N/A if the building does not have this.'); return; }
+  const miss=[]; if(!x.pri) miss.push('the priority'); if((x.photos||[]).length<2) miss.push('at least 2 photos');
+  if(miss.length&&!confirm('Still missing: '+miss.join(' and ')+'.\n\nSubmit anyway?')) return;
+  ebSet(j,'areas.'+key+'.done',true); ebSet(j,'areas.'+key+'.submitted',new Date().toISOString()); ebPut(j); ebPaint(); ebQueueSync(); showSaveToast('Submitted');
+}
 function ebFindings(j){
-  let h=ebTop('Key findings','Section 5: what we found, why it happens, the fix. At least 2 clear photos each.');
-  h+=(j.findings||[]).map(function(f,i){ const q='findings.'+i; return ebCard(`<div style="font-size:11px;font-weight:800;color:#8B1A1A;margin-bottom:6px">FINDING ${i+1}</div>`+ebF('Title',q+'.title',j)+ebF('Where',q+'.where',j)+`<label style="${EB_LBL}">Priority</label>`+ebChips(q+'.pri',['High','Safety','Medium','Low'],j)+ebF('What we found',q+'.found',j,{area:3})+ebF('Why it happens',q+'.why',j,{area:3})+ebF('The fix',q+'.fix',j,{area:3})+ebTick('Client told on site',q+'.told',j)+ebPhotos(q+'.photos',j)+'<div>'+ebRowDel('findings',i,'finding')+'</div>'); }).join('');
-  return h+`<button class="cta-btn ghost" onclick="ebAdd('findings')">＋ Add a finding</button>`+ebDone();
+  const A=ebAreasAll(); const left=A.filter(function(a){ const x=(j.areas||{})[a.key]||{}; return !x.na&&!x.done; }).length;
+  let h=ebTop('Key findings','Section 5: go area by area. Fill it in and Submit, or tap N/A if the building does not have it. '+(left?left+' still to do.':'All areas done ✓'));
+  h+=A.map(function(ar,i){ const k=ar.key, q='areas.'+k, x=(j.areas||{})[k]||{};
+    const head=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:13.5px;font-weight:800;flex:1">${i+1}. ${esc(ar.name)}</div>`;
+    if(x.na) return ebCard(head+`<button type="button" onclick="ebAreaNA('${k}')" style="background:#EFECE3;border:none;border-radius:8px;min-height:36px;padding:0 12px;font-weight:800;font-family:inherit;cursor:pointer">N/A ✓ · Undo</button></div>`);
+    if(x.done) return ebCard(head+`<button type="button" onclick="ebAreaEdit('${k}')" style="background:none;border:none;color:#8B1A1A;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer">Edit</button></div><div style="font-size:12px;color:#3F5A4C;font-weight:800;margin-top:4px">✓ Submitted · ${esc(x.pri||'no priority')} · ${(x.photos||[]).length} photo${(x.photos||[]).length!==1?'s':''}</div><div style="font-size:12.5px;color:#4A4A4A;margin-top:4px;white-space:pre-wrap">${esc(String(x.found||'').slice(0,220))}${String(x.found||'').length>220?'…':''}</div>`);
+    return ebCard(head+`<button type="button" onclick="ebAreaNA('${k}')" style="background:#fff;border:1.5px solid #A39E8C;border-radius:8px;min-height:36px;padding:0 14px;font-weight:800;font-family:inherit;cursor:pointer">N/A</button></div><div style="height:8px"></div>`
+      +ebF('Where on the building',q+'.where',j,{ph:'e.g. North and South facades, floor bands at every level'})
+      +ebF('What you found (your own words)',q+'.found',j,{area:4,ph:'Type it the way you would say it. Claude tidies the wording.'})
+      +`<label style="${EB_LBL}">Priority</label>`+ebChips(q+'.pri',EB_PRI,j)
+      +`<label style="${EB_LBL}">Photos (at least 2)</label>`+ebPhotos(q+'.photos',j)
+      +`<button type="button" class="cta-btn" style="margin:12px 0 0" onclick="ebAreaSubmit('${k}')">Submit</button>`);
+  }).join('');
+  h+=`<button type="button" class="cta-btn ghost" style="margin:4px 0 0" onclick="ebAreaAdd()">＋ Add new area</button><div style="font-size:11px;color:#8A8470;margin:6px 0 0">A new area stays in this list for every future report. Tap N/A on reports where it does not apply.</div>`;
+  if((j.findings||[]).length) h+=ebH('Earlier findings (old format)')+(j.findings||[]).map(function(f,i){ const q='findings.'+i; return ebCard(ebF('Title',q+'.title',j)+ebF('What we found',q+'.found',j,{area:3})+ebPhotos(q+'.photos',j)); }).join('');
+  return h+ebDone();
 }
 function ebSpec(j){
   let h=ebTop('Specification & coatings','Sections 6 and 8: for each surface. Tick N/A if the building does not have it.');
@@ -11588,11 +11645,27 @@ function ebRepairs(j){
   return h+ebDone();
 }
 function ebSummary(j){
-  let h=ebTop('Executive summary','Section 1: the Lead’s overall view.');
-  h+=ebCard(`<label style="${EB_LBL}">Overall site condition</label>`+ebChips('summary.overall',['Good','Fair','Poor'],j)+`<label style="${EB_LBL}">Timing</label>`+ebChips('summary.timing',['Urgent','Before rains','Within 12 months'],j)+ebF('Main message for the client','summary.message',j,{area:3,mb:0}));
-  h+=ebH('Top findings','Taken from section 5.');
-  h+=(j.findings||[]).length?ebCard((j.findings||[]).map(function(f,i){ return `<div style="font-size:13px;padding:5px 0;border-bottom:1px solid #EFECE3"><b>${i+1}.</b> ${esc(f.title||'(no title)')} <span style="color:#8A8470">${esc(f.pri||'')}</span></div>`; }).join('')):`<button class="cta-btn ghost" onclick="ebGo('findings')">Add findings</button>`;
+  const S=j.summary||{};
+  let h=ebTop('Executive summary','Section 1, report page 3. Your overall view, in your own words.');
+  h+=ebCard(`<label style="${EB_LBL}">Overall condition</label>`+ebChips('summary.overall',['Good','Fair','Poor','Very poor'],j)
+    +`<label style="${EB_LBL}">When must the work be done?</label>`+ebChips('summary.timing',['Urgent','Before the rains','Within 12 months','Within 2-3 years'],j)
+    +ebF('Key findings, in your own words','summary.notes',j,{area:7,ph:'Type what you found and what the client must know. Do not worry about spelling or sentences: Claude tidies the wording for you.'})
+    +ebF('Main message for the client (optional)','summary.message',j,{area:3,mb:0,ph:'e.g. The paint is not the main problem, water is.'}));
+  if(S.polished) h+=`<div class="ledger-card" style="padding:12px;margin-bottom:10px;border-left:4px solid #3F5A4C"><div style="font-size:11px;font-weight:800;color:#3F5A4C;letter-spacing:.4px;margin-bottom:6px">✨ PROFESSIONAL WORDING (CHECKED BY CLAUDE)</div><div style="font-size:13px;line-height:1.55;white-space:pre-wrap">${esc(S.polished)}</div><div style="font-size:11px;color:#8A8470;margin-top:6px">This goes into the report. Want changes? Edit your text above, tap Submit again, and tell Claude.</div></div>`;
+  h+=S.submitted?`<div style="background:#E8F3EC;border:1px solid #BFE0CB;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#2F6B47"><b>✓ Submitted</b> ${esc(String(S.submitted).slice(0,16).replace('T',' '))}. Tell Claude: <b>“Polish my executive summary”</b>.</div>`:'';
+  h+=`<button type="button" class="cta-btn" style="margin:0 0 6px" onclick="ebSumSubmit()">${S.submitted?'Submit again (after changes)':'Submit'}</button>`;
+  const A=ebAreasAll();
+  h+=ebH('Key findings by area','From section 5. Tap to fill in an area, or mark it N/A.');
+  h+=ebCard(A.map(function(ar){ const x=(j.areas||{})[ar.key]||{}; const st=x.na?'<span style="color:#A39E8C">N/A</span>':x.done?'<span style="color:#3F5A4C;font-weight:800">✓ '+esc(x.pri||'Done')+'</span>':'<span style="color:#B2342A;font-weight:800">To do</span>';
+    return `<div onclick="ebGo('findings')" style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:8px 0;border-bottom:1px solid #EFECE3;cursor:pointer"><span>${esc(ar.name)}</span><span style="text-align:right">${st}</span></div>`; }).join(''));
   return h+ebDone();
+}
+function ebSumSubmit(){
+  const j=ebJob(); if(!j) return; const S=j.summary||{};
+  const miss=[]; if(!S.overall) miss.push('overall condition'); if(!S.timing) miss.push('when the work must be done'); if(!String(S.notes||'').trim()) miss.push('your key findings');
+  if(miss.length&&!confirm('Still empty: '+miss.join(', ')+'.\n\nSubmit anyway?')) return;
+  ebSet(j,'summary.submitted',new Date().toISOString()); ebPut(j); ebPaint(); ebQueueSync();
+  showSaveToast('Submitted. Now tell Claude: Polish my executive summary');
 }
 function ebBudget(j){
   return ebTop('What affects the budget','Section 10: access and anything that changes the price.')+ebCard(EB_BUDGET.map(function(e,i){ return ebTick(e,'budget.ticks.'+i,j); }).join('')+'<div style="height:8px"></div>'+ebF('Highest working height (m)','budget.height',j,{num:1})+ebF('Work hours limited to','budget.hours',j)+ebF('Other notes','budget.note',j,{area:2,mb:0}))+ebDone();
