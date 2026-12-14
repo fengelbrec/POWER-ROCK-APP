@@ -11169,7 +11169,7 @@ const EB_SECTIONS=[
   {n:1,t:'The property & how we inspected it',v:'property',who:'Lead'},{n:2,t:'Condition at a glance',v:'cond',who:'Lead'},
   {n:3,t:'Executive summary',v:'summary',who:'Lead'},{n:4,t:'Test results: damp & cracks',v:'tests',who:'Lead',per:1},
   {n:5,t:'Key findings & root causes',v:'findings',who:'Lead'},{n:6,t:'Recommended specification',v:'spec',who:'Lead'},
-  {n:7,t:'Detailed specification: repairs',v:'repairs',who:'Assistant'},{n:8,t:'Detailed specification: coatings',v:'spec',who:'Lead'},
+  {n:7,t:'Detailed specification: repairs',v:'repairs',who:'Assistant'},{n:8,t:'Detailed specification: coatings',v:'coats',who:'Lead'},
   {n:9,t:'Bill of Quantities',v:'measure',who:'Assistant',per:1},{n:10,t:'Suggested budget',v:'budget',who:'Lead'},
   {n:11,t:'Budget phasing & maintenance',v:'phasing',who:'Lead'},{n:12,t:'Getting quotes & our role',v:'limits',who:'Lead'}
 ];
@@ -11262,7 +11262,7 @@ function ebCover(j){
 
   ebAreasAll().forEach(function(ar){ const x=(j.areas||{})[ar.key]||{}; if(!x.na&&!x.done) M[5].push(ar.name+': to do'); });
   (j.findings||[]).forEach(function(f,i){ const n='Finding '+(i+1)+': '; if(!f.found) M[5].push(n+'what we found'); if(!f.why) M[5].push(n+'why it happens'); if(!f.fix) M[5].push(n+'the fix'); if(!f.pri) M[5].push(n+'priority'); if((f.photos||[]).length<2) M[5].push(n+'needs 2 photos'); });
-  EB_SURFACES.forEach(function(s,i){ const x=(j.spec||{})[i]||{}; if(!x.na&&!x.sys) M[6].push(s+': suggested system'); if(!x.na&&!x.prep) M[8].push(s+': preparation'); if(!x.na&&!x.finish) M[8].push(s+': finish coats'); });
+  EB_SURFACES.forEach(function(s,i){ const x=(j.spec||{})[i]||{}; if(!x.na&&!x.sys) M[6].push(s+': suggested system'); if(!ebNa8(x)&&!x.prep) M[8].push(s+': preparation'); if(!ebNa8(x)&&!x.finish) M[8].push(s+': finish coats'); });
   if(!(j.repairMethods||[]).filter(function(r){ return !r.na; }).length) M[7].push('Repair methods');
   (j.repairMethods||[]).forEach(function(r,i){ if(!r.na&&!String(r.steps||'').trim()) M[7].push((r.title||'Repair '+(i+1))+': steps'); });
   EB_REPAIRS.forEach(function(r,i){ const x=(j.repairs||{})[i]||{}; if(x.qty===undefined||x.qty==='') M[9].push('Repair qty: '+r[0]); });
@@ -11492,7 +11492,7 @@ function ebDeleteJob(){ const j=ebJob(); if(!j) return; if(!confirm('Delete this
 function ebScrollTop(){ window.scrollTo(0,0); const sm=document.getElementById('sMain'); if(sm) sm.scrollTop=0; }
 function ebPaint(){
   const sm=document.getElementById('sMain'); const y=window.scrollY, ys=sm?sm.scrollTop:0; const job=EB.job?ebJob():null; if(EB.job&&!job){ EB.job=null; }
-  const V={home:ebHome,property:ebProperty,cond:ebCond,tests:ebTests,measure:ebMeasure,findings:ebFindings,spec:ebSpec,repairs:ebRepairs,summary:ebSummary,budget:ebBudget,phasing:ebPhasing,limits:ebLimits,finish:ebFinish,docs:ebDocs,shots:ebShots,earth:ebEarth,gallery:ebGallery};
+  const V={home:ebHome,property:ebProperty,cond:ebCond,tests:ebTests,measure:ebMeasure,findings:ebFindings,spec:ebSpec,coats:ebCoats,repairs:ebRepairs,summary:ebSummary,budget:ebBudget,phasing:ebPhasing,limits:ebLimits,finish:ebFinish,docs:ebDocs,shots:ebShots,earth:ebEarth,gallery:ebGallery};
   $('pageBody').innerHTML=job?(V[EB.view]||ebHome)(job):ebList();
   window.scrollTo(0,y); if(sm) sm.scrollTop=ys; ebPaintThumbs(); if(job&&EB.view==='earth') ebMapInit();
 }
@@ -11712,11 +11712,24 @@ function ebFindings(j){
   return h+ebDone();
 }
 function ebSpec(j){
-  let h=ebTop('Specification & coatings','Sections 6 and 8: for each surface. Tick N/A if the building does not have it.');
-  h+=EB_SURFACES.map(function(s,i){ const q='spec.'+i; const x=(j.spec||{})[i]||{}; return ebCard(`<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;font-weight:800">${esc(s)}</div><div>${ebTick('N/A',q+'.na',j)}</div></div>`+(x.na?'':ebF('Existing coating',q+'.coat',j)+ebChips(q+'.state',['Sound','Chalky','Flaking'],j)+ebF('Suggested system (section 6)',q+'.sys',j,{area:3})+`<div style="font-size:11px;font-weight:800;color:#8B1A1A;letter-spacing:.4px;margin:4px 0 6px">SECTION 8 TABLE</div>`+ebF('Preparation',q+'.prep',j,{area:2})+ebF('Primer / sealer',q+'.primer',j,{ph:'— if none'})+ebF('Finish coats',q+'.finish',j,{ph:'e.g. 2 × Select Sheen'})+`<div style="display:flex;gap:8px">${ebF('Spread',q+'.spread',j,{flex:1,mb:0,ph:'m²/L'})}${ebF('Dry film / coat',q+'.dft',j,{flex:1,mb:0,ph:'µm'})}${ebF('Between coats',q+'.recoat',j,{flex:1,mb:0,ph:'hours'})}</div>`)); }).join('');
+  let h=ebTop('Recommended specification','Section 6: the right system for each surface, in the order it must be done. Tick N/A if the building does not have it: it stays out of the report.');
+  h+=EB_SURFACES.map(function(s,i){ const q='spec.'+i; const x=(j.spec||{})[i]||{}; return ebCard(`<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;font-weight:800">${esc(s)}</div><div>${ebTick('N/A',q+'.na',j)}</div></div>`+(x.na?'':ebF('Existing coating',q+'.coat',j)+ebChips(q+'.state',['Sound','Chalky','Flaking'],j)+ebF('Suggested system',q+'.sys',j,{area:3,mb:0}))); }).join('');
   h+=ebH('Also confirm')+ebCard(EB_CONFIRM.map(function(e,i){ return ebTick(e,'confirm.'+i,j); }).join(''));
   return h+ebDone();
 }
+function ebNa8(x){ return x.na8===undefined?!!x.na:!!x.na8; }   // section 8 has its own N/A; until set it follows section 6
+function ebCoats(j){
+  let h=ebTop('Detailed specification: coatings','Section 8: the coating table, one block per surface. Tap N/A for a surface that must not be in this report.');
+  h+=EB_SURFACES.map(function(s,i){ const q='spec.'+i; const x=(j.spec||{})[i]||{}; const na=ebNa8(x);
+    const head=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:14px;font-weight:800;flex:1">${esc(s)}</div>`;
+    if(na) return ebCard(head+`<button type="button" onclick="ebCoatNA(${i})" style="background:#EFECE3;border:none;border-radius:8px;min-height:36px;padding:0 12px;font-weight:800;font-family:inherit;cursor:pointer">N/A ✓ · Undo</button></div>`);
+    return ebCard(head+`<button type="button" onclick="ebCoatNA(${i})" style="background:#fff;border:1.5px solid #A39E8C;border-radius:8px;min-height:36px;padding:0 14px;font-weight:800;font-family:inherit;cursor:pointer">N/A</button></div><div style="height:8px"></div>`
+      +ebF('Preparation',q+'.prep',j,{area:2})+ebF('Primer / sealer',q+'.primer',j,{ph:'— if none'})+ebF('Finish coats',q+'.finish',j,{ph:'e.g. 2 × Select Sheen'})
+      +`<div style="display:flex;gap:8px">${ebF('Spread',q+'.spread',j,{flex:1,mb:0,ph:'m²/L'})}${ebF('Dry film / coat',q+'.dft',j,{flex:1,mb:0,ph:'µm'})}${ebF('Between coats',q+'.recoat',j,{flex:1,mb:0,ph:'hours'})}</div>`);
+  }).join('');
+  return h+ebDone();
+}
+function ebCoatNA(i){ const j=ebJob(); if(!j) return; const x=ebGet(j,'spec.'+i)||{}; ebSet(j,'spec.'+i+'.na8',!ebNa8(x)); ebPut(j); ebPaint(); ebQueueSync(); }
 function ebRepairs(j){
   const R=j.repairMethods||[];
   let h=ebTop('Repairs','Section 7: how each repair must be done. One block per repair type, step by step. N/A keeps a block out of the report.');
