@@ -11166,8 +11166,8 @@ async function spotCloudPull(){
 // ═══════════════════════════════════════════
 const EB_KEY='pr_ebar_jobs';
 const EB_SECTIONS=[
-  {n:1,t:'Executive summary',v:'summary',who:'Lead'},{n:2,t:'The property & how we inspected it',v:'property',who:'Lead'},
-  {n:3,t:'Condition at a glance',v:'cond',who:'Lead',per:1},{n:4,t:'Test results & quality checks',v:'tests',who:'Assistant',per:1},
+  {n:1,t:'The property & how we inspected it',v:'property',who:'Lead'},{n:2,t:'Condition at a glance',v:'cond',who:'Lead'},
+  {n:3,t:'Executive summary',v:'summary',who:'Lead'},{n:4,t:'Test results & quality checks',v:'tests',who:'Assistant',per:1},
   {n:5,t:'Key findings & root causes',v:'findings',who:'Lead'},{n:6,t:'Recommended specification',v:'spec',who:'Lead'},
   {n:7,t:'Detailed specification: repairs',v:'repairs',who:'Assistant'},{n:8,t:'Detailed specification: coatings',v:'spec',who:'Lead'},
   {n:9,t:'Bill of Quantities',v:'measure',who:'Assistant',per:1},{n:10,t:'Suggested budget',v:'budget',who:'Lead'},
@@ -11243,17 +11243,16 @@ function ebCalcRefresh(job){ document.querySelectorAll('[data-calc]').forEach(fu
 function ebCover(j){
   const B=j.buildings||[], M={}; EB_SECTIONS.forEach(function(s){ M[s.n]=[]; });
   const bn=function(b){ return b.name||'Unnamed building'; };
-  if(!(j.summary&&j.summary.overall)) M[1].push('Overall condition');
-  if(!(j.summary&&j.summary.timing)) M[1].push('Timing');
-  if(!(j.summary&&String(j.summary.notes||'').trim())) M[1].push('Key findings in your own words');
-  if(!(j.summary&&j.summary.submitted)) M[1].push('Submit');
-  if(!B.length) M[2].push('Add the buildings');
-  B.forEach(function(b){ const s=b.sides||{}; ['North','East','South','West','Roof'].forEach(function(x){ if(!s[x]) M[2].push(bn(b)+': '+x+' not walked'); }); });
-  if(!Object.values(j.testsUsed||{}).some(Boolean)) M[2].push('Tests used');
-  ebShotMiss(j).forEach(function(x){ M[2].push('Photo: '+x); });
+  if(!(j.summary&&j.summary.overall)) M[3].push('Overall condition');
+  if(!(j.summary&&j.summary.timing)) M[3].push('Timing');
+  if(!(j.summary&&String(j.summary.notes||'').trim())) M[3].push('Key findings in your own words');
+  if(!(j.summary&&j.summary.submitted)) M[3].push('Submit');
+  if(!B.length) M[1].push('Add the buildings');
+  B.forEach(function(b){ const s=b.sides||{}; ['North','East','South','West','Roof'].forEach(function(x){ if(!s[x]) M[1].push(bn(b)+': '+x+' not walked'); }); });
+  if(!Object.values(j.testsUsed||{}).some(Boolean)) M[1].push('Tests used');
+  ebShotMiss(j).forEach(function(x){ M[1].push('Photo: '+x); });
   B.forEach(function(b){ if((b.moist||[]).length&&(b.moist||[]).length<2) M[4].push(bn(b)+': only 1 moisture location (need 2)'); if((b.dft||[]).length&&(b.dft||[]).length<3) M[4].push(bn(b)+': under 3 film thickness locations'); });
-  B.forEach(function(b){ const c=b.cond||{}; const left=EB_ELEMENTS.filter(function(e,i){ return !(c[i]&&c[i].rate); }).length; if(left) M[3].push(bn(b)+': '+left+' elements not rated'); });
-  if(!B.length) M[3].push('No buildings yet');
+  ebCustomAll('elements').forEach(function(el){ const x=(j.glance||{})[el.key]||{}; if(!x.na&&!x.done) M[2].push(el.name+': to do'); });
   B.forEach(function(b){
     if(!(b.moist||[]).length) M[4].push(bn(b)+': no moisture test');
     (b.moist||[]).forEach(function(r,i){ if(ebNums(r.r).length<6) M[4].push(bn(b)+': moisture '+(i+1)+' has under 6 readings'); if(!(r.photos||[]).length) M[4].push(bn(b)+': moisture '+(i+1)+' no photo'); });
@@ -11531,13 +11530,40 @@ function ebProperty(j){
   return h+ebDone();
 }
 function ebAddBuilding(){ const j=ebJob(); j.buildings=j.buildings||[]; j.buildings.push(ebNewBuilding('Block '+String.fromCharCode(65+j.buildings.length))); ebPut(j); ebPaint(); }
+// ── Condition at a glance: one block per element for the whole site (+ Ferdi's own elements, kept for every report) ──
+const EB_GLANCE_STD=[
+  {key:'walls',name:'External walls'},{key:'damp',name:'Damp wall bases'},{key:'parapets',name:'Parapets & flat tops'},
+  {key:'windows',name:'Window reveals'},{key:'soffits',name:'Soffits & ceilings'},{key:'steel',name:'Steelwork'},
+  {key:'roofs',name:'Roofs'},{key:'boundary',name:'Boundary & palisades'},{key:'doors',name:'External doors'},{key:'parking',name:'Parking bays'}];
+function ebGlanceNA(key){ const j=ebJob(); if(!j) return; const x=ebGet(j,'glance.'+key)||{}; ebSet(j,'glance.'+key+'.na',!x.na); if(!x.na) ebSet(j,'glance.'+key+'.done',false); ebPut(j); ebPaint(); }
+function ebGlanceEdit(key){ const j=ebJob(); if(!j) return; ebSet(j,'glance.'+key+'.done',false); ebSet(j,'glance.'+key+'.na',false); ebPut(j); ebPaint(); }
+function ebGlanceSubmit(key){
+  const j=ebJob(); if(!j) return; const x=ebGet(j,'glance.'+key)||{};
+  if(!x.cond){ alert('Choose the condition (Good, Fair, Poor or Very poor), or tap N/A if the site does not have this.'); return; }
+  ebSet(j,'glance.'+key+'.done',true); ebPut(j); ebPaint(); ebQueueSync(); showSaveToast('Submitted');
+}
+function ebGlanceAsk(){ const j=ebJob(); if(!j) return; ebSet(j,'glanceAsk',new Date().toISOString()); ebPut(j); ebPaint(); ebSyncAll(); alert('Request saved. Make sure it says “☁ Backed up”, then tell Claude:\n\n“Pre-fill condition at a glance”'); }
 function ebCond(j){
-  const miss=ebNeedB(j,'Condition at a glance'); if(miss) return miss; if(!j.buildings[EB.b]) EB.b=0;
-  const p='buildings.'+EB.b; const b=j.buildings[EB.b];
-  let h=ebTop('Condition at a glance','Section 3: rate every line. Good = sound. Fair = worn, plan the work. Poor = failing, act soon.')+ebPickB(j,'cond');
-  h+=EB_ELEMENTS.map(function(e,i){ const q=p+'.cond.'+i; const c=(b.cond||{})[i]||{};
-    return ebCard(`<div style="font-size:13px;font-weight:800;margin-bottom:6px">${esc(e)}</div>`+ebChips(q+'.rate',['Good','Fair','Poor','N/A'],j)+(c.rate&&c.rate!=='N/A'&&c.rate!=='Good'?ebF('Main defect',q+'.defect',j)+ebF('Surface / material',q+'.surface',j)+`<label style="${EB_LBL}">Priority</label>`+ebChips(q+'.pri',['High','Safety','Medium','Low'],j)+ebPhotos(q+'.photos',j):'')); }).join('');
-  h+=ebH('Look out for')+ebCard(EB_LOOK.map(function(e,i){ return ebTick(e,p+'.look.'+i,j); }).join(''));
+  const E=ebCustomAll('elements'); const G=j.glance||{}; const left=E.filter(function(e){ const x=G[e.key]||{}; return !x.na&&!x.done; }).length;
+  const cc={Good:'#3F5A4C',Fair:'#A86B00',Poor:'#B2342A','Very poor':'#7A1010'};
+  let h=ebTop('Condition at a glance','Section 2: every element of the site rated. Good = sound. Fair = worn, plan the work. Poor = failing, act soon. '+(left?left+' still to do.':'All done ✓'));
+  h+=j.glanceBy?`<div style="background:#EEF3EF;border:1px solid #C9DDD0;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#2F5A45">✨ <b>Pre-filled by Claude from your photos.</b> Check every block, change anything, then Submit it.</div>`
+    :`<div class="ledger-card" style="padding:12px;margin-bottom:10px"><div style="font-size:13px;font-weight:800;margin-bottom:4px">✨ Let Claude pre-fill this from your photos</div><div style="font-size:12px;color:#8A8470;margin-bottom:8px">Claude looks at all the photos you uploaded and fills in substrate, condition, main defect and priority for each block. You check and edit.</div><button type="button" class="cta-btn ghost" style="margin:0" onclick="ebGlanceAsk()">${j.glanceAsk?'✓ Asked. Tell Claude: Pre-fill condition at a glance':'Ask Claude to pre-fill'}</button></div>`;
+  h+=E.map(function(el,i){ const k=el.key, q='glance.'+k, x=G[k]||{};
+    const head=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:14px;font-weight:800;flex:1">${esc(el.name)}</div>`;
+    if(x.na) return ebCard(head+`<button type="button" onclick="ebGlanceNA('${k}')" style="background:#EFECE3;border:none;border-radius:8px;min-height:36px;padding:0 12px;font-weight:800;font-family:inherit;cursor:pointer">N/A ✓ · Undo</button></div>`);
+    if(x.done) return ebCard(head+`<button type="button" onclick="ebGlanceEdit('${k}')" style="background:none;border:none;color:#8B1A1A;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer">Edit</button></div>
+      <div style="display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px;margin-top:6px"><span style="color:#8A8470">Substrate</span><span>${esc(x.substrate||'')}</span><span style="color:#8A8470">Condition</span><span style="font-weight:800;color:${cc[x.cond]||'#1A1A1A'}">${esc(x.cond||'')}</span><span style="color:#8A8470">Main defect</span><span>${esc(x.defect||'')}</span><span style="color:#8A8470">Priority</span><span style="font-weight:800">${esc(x.pri||'')}</span></div>`
+      +((x.photos||[]).length?`<div style="font-size:11px;color:#8A8470;margin-top:4px">${(x.photos||[]).length} photo${(x.photos||[]).length!==1?'s':''}</div>`:''));
+    return ebCard(head+`<button type="button" onclick="ebGlanceNA('${k}')" style="background:#fff;border:1.5px solid #A39E8C;border-radius:8px;min-height:36px;padding:0 14px;font-weight:800;font-family:inherit;cursor:pointer">N/A</button></div><div style="height:8px"></div>`
+      +ebF('Substrate (what it is made of)',q+'.substrate',j,{ph:'e.g. Textured plaster'})
+      +`<label style="${EB_LBL}">Condition</label>`+ebChips(q+'.cond',['Good','Fair','Poor','Very poor'],j)
+      +ebF('Main defect',q+'.defect',j,{area:2,ph:'e.g. Weathered; hairline and movement cracks'})
+      +`<label style="${EB_LBL}">Priority</label>`+ebChips(q+'.pri',['High','Medium','Low'],j)
+      +`<label style="${EB_LBL}">Photo (1 is enough)</label>`+ebPhotos(q+'.photos',j)
+      +`<button type="button" class="cta-btn" style="margin:12px 0 0" onclick="ebGlanceSubmit('${k}')">Submit</button>`);
+  }).join('');
+  h+=`<button type="button" class="cta-btn ghost" style="margin:4px 0 0" onclick="ebCustomAdd('elements','Name of the new element (e.g. Pool deck, Entrance canopy, Basement ramp walls):')">＋ Add new section</button><div style="font-size:11px;color:#8A8470;margin:6px 0 0">A new section stays in this list for every future report. Tap N/A on reports where it does not apply.</div>`;
   return h+ebDone();
 }
 function ebTests(j){
@@ -11581,31 +11607,34 @@ const EB_AREAS_STD=[
   {key:'rust',name:'Rust & peeling paint on steelwork (pergolas, balustrades, palisades)'},
   {key:'roof',name:'Roof coating, gutters & roof outlets'}];
 const EB_PRI=['High - before rains','High - safety','Medium - 12 months','Low - monitor'];
-function ebAreasCustom(){ try{ return JSON.parse(localStorage.getItem('pr_ebar_areas')||'[]')||[]; }catch(e){ return []; } }
-function ebAreasAll(){ return EB_AREAS_STD.concat(ebAreasCustom()); }
+function ebCustom(kind){ try{ return JSON.parse(localStorage.getItem('pr_ebar_'+kind)||'[]')||[]; }catch(e){ return []; } }
+function ebCustomAll(kind){ return (kind==='elements'?EB_GLANCE_STD:EB_AREAS_STD).concat(ebCustom(kind)); }
+function ebAreasCustom(){ return ebCustom('areas'); }
+function ebAreasAll(){ return ebCustomAll('areas'); }
 function ebAreasMerge(a,b){ const out=(a||[]).slice(); (b||[]).forEach(function(x){ if(x&&x.key&&!out.some(function(y){ return y.key===x.key; })) out.push(x); }); return out; }
 async function ebAreasPull(){
-  try{ const r=await sbGetRows('sites','id=eq.'+EB_INV_SITE+'&select=details'); const cl=(Array.isArray(r)&&r[0]&&r[0].details&&r[0].details.ebar_areas)||[];
-    const mine=ebAreasCustom(); const m=ebAreasMerge(mine,cl); localStorage.setItem('pr_ebar_areas',JSON.stringify(m));
-    if(m.length>cl.length) ebAreasPush(); }catch(e){}
+  try{ const r=await sbGetRows('sites','id=eq.'+EB_INV_SITE+'&select=details'); const d=(Array.isArray(r)&&r[0]&&r[0].details)||{}; let push=false;
+    ['areas','elements'].forEach(function(kind){ const cl=d['ebar_'+kind]||[]; const m=ebAreasMerge(ebCustom(kind),cl); localStorage.setItem('pr_ebar_'+kind,JSON.stringify(m)); if(m.length>cl.length) push=true; });
+    if(push) ebAreasPush(); }catch(e){}
 }
 async function ebAreasPush(){
   try{
     const r=await sbGetRows('sites','id=eq.'+EB_INV_SITE+'&select=*'); const row=Array.isArray(r)&&r[0];
-    if(row){ const d=Object.assign({},row.details||{}); d.ebar_areas=ebAreasMerge(d.ebar_areas,ebAreasCustom());
+    if(row){ const d=Object.assign({},row.details||{}); d.ebar_areas=ebAreasMerge(d.ebar_areas,ebCustom('areas')); d.ebar_elements=ebAreasMerge(d.ebar_elements,ebCustom('elements'));
       const ok=await sbPatch('sites','id=eq.'+encodeURIComponent(EB_INV_SITE),{details:d});
       if(ok&&typeof OWNER!=='undefined'){ const os=(OWNER.sites||[]).find(function(x){ return x.id===EB_INV_SITE; }); if(os) os.details=d; } return ok; }
-    const nr={ id:EB_INV_SITE, name:'EBAR assessments', client:'', team_leader:'', status:'active', quote_value:0, details:{ is_general:true, is_ebar:true, invoices:[], purchase_orders:[], ebar_areas:ebAreasCustom() } };
+    const nr={ id:EB_INV_SITE, name:'EBAR assessments', client:'', team_leader:'', status:'active', quote_value:0, details:{ is_general:true, is_ebar:true, invoices:[], purchase_orders:[], ebar_areas:ebCustom('areas'), ebar_elements:ebCustom('elements') } };
     const ok=await sbUpsert('sites',nr); if(ok&&typeof OWNER!=='undefined'&&OWNER.sites&&!OWNER.sites.some(function(x){ return x.id===EB_INV_SITE; })) OWNER.sites.push(typeof normSiteEnd==='function'?normSiteEnd(nr):nr); return ok;
   }catch(e){ return false; }
 }
-function ebAreaAdd(){
-  const name=(prompt('Name of the new area (e.g. Pool deck, Entrance canopy ceiling, Basement ramp):')||'').trim(); if(!name) return;
-  const list=ebAreasCustom(); if(ebAreasAll().some(function(a){ return a.name.toLowerCase()===name.toLowerCase(); })){ alert('“'+name+'” is already in the list.'); return; }
+function ebCustomAdd(kind,ask){
+  const name=(prompt(ask)||'').trim(); if(!name) return;
+  const list=ebCustom(kind); if(ebCustomAll(kind).some(function(a){ return a.name.toLowerCase()===name.toLowerCase(); })){ alert('“'+name+'” is already in the list.'); return; }
   list.push({ key:'c'+Date.now().toString(36), name:name, added:new Date().toISOString() });
-  localStorage.setItem('pr_ebar_areas',JSON.stringify(list)); ebPaint();
+  localStorage.setItem('pr_ebar_'+kind,JSON.stringify(list)); ebPaint();
   ebAreasPush().then(function(ok){ showSaveToast(ok?'“'+name+'” added. It will be on every future report.':'Added on this phone. It will be shared when there is signal.'); });
 }
+function ebAreaAdd(){ ebCustomAdd('areas','Name of the new area (e.g. Pool deck, Entrance canopy ceiling, Basement ramp):'); }
 function ebAreaNA(key){ const j=ebJob(); if(!j) return; const x=ebGet(j,'areas.'+key)||{}; ebSet(j,'areas.'+key+'.na',!x.na); if(!x.na) ebSet(j,'areas.'+key+'.done',false); ebPut(j); ebPaint(); }
 function ebAreaEdit(key){ const j=ebJob(); if(!j) return; ebSet(j,'areas.'+key+'.done',false); ebSet(j,'areas.'+key+'.na',false); ebPut(j); ebPaint(); }
 function ebAreaSubmit(key){
@@ -11692,13 +11721,13 @@ function ebFinish(j){
   return h+`<button class="cta-btn ghost" style="margin-top:8px" onclick="ebGo('home')">← Back to the board</button>`;
 }
 // ── EBAR v2: documents, named photo checklist, "what I need" boxes, satellite measuring, send for report ──
-const EB_PAGES={1:'page 3',2:'page 4',3:'page 4',4:'page 5',5:'pages 6–8',6:'page 9',7:'page 10',8:'page 11',9:'page 12',10:'page 13',11:'page 14',12:'page 15'};
+const EB_PAGES={1:'page 3',2:'page 3',3:'page 4',4:'page 5',5:'pages 6–8',6:'page 9',7:'page 10',8:'page 11',9:'page 12',10:'page 13',11:'page 14',12:'page 15'};
 const EB_NEED={
   docs:['The client’s official <b>purchase order</b> (PDF or a photo of it) and the PO number.','<b>Our quotation</b> as sent.','<b>Building plans or elevations</b> if the client has them: they make the measurements far more accurate.','Anything else: site induction, access letters, old reports, warranties.'],
   shots:['Every photo on this list, taken on site (or added from your gallery afterwards).','A <b>full view of every side</b> of every building, from far enough back to see it top to bottom.','The <b>cover photo</b>: the best-looking full view, landscape, sun behind you.','Tick N/A where a building does not have that item.'],
   earth:['Type the <b>address</b> and tap <b>Find</b>. The app fetches the satellite picture itself.','Tap the <b>corners of the building</b> in order, then tap the first corner again to close the shape.','The app measures every side, works out which way it faces (N/E/S/W) and the roof area.','<b>Save to the building</b>: the lengths go into Measurements and the picture is kept for the report. Do one outline per building.'],
   property:['Every building named, with its use, storeys, wall type and roof type (report page 4).','All 4 sides and the roof of each building walked, and anything you could not reach.','Which tests you used, and a sketch or the satellite picture showing north and where you tested.'],
-  cond:['Rate <b>all 14 elements</b> for every building: Good, Fair, Poor or N/A (the table on report page 4).','For every Fair or Poor: the main defect, the surface/material, a priority and <b>1 photo</b>.'],
+  cond:['Every element of the site: substrate, condition (Good, Fair, Poor, Very poor), main defect and priority. Or tap <b>N/A</b>.','Tap <b>Ask Claude to pre-fill</b>: Claude fills the blocks from your photos, you check and edit.','<b>＋ Add new section</b> for anything this building has that is not on the list.'],
   tests:['<b>Moisture</b>: at least 2 locations per building (a wall base and under a window). 6 readings each. Photo of the <b>meter screen with the wall behind it</b>.','<b>Film thickness (DFT)</b>: 3 locations per building, 3 tests each. Photo of the <b>gauge or microscope reading</b>. Write down the paint product if known.','<b>Cracks</b>: each type of crack, width with the crack card <b>in the photo</b>, and the length.'],
   findings:['<b>4 to 8 findings</b>: the problems that drive the work (report pages 6–8).','Each one: a short title, where, priority, what we found, why it happens, the fix.','<b>2 photos each</b>: one wide (where it is) and one close-up (what it is).'],
   spec:['For every surface: the existing coating and its state. Do the <b>rub test</b> (chalky?) and the <b>tape test</b> (flaking?).','The preparation it needs, and the system or product you would suggest (report pages 9 and 11).'],
