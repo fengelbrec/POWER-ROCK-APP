@@ -9492,7 +9492,7 @@ function renderInvoiceEditor(siteId, poId, invId, manual){
       <input class="f-input" id="${id}" value="${esc(val==null?'':String(val))}" ${ph?`placeholder="${ph}"`:''} style="margin:0"/></div>`; };
   const isGen = !!(d && d.is_general);
   // Quotation strip (no-PO path): open the quote on file, or upload it right here.
-  const quoteStrip = isDup
+  const quoteStrip = (isDup && !EB_INV_FOR)
     ? `<div style="background:#FBF3E2;border:1px solid #EAD9AE;border-radius:9px;padding:10px 13px;margin-bottom:12px;font-size:11.5px;color:#6b5a2b">📑 Duplicated from this site’s deposit invoice. It’s a <b>new invoice</b> (new number) — adjust the <b>%</b> / amount and add any <b>line items</b>, then save.</div>`
     : isClone
     ? `<div style="background:#F0ECF7;border:1px solid #D4C7E8;border-radius:9px;padding:10px 13px;margin-bottom:12px;font-size:11.5px;color:#6B4FA3">📋 Copied from a past invoice — the client name, address, VAT &amp; reg are filled in. Set the <b>order number</b>, <b>amount</b> and <b>date</b> below; the project is already set to this site.</div>`
@@ -9503,7 +9503,7 @@ function renderInvoiceEditor(siteId, poId, invId, manual){
       : `<div style="background:#FBF3E2;border:1px solid #EAD9AE;border-radius:9px;padding:10px 13px;margin-bottom:12px;font-size:11.5px;color:#6b5a2b">No quotation on file for this site yet. <label style="color:#8B1A1A;font-weight:800;cursor:pointer;text-decoration:underline">Upload the quotation<input type="file" accept="application/pdf,image/*" style="display:none" onchange="uploadQuoteThenInvoice('${siteId}',this)"/></label> (optional — you can still invoice below).</div>`);
   let h=`<div style="width:40px;height:4px;background:#e0ddd6;border-radius:2px;margin:0 auto 16px"></div>
     <div class="disp" style="font-size:17px;font-weight:800;margin-bottom:3px">${existing?'Edit invoice':'New invoice'} · ${numStr}</div>
-    <div style="font-size:11.5px;color:#8A8470;margin-bottom:14px">${existing?'Editing a saved invoice — change anything and save.':(isDup?'Duplicated deposit — change the heading / % and add line items, then save as a new invoice.':(isClone?'Copied from a past invoice — set the new order number, amount and date.':(manual?'Manual tax invoice — fill in the details yourself.':(po?('From Order '+esc(po.order_nr||'')+' · already invoiced '+done+'%'+(remaining<100?' · '+remaining+'% remaining':'')):(isGen?'Once-off / supply-only — type the client and amount below.':'No purchase order — invoiced from the quotation')))))}</div>
+    <div style="font-size:11.5px;color:#8A8470;margin-bottom:14px">${existing?'Editing a saved invoice — change anything and save.':(isDup?(EB_INV_FOR?'EBAR tax invoice: filled in from the inspection. Check every line, then save.':'Duplicated deposit — change the heading / % and add line items, then save as a new invoice.'):(isClone?'Copied from a past invoice — set the new order number, amount and date.':(manual?'Manual tax invoice — fill in the details yourself.':(po?('From Order '+esc(po.order_nr||'')+' · already invoiced '+done+'%'+(remaining<100?' · '+remaining+'% remaining':'')):(isGen?'Once-off / supply-only — type the client and amount below.':'No purchase order — invoiced from the quotation')))))}</div>
     ${quoteStrip}
     <div style="background:#fff;border:2px solid #E7E2D4;border-radius:12px;padding:12px 13px;margin-bottom:14px">
       <label style="${lbl}">Which company is this invoice from?</label>
@@ -9692,6 +9692,7 @@ async function saveInvoice(siteId, poId, editId){
         if(kept.length!==od.invoices.length){ od.invoices=kept; os2.details=od; try{ await sbPatch('sites','id=eq.'+encodeURIComponent(os2.id),{details:od}); }catch(e){} }
       }
     }
+    if(siteId===EB_INV_SITE && EB_INV_FOR && !editId){ try{ ebLinkInvoice(EB_INV_FOR,inv); }catch(e){} EB_INV_FOR=null; }
     openInvoicePDF(inv);   // open for a look; use ⬇ PDF to save the file when needed
     showSaveToast('Invoice '+numStr+(editId?' updated':' created')+' — opened for review');
     refreshSitePOs();
@@ -11361,7 +11362,7 @@ async function ebCloudPull(){
 }
 
 // ── screens ──
-async function renderEbar(){ if(!EB.job){ try{ await ebCloudPull(); }catch(e){} } ebSyncAll(); ebPaint(); }
+async function renderEbar(){ if(!EB.job){ try{ await ebCloudPull(); }catch(e){} } if(!OWNER.loaded){ try{ await loadOwnerFin(); }catch(e){} } ebSyncAll(); ebPaint(); }
 function ebGo(view,b){ EB.view=view; if(b!=null) EB.b=b; ebPaint(); window.scrollTo(0,0); }
 function ebOpen(id){ EB.job=id; EB.view='home'; ebPaint(); window.scrollTo(0,0); }
 function ebClose(){ EB.job=null; EB.view='home'; ebPaint(); window.scrollTo(0,0); }
@@ -11500,6 +11501,7 @@ function ebFinish(j){
   h+=open.length?`<div style="background:#FBF3E2;border:1px solid #EAD9AE;border-radius:9px;padding:10px 13px;margin-bottom:12px;font-size:12.5px;color:#6b5a2b"><b>${open.length} section${open.length!==1?'s':''} still missing something:</b> ${open.map(function(x){ return x.n; }).join(', ')}. See the board.</div>`:`<div style="background:#E2F0D9;border-radius:9px;padding:10px 13px;margin-bottom:12px;font-size:12.5px;color:#2E5A2E"><b>All 12 sections are covered.</b></div>`;
   h+=ebCard(EB_GATE.map(function(e,i){ return ebTick(e,'gate.'+i,j); }).join('')+ebTick('Photos have finished uploading, or will upload when there is signal','gate.photos',j));
   h+=ebCard(`<label style="${EB_LBL}">Status</label>`+ebChips('status',['Inspecting','Ready for report','Report done'],j)+ebF('Report date promised','reportDate',j,{type:'date',mb:0}));
+  h+=ebH('Tax invoice','Power Rock Coatings. Counted in Income and VAT like any other invoice.')+ebInvCard(j,open.length);
   h+=`<div style="font-size:12px;color:#8A8470;margin:0 0 10px"><span id="ebSyncState">${ebSyncText(j)}</span></div>`;
   h+=`<button class="cta-btn" onclick="ebSyncNow()">☁ Back up now</button><button class="cta-btn ghost" style="margin-top:8px" onclick="ebDownload()">⬇ Download job file</button><button class="cta-btn" style="margin-top:14px;background:#3F5A4C" onclick="ebSendReport()">📤 Send for report</button>`;
   return h+`<button class="cta-btn ghost" style="margin-top:8px" onclick="ebGo('home')">← Back to the board</button>`;
@@ -11579,7 +11581,7 @@ function ebShots(j){
 }
 function ebDocs(j){
   let h=ebTop('Documents','The PO, our quote, plans and anything else for this job.');
-  h+=ebCard(`<div style="display:flex;gap:8px">${ebF('PO number','poNumber',j,{flex:1})}${ebF('PO amount (excl. VAT)','poAmount',j,{flex:1,num:1})}</div>`+ebF('Invoice to (company on the PO)','poCompany',j,{mb:0}));
+  h+=ebCard(`<div style="display:flex;gap:8px">${ebF('PO number','poNumber',j,{flex:1})}${ebF('PO amount (excl. VAT)','poAmount',j,{flex:1,num:1})}</div>`+ebF('Invoice to (company on the PO)','poCompany',j)+`<div style="display:flex;gap:8px">${ebF('Client VAT number','clientVat',j,{flex:1})}${ebF('Client registration number','clientReg',j,{flex:1})}</div>`+ebF('Client postal address (as on the PO)','clientAddr',j,{area:2,mb:0}));
   h+=EB_DOCS.map(function(d){ return ebCard(`<div style="font-size:13px;font-weight:800">${esc(d[1])}</div><div style="font-size:11.5px;color:#8A8470">${esc(d[2])}</div>`+ebPhotos('docs.'+d[0]+'.photos',j,{doc:1})); }).join('');
   return h+ebDone();
 }
@@ -11718,6 +11720,60 @@ async function ebSendReport(){
   alert(k.dirty?('Saved on this phone, but not everything is uploaded yet'+(w?' ('+w+' photos/files waiting)':'')+'. Keep the app open with signal and tap “Back up now”. The job file was also downloaded as a backup.'):('Sent. Everything is backed up.\n\nNow tell Claude: “Build the EBAR for '+(k.site||'this site')+'”.'));
   ebPaint();
 }
+
+// ── EBAR tax invoice: one home for all EBAR income, invoiced from Power Rock Coatings ──
+const EB_INV_SITE='site_general_ebar';
+let EB_INV_FOR=null;   // the EBAR job the invoice being edited belongs to
+function ebInvFind(j){
+  const r=j&&j.invoice; if(!r) return null;
+  const st=(typeof OWNER!=='undefined'&&OWNER.sites||[]).find(function(x){ return x.id===EB_INV_SITE; });
+  const iv=st&&((st.details||{}).invoices||[]).find(function(x){ return x.id===r.id; });
+  return iv||null;
+}
+function ebInvCard(j,openCount){
+  const r=j.invoice, iv=ebInvFind(j); const R=function(v){ return 'R '+(Math.round((parseFloat(v)||0)*100)/100).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2}); };
+  if(r&&!(iv&&iv.void)){
+    const cur=iv||r;
+    return ebCard(`<div style="font-size:14px;font-weight:800;color:#3F5A4C">✓ Invoiced: ${esc(cur.number_str||'')}</div><div style="font-size:12.5px;color:#4A4A4A;margin-top:3px">${R(cur.amount_ex)} excl. VAT · <b>${R(cur.total_incl)} incl. VAT</b> · ${esc(cur.date||'')}${iv&&iv.paid?' · <span style="color:#3F5A4C;font-weight:800">PAID</span>':''}</div><button type="button" class="cta-btn ghost" style="margin:10px 0 0;min-height:42px" onclick="ebInvOpen()">📄 Open the invoice</button><div style="font-size:11px;color:#8A8470;margin-top:6px">To change or void it, use Income › the invoice, like any other invoice.</div>`);
+  }
+  const miss=[]; if(!j.poNumber) miss.push('PO number'); if(!(parseFloat(j.poAmount)>0)) miss.push('PO amount'); if(!j.poCompany) miss.push('who to invoice');
+  return ebCard((iv&&iv.void?`<div style="font-size:12px;color:#B2342A;margin-bottom:6px">The earlier invoice ${esc(r.number_str||'')} was voided. You can create a new one.</div>`:'')
+    +(openCount?`<div style="background:#FBF3E2;border:1px solid #EAD9AE;border-radius:9px;padding:8px 11px;margin-bottom:8px;font-size:12px;color:#6b5a2b">${openCount} section${openCount!==1?'s are':' is'} not complete yet. You can still invoice.</div>`:'')
+    +(miss.length?`<div style="font-size:12px;color:#B2342A;margin-bottom:8px">Missing in Documents: ${miss.join(', ')}. You can fill it in on the invoice too.</div>`:'')
+    +`<button type="button" class="cta-btn" style="margin:0" onclick="ebInvCreate()">🧾 Create the tax invoice</button><div style="font-size:11px;color:#8A8470;margin-top:6px">Opens the normal invoice screen, filled in from this inspection. Nothing is saved until you tap Save.</div>`);
+}
+async function ebInvSite(){
+  let st=(OWNER.sites||[]).find(function(x){ return x.id===EB_INV_SITE; });
+  if(st) return true;
+  const row={ id:EB_INV_SITE, name:'EBAR assessments', client:'', team_leader:'', status:'active', quote_value:0, details:{ is_general:true, is_ebar:true, invoices:[], purchase_orders:[] } };
+  const ok=await sbUpsert('sites',row);
+  if(ok&&OWNER.sites) OWNER.sites.push(typeof normSiteEnd==='function'?normSiteEnd(row):row);
+  return !!ok;
+}
+async function ebInvCreate(){
+  const j=ebJob(); if(!j) return;
+  const cur=ebInvFind(j); if(j.invoice&&cur&&!cur.void){ ebInvOpen(); return; }
+  showSaveToast('Opening the invoice…');
+  if(!OWNER.loaded){ try{ await loadOwnerFin(); }catch(e){} }
+  if(!(await ebInvSite())){ showSaveToast('Could not reach the database. Check the signal and try again.'); return; }
+  EB_INV_FOR=j.id;
+  INV_SEED={ company:'coatings', client_name:j.poCompany||j.client||'', client_address:j.clientAddr||'', client_vat:j.clientVat||'', client_reg:j.clientReg||'', client_group:j.client||'',
+    order_nr:j.poNumber||'', project_ref:j.reportNo||j.site||'', heading:'EBAR',
+    description:'Exterior Building Assessment Report (EBAR) and site inspection: '+(j.site||''),
+    pct:100, base_ex:parseFloat(j.poAmount)||0, extra_lines:[] };
+  await loadSiteSummary(EB_INV_SITE);
+  if(!(SUMMARY&&SUMMARY.site)){ EB_INV_FOR=null; INV_SEED=null; showSaveToast('Could not load the EBAR invoice record. Check the signal and try again.'); return; }
+  openModal('modalSiteDetail');
+  renderInvoiceEditor(EB_INV_SITE,null,null,'duplicate');
+}
+function ebLinkInvoice(jobId,inv){
+  const list=ebLoad(); const j=list.find(function(x){ return x.id===jobId; }); if(!j) return;
+  j.invoice={ id:inv.id, number_str:inv.number_str, amount_ex:inv.amount_ex, total_incl:inv.total_incl, date:inv.date };
+  if(j.status!=='Report done') j.status='Report done';
+  j.updated=new Date().toISOString(); j.dirty=true; ebSaveAll(list); ebQueueSync();
+  if(EB.job===jobId&&$('ebSyncState')) ebPaint();
+}
+async function ebInvOpen(){ if(!OWNER.loaded){ try{ await loadOwnerFin(); }catch(e){} } const iv=ebInvFind(ebJob()); if(iv) openInvoicePDF(iv); else showSaveToast('Could not find the invoice. Check the signal and try again.'); }
 async function ebSyncNow(){ showSaveToast('Backing up…'); await ebSyncAll(); const j=ebJob(); showSaveToast(j&&!j.dirty?'Backed up':'Saved on this phone. It will upload later.'); }
 function ebDownload(){ const j=ebJob(); if(!j) return; const name='EBAR job - '+String(j.site||'site').replace(/[^A-Za-z0-9 ]+/g,' ').trim()+'.json'; saveBlobFile(new Blob([JSON.stringify(j,null,2)],{type:'application/json'}),name); }
 window.addEventListener('online',function(){ try{ ebSyncAll(); }catch(e){} });
