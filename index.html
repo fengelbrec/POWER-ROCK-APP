@@ -11418,8 +11418,19 @@ function ebSetCover(id){
 
 // ── choose photos for a checklist item / section from the photos already uploaded for this building ──
 let EB_PICK=null;
+// what you can choose from: every uploaded photo + the satellite pictures (not the copies already placed in sections)
+function ebPickSource(j){ return ebGalleryList(j).filter(function(p){ return !p.from; }); }
+function ebSatPhotos(j){ const ok=function(p){ return p&&p.kind!=='pdf'&&!p.from; }; const out=[]; (j.buildings||[]).forEach(function(b){ const ph=((b.earthImg||{}).photos||[]).filter(ok); if(ph.length) out.push(ph[ph.length-1]); }); if(out.length) return out; const sh=(((j.shots||{}).earth||{}).photos||[]).filter(ok); return sh.length?[sh[sh.length-1]]:[]; }   // the latest satellite picture of each building
+async function ebAddSat(path){
+  const j=ebJob(); if(!j) return; const sat=ebSatPhotos(j);
+  if(!sat.length){ alert('There is no satellite picture yet. Open “Satellite & measure”, outline the building and save it first.'); return; }
+  let a=ebGet(j,path); if(!Array.isArray(a)){ a=[]; ebSet(j,path,a); }
+  const have={}; a.forEach(function(p){ if(p.from) have[p.from]=1; }); let n=0;
+  for(const o of sat){ if(have[o.id]) continue; const id=uid(); if(!o.url){ const b=await ebPhotoGet(o.id); if(!b) continue; await ebPhotoPut(id,b); } a.push({ id:id, url:o.url||'', at:new Date().toISOString(), from:o.id }); n++; }
+  ebPut(j); ebPaint(); showSaveToast(n?('🛰 Satellite picture added'+(n>1?' ('+n+')':'')):'The satellite picture is already here');
+}
 function ebPickOpen(path){
-  const j=ebJob(); if(!j) return; const list=((j.bulk||{}).photos||[]).filter(function(p){ return p.kind!=='pdf'; });
+  const j=ebJob(); if(!j) return; const list=ebPickSource(j);
   const have={}; (ebGet(j,path)||[]).forEach(function(p){ if(p.from) have[p.from]=1; });
   EB_PICK={ path:path, sel:{} };
   let ov=document.getElementById('ebPickOv'); if(ov) ov.remove();
@@ -11440,7 +11451,7 @@ function ebPickClose(){ EB_PICK=null; const ov=document.getElementById('ebPickOv
 async function ebPickDone(){
   if(!EB_PICK) return; const ids=Object.keys(EB_PICK.sel); const path=EB_PICK.path;
   if(!ids.length){ ebPickClose(); return; }
-  const j=ebJob(); if(!j) return; const src=((j.bulk||{}).photos||[]);
+  const j=ebJob(); if(!j) return; const src=ebPickSource(j);
   let a=ebGet(j,path); if(!Array.isArray(a)){ a=[]; ebSet(j,path,a); }
   for(const sid of src.map(function(p){ return p.id; }).filter(function(x){ return ids.indexOf(x)>=0; })){   // keep the photo order
     const o=src.find(function(p){ return p.id===sid; }); if(!o) continue;
@@ -11530,7 +11541,7 @@ function ebProperty(j){
   h+=`<button class="cta-btn ghost" style="margin-bottom:8px" onclick="ebAddBuilding()">＋ Add a building</button>`;
   h+=ebH('Also on site')+ebCard(EB_ALSO.map(function(e,i){ return ebTick(e,'also.'+i,j); }).join('')+ebF('Other','alsoOther',j,{mb:0}));
   h+=ebH('Tests used')+ebCard(['Visual survey & photos','Moisture meter','Crack width gauge','Film thickness (DFT)'].map(function(e,i){ return ebTick(e,'testsUsed.'+i,j); }).join(''));
-  h+=ebH('Site photos & sketch','A photo of a sketch of the site, showing north and where the tests were done.')+ebCard(ebPhotos('sitePhotos',j));
+  h+=ebH('Site photos & sketch','The satellite picture of the site (north up), or a sketch showing north and where the tests were done.')+ebCard((ebSatPhotos(j).length?`<button type="button" class="cta-btn ghost" style="margin:0 0 6px" onclick="ebAddSat('sitePhotos')">🛰 Add the satellite picture</button>`:`<div style="font-size:12px;color:#8A8470;margin-bottom:6px">No satellite picture yet: open <b>Satellite &amp; measure</b> on the board, outline the building and save.</div>`)+ebPhotos('sitePhotos',j));
   return h+ebDone();
 }
 function ebAddBuilding(){ const j=ebJob(); j.buildings=j.buildings||[]; j.buildings.push(ebNewBuilding('Block '+String.fromCharCode(65+j.buildings.length))); ebPut(j); ebPaint(); }
