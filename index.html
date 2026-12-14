@@ -11188,7 +11188,7 @@ const EB_MAINT=['Who cleans the gutters now, and how often?','When it was last p
 const EB_GATE=['Sheets filled in for every building','Assistant’s readings checked by the Lead','Nothing blank or unclear','Photos clear, nothing missing','Client told about urgent and safety items','Report date confirmed with the client'];
 const EB_CONFIRM=['New system is compatible with the existing paint','Colour or colour-change wishes noted','Any previous warranty on the building checked','Water source found for each damp area'];
 let EB={job:null,view:'home',b:0};
-let EB_SYNC_T=null, EB_SYNCING=false;
+let EB_SYNC_T=null, EB_SYNCING=false, EB_SYNC_AT=0, EB_SYNC_ERR='', EB_SYNC_OK='';
 
 // ── storage ──
 function ebLoad(){ try{ return JSON.parse(localStorage.getItem(EB_KEY))||[]; }catch(e){ return []; } }
@@ -11332,8 +11332,10 @@ async function ebPaintThumbs(){ const els=document.querySelectorAll('img[data-ph
 
 // ── sync: photos first, then the job ──
 function ebQueueSync(){ clearTimeout(EB_SYNC_T); EB_SYNC_T=setTimeout(ebSyncAll,5000); }
+function ebWithin(p,ms){ return Promise.race([p,new Promise(function(r){ setTimeout(function(){ r(null); },ms); })]); }
 async function ebSyncAll(){
-  if(EB_SYNCING) return; EB_SYNCING=true;
+  if(EB_SYNCING&&Date.now()-EB_SYNC_AT<120000) return; EB_SYNCING=true; EB_SYNC_AT=Date.now(); EB_SYNC_ERR='';
+  if(navigator.onLine===false){ EB_SYNCING=false; EB_SYNC_ERR='no internet connection'; const s0=$('ebSyncState'); if(s0) s0.innerHTML=ebSyncText(ebJob()); return; }
   try{
     const ids=ebLoad().filter(function(j){ return j.dirty; }).map(function(j){ return j.id; });
     for(let k=0;k<ids.length;k++){
@@ -11343,19 +11345,20 @@ async function ebSyncAll(){
           if(i0>=0){ l0[i0]=ebMergeJobs(l0[i0],rr[0].data); ebSaveAll(l0); job=l0[i0]; } } }catch(e){}
       const stamp=job.updated;
       const ph=ebAllPhotos(job).filter(function(p){ return !p.url; }); const done={};
-      for(let i=0;i<ph.length;i++){ const b=await ebPhotoGet(ph[i].id); if(!b) continue; const u=await sbUploadFile('ebar/'+job.id+'/'+ph[i].id+'.'+(ph[i].ext||'jpg'), b); if(u) done[ph[i].id]=u; }
+      for(let i=0;i<ph.length;i++){ const b=await ebWithin(ebPhotoGet(ph[i].id),8000); if(!b) continue; const u=await ebWithin(sbUploadFile('ebar/'+job.id+'/'+ph[i].id+'.'+(ph[i].ext||'jpg'), b),45000); if(u) done[ph[i].id]=u; else EB_SYNC_ERR='a photo did not upload (slow or no signal)'; }
       const list=ebLoad(); const cur=list.find(function(j){ return j.id===ids[k]; }); if(!cur) continue;
       ebAllPhotos(cur).forEach(function(p){ if(done[p.id]) p.url=done[p.id]; });
       ebSaveAll(list);
       const allUp=!ebAllPhotos(cur).some(function(p){ return !p.url; });
       const data=JSON.parse(JSON.stringify(cur)); delete data.dirty;
-      const ok=await sbUpsert('ebar_jobs',{ id:cur.id, site:cur.site||'', status:cur.status||'', updated_at:cur.updated, data:data });
+      const ok=await ebWithin(sbUpsert('ebar_jobs',{ id:cur.id, site:cur.site||'', status:cur.status||'', updated_at:cur.updated, data:data }),30000);
+      if(ok) EB_SYNC_OK=new Date().toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'}); else EB_SYNC_ERR='the cloud did not accept the save (check the signal)';
       if(ok&&allUp){ const l2=ebLoad(); const c2=l2.find(function(j){ return j.id===ids[k]; }); if(c2&&c2.updated===stamp){ c2.dirty=false; ebSaveAll(l2); } }
     }
-  }catch(e){}
+  }catch(e){ EB_SYNC_ERR='error: '+(e&&e.message||e); }
   EB_SYNCING=false; const s=$('ebSyncState'); if(s) s.innerHTML=ebSyncText(ebJob());
 }
-function ebSyncText(j){ if(!j) return ''; const w=ebAllPhotos(j).filter(function(p){ return !p.url; }).length; return j.dirty?`📱 Saved on this phone${w?' · '+w+' photo'+(w!==1?'s':'')+' waiting to upload':''}`:'☁ Backed up'; }
+function ebSyncText(j){ if(!j) return ''; const w=ebAllPhotos(j).filter(function(p){ return !p.url; }).length; return (j.dirty?`📱 Saved on this phone, NOT backed up yet${w?' · '+w+' photo'+(w!==1?'s':'')+' waiting to upload':''}`:'☁ Backed up')+(EB_SYNC_OK?' · last backup '+EB_SYNC_OK:'')+(EB_SYNC_ERR&&j.dirty?`<br><span style="color:#B2342A;font-weight:800">⚠ Backup problem: ${esc(EB_SYNC_ERR)}</span>`:''); }
 
 // ── merge two copies of one inspection (phone + laptop): never lose a photo ──
 function ebGone(job,id){ if(!job) return; if(!Array.isArray(job.gone)) job.gone=[]; if(job.gone.indexOf(id)<0) job.gone.push(id); }
