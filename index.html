@@ -11307,7 +11307,7 @@ function ebPhotos(path,job,opt){
   return `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">`
     +a.map(function(p,i){ const x=`<button type="button" onclick="ebPhotoRemove('${path}',${i})" aria-label="Remove" style="position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,.65);color:#fff;font-size:12px;cursor:pointer">✕</button>`;
       return p.kind==='pdf'?`<div style="position:relative;width:64px;height:64px;border-radius:8px;background:#F3EEE2;overflow:hidden;cursor:pointer" onclick="ebOpenDoc('${p.id}','${esc(p.url||'')}')"><div style="font-size:24px;text-align:center;margin-top:6px">📄</div><div style="font-size:9px;line-height:1.1;padding:0 3px;text-align:center;overflow:hidden;max-height:22px">${esc(p.name||'PDF')}</div>${x}</div>`
-        :`<div style="position:relative;width:64px;height:64px;border-radius:8px;background:#EFECE3;overflow:hidden"><img data-ph="${p.id}" data-url="${esc(p.url||'')}" style="width:100%;height:100%;object-fit:cover"/>${x}</div>`; }).join('')
+        :`<div style="position:relative;width:64px;height:64px;border-radius:8px;background:#EFECE3;overflow:hidden"><img data-ph="${p.id}" data-url="${esc(p.url||'')}" onclick="ebGalOpen('${p.id}','Photo ${i+1} of ${a.length}')" style="width:100%;height:100%;object-fit:cover;cursor:zoom-in"/>${x}</div>`; }).join('')
     +(opt.doc?`<input type="file" id="${iid}" accept="image/*,application/pdf" multiple style="display:none" onchange="ebPhotoChosen('${path}',this)"/><button type="button" onclick="document.getElementById('${iid}').click()" style="${btn}">📎 Add file${a.length?' ('+a.length+')':''}</button>`
       :`<input type="file" id="${iid}" accept="image/*" capture="environment" style="display:none" onchange="ebPhotoChosen('${path}',this)"/><input type="file" id="${iid}_g" accept="image/*" multiple style="display:none" onchange="ebPhotoChosen('${path}',this)"/><button type="button" onclick="document.getElementById('${iid}').click()" style="${btn}">📷 Photo${a.length?' ('+a.length+')':''}</button><button type="button" onclick="document.getElementById('${iid}_g').click()" style="${btn};min-width:64px" title="Add from the gallery">🖼 Gallery</button>`)
     +`</div>`;
@@ -11384,22 +11384,22 @@ function ebGalleryList(j){
   const ids={}; bulk.forEach(function(p){ ids[p.id]=1; });
   return bulk.concat(ebAllPhotos(j).filter(function(p){ return p.kind!=='pdf'&&!ids[p.id]; }));
 }
-function ebCoverPhoto(j){ if(!j||!j.coverId) return null; return ebGalleryList(j).find(function(p){ return p.id===j.coverId; })||null; }
+function ebCoverPhoto(j){ if(!j) return null; const c=j.coverId&&ebGalleryList(j).find(function(p){ return p.id===j.coverId; }); if(c) return c; const s=(((j.shots||{}).cover||{}).photos||[]).filter(function(p){ return p.kind!=='pdf'; }); return s[s.length-1]||null; }
 function ebGallery(j){
   const list=ebGalleryList(j);
   let h=ebTop('All photos', list.length+' photo'+(list.length!==1?'s':'')+'. Tap a photo to see it big and to choose the cover photo.');
   if(!list.length) return h+ebCard(`<div style="font-size:13px;color:#8A8470">No photos yet. Go back and tap 📥 Upload all building inspection photos.</div>`);
   h+=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px">`+list.map(function(p,i){ const on=p.id===j.coverId;
-    return `<div onclick="ebGalOpen('${p.id}',${i+1})" style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#EFECE3;cursor:pointer;${on?'outline:3px solid #C79A2E;outline-offset:-3px':''}"><img data-ph="${p.id}" data-url="${esc(p.url||'')}" loading="lazy" style="width:100%;height:100%;object-fit:cover"/><span style="position:absolute;top:4px;left:4px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px">${i+1}</span>${on?'<span style="position:absolute;bottom:4px;left:4px;background:#C79A2E;color:#fff;font-size:10.5px;font-weight:800;border-radius:6px;padding:2px 6px">⭐ Cover</span>':''}</div>`; }).join('')+`</div>`;
+    return `<div onclick="ebGalOpen('${p.id}','Photo ${i+1}')" style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#EFECE3;cursor:pointer;${on?'outline:3px solid #C79A2E;outline-offset:-3px':''}"><img data-ph="${p.id}" data-url="${esc(p.url||'')}" loading="lazy" style="width:100%;height:100%;object-fit:cover"/><span style="position:absolute;top:4px;left:4px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px">${i+1}</span>${on?'<span style="position:absolute;bottom:4px;left:4px;background:#C79A2E;color:#fff;font-size:10.5px;font-weight:800;border-radius:6px;padding:2px 6px">⭐ Cover</span>':''}</div>`; }).join('')+`</div>`;
   return h;
 }
-async function ebGalOpen(id,n){
+async function ebGalOpen(id,label){
   const j=ebJob(); if(!j) return; const p=ebGalleryList(j).find(function(x){ return x.id===id; }); if(!p) return;
   let ov=document.getElementById('ebGalOv'); if(ov) ov.remove();
   ov=document.createElement('div'); ov.id='ebGalOv';
   ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(15,15,15,.94);display:flex;flex-direction:column;padding:12px;box-sizing:border-box';
   const on=j.coverId===id;
-  ov.innerHTML=`<div style="color:#fff;font-weight:800;font-size:15px;margin-bottom:8px">Photo ${n}</div>
+  ov.innerHTML=`<div style="color:#fff;font-weight:800;font-size:15px;margin-bottom:8px">${esc(String(label||'Photo'))}</div>
     <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center"><img id="ebGalImg" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px"/></div>
     <div style="display:flex;gap:8px;margin-top:10px">
       <button type="button" class="cta-btn" style="margin:0;flex:2;background:${on?'#3F5A4C':'#C79A2E'}" onclick="ebSetCover('${id}')">${on?'✓ This is the cover photo':'⭐ Use as cover photo'}</button>
