@@ -11270,8 +11270,8 @@ function ebCover(j){
   EB_SURFACES.forEach(function(s,i){ const x=(j.spec||{})[i]||{}; if(!x.na&&!x.sys) M[6].push(s+': suggested system'); if(!ebNa8(x)&&!x.prep) M[8].push(s+': preparation'); if(!ebNa8(x)&&!x.finish) M[8].push(s+': finish coats'); });
   if(!(j.repairMethods||[]).filter(function(r){ return !r.na; }).length) M[7].push('Repair methods');
   (j.repairMethods||[]).forEach(function(r,i){ if(!r.na&&!String(r.steps||'').trim()) M[7].push((r.title||'Repair '+(i+1))+': steps'); });
-  EB_REPAIRS.forEach(function(r,i){ const x=(j.repairs||{})[i]||{}; if(x.qty===undefined||x.qty==='') M[9].push('Repair qty: '+r[0]); });
-  B.forEach(function(b){ if(!EB_SIDES.some(function(x){ return ebNet((b.walls||{})[x])!=null; })) M[9].push(bn(b)+': walls not measured'); (b.items||[]).forEach(function(it,i){ if(!it.na&&!ebItemTotal(it)) M[9].push(bn(b)+': '+(it.name||'area '+(i+1))+' not measured'); }); EB_DRAIN.forEach(function(o,i){ const x=(b.drain||{})[i]||{}; if(x.n===undefined||x.n==='') M[9].push(bn(b)+': '+o); }); });
+  // repair quantities and the drainage count are optional extras: they never hold up section 9
+  B.forEach(function(b){ if(!EB_SIDES.some(function(x){ return ebNet((b.walls||{})[x])!=null; })) M[9].push(bn(b)+': walls not measured'); (b.items||[]).forEach(function(it,i){ if(!it.na&&!ebItemTotal(it)) M[9].push(bn(b)+': '+(it.name||'area '+(i+1))+' not measured'); }); });
   if(!B.length) M[9].push('No buildings yet');
   ebBudLines(j).forEach(function(g){ g.lines.forEach(function(l){ if(!l.na&&isNaN(l.rate)) M[10].push('Rate: '+l.desc); }); });
   if(!(j.phases&&(j.phases.quick||j.phases.p1||j.phases.p2||j.phases.p3))) M[11].push('Place the problems in phases');
