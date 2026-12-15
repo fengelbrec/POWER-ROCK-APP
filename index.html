@@ -11235,6 +11235,8 @@ function ebCalcText(kind,job,path){
   if(kind==='crack'){ return ebCrackBand(r.w)||'–'; }
   if(kind==='net'){ const n=ebNet(r); return n==null?'–':n+' m²'; }
   if(kind==='total'){ return ebWallTotal(r)+' m²'; }
+  if(kind==='irow'){ const v=ebItemRow(r); return v==null?'–':v+' m²'; }
+  if(kind==='item'){ return ebItemTotal(r)+' m²'; }
   return '';
 }
 function ebCalcRefresh(job){ document.querySelectorAll('[data-calc]').forEach(function(el){ const p=el.getAttribute('data-calc').split('|'); el.textContent=ebCalcText(p[0],job,p[1]); }); }
@@ -11266,7 +11268,7 @@ function ebCover(j){
   if(!(j.repairMethods||[]).filter(function(r){ return !r.na; }).length) M[7].push('Repair methods');
   (j.repairMethods||[]).forEach(function(r,i){ if(!r.na&&!String(r.steps||'').trim()) M[7].push((r.title||'Repair '+(i+1))+': steps'); });
   EB_REPAIRS.forEach(function(r,i){ const x=(j.repairs||{})[i]||{}; if(x.qty===undefined||x.qty==='') M[9].push('Repair qty: '+r[0]); });
-  B.forEach(function(b){ if(!EB_SIDES.some(function(x){ return ebNet((b.walls||{})[x])!=null; })) M[9].push(bn(b)+': walls not measured'); EB_OTHER.forEach(function(o,i){ const x=(b.other||{})[i]||{}; if(!x.na&&(x.qty===undefined||x.qty==='')) M[9].push(bn(b)+': '+o[0]); }); EB_DRAIN.forEach(function(o,i){ const x=(b.drain||{})[i]||{}; if(x.n===undefined||x.n==='') M[9].push(bn(b)+': '+o); }); });
+  B.forEach(function(b){ if(!EB_SIDES.some(function(x){ return ebNet((b.walls||{})[x])!=null; })) M[9].push(bn(b)+': walls not measured'); (b.items||[]).forEach(function(it,i){ if(!it.na&&!ebItemTotal(it)) M[9].push(bn(b)+': '+(it.name||'area '+(i+1))+' not measured'); }); EB_DRAIN.forEach(function(o,i){ const x=(b.drain||{})[i]||{}; if(x.n===undefined||x.n==='') M[9].push(bn(b)+': '+o); }); });
   if(!B.length) M[9].push('No buildings yet');
   if(!Object.values((j.budget||{}).ticks||{}).some(Boolean)&&!(j.budget||{}).height) M[10].push('Access and working height');
   if(!(j.phases&&(j.phases.quick||j.phases.p1||j.phases.p2||j.phases.p3))) M[11].push('Place the problems in phases');
@@ -11643,10 +11645,39 @@ function ebMeasure(j){
   h+=`<button type="button" class="cta-btn ghost" style="margin:0 0 10px;min-height:42px" onclick="ebStoreyHeights()">📐 Fill empty heights from storeys × 3 m</button>`;
   h+=EB_SIDES.map(function(s){ const q=p+'.walls.'+s; const w=(bb.walls||{})[s]||{}; return ebCard(`<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;margin-bottom:6px"><span>${s}</span><span data-calc="net|${q}">${ebCalcText('net',j,q)}</span></div><div style="display:flex;gap:6px">${ebF('Length m',q+'.l',j,{flex:1,num:1,mb:6})}${ebF('Height m',q+'.h',j,{flex:1,num:1,mb:6})}${ebF('Openings m²',q+'.o',j,{flex:1,num:1,mb:6})}</div>`+(w.l||w.h?`<label style="${EB_LBL}">Length came from</label>`+ebChips(q+'.src',['Tape/laser','Satellite','Plans'],j):'')+(w.hsrc?`<div style="font-size:11px;color:#8A6D1F;margin:-2px 0 6px">Height: ${esc(w.hsrc)}</div>`:'')+ebF('Note',q+'.note',j,{mb:0})); }).join('');
   h+=`<div class="ledger-card" style="padding:12px;margin-bottom:10px;display:flex;justify-content:space-between;font-weight:800;font-size:14px"><span>Total walls</span><span data-calc="total|${p}">${ebCalcText('total',j,p)}</span></div>`;
-  h+=ebH('Other surfaces')+EB_OTHER.map(function(o,i){ const q=p+'.other.'+i; return ebCard(`<div style="display:flex;gap:8px;align-items:flex-end">${ebF(esc(o[0])+' ('+o[1]+')',q+'.qty',j,{flex:2,num:1,mb:0})}<div style="flex:1">${ebTick('N/A',q+'.na',j)}</div></div>`+ebF('How worked out',q+'.how',j,{mb:0})); }).join('');
+  if(ebItemsMigrate(j,bb)) ebPut(j);
+  h+=ebH('Other surfaces','Name the area first, then measure it. Walls & steel: length × height. Floors, paving & roofs: length × width. Add a line for every part.');
+  h+=(bb.items||[]).map(function(it,i){ const q=p+'.items.'+i; const fl=ebItemFloor(it);
+    const head=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:14px;font-weight:800;flex:1">${esc(it.name||'New area')}</div>`;
+    if(it.na) return ebCard(head+`<button type="button" onclick="ebItemNA(${i})" style="background:#EFECE3;border:none;border-radius:8px;min-height:36px;padding:0 12px;font-weight:800;font-family:inherit;cursor:pointer">N/A ✓ · Undo</button></div>`);
+    let c=head+`<button type="button" onclick="ebItemNA(${i})" style="background:#fff;border:1.5px solid #A39E8C;border-radius:8px;min-height:36px;padding:0 14px;font-weight:800;font-family:inherit;cursor:pointer">N/A</button></div><div style="height:8px"></div>`;
+    c+=ebF('Which area',q+'.name',j,{ph:'e.g. Entrance canopy soffit'});
+    if(!it.name) c+=`<div style="display:flex;gap:5px;flex-wrap:wrap;margin:-4px 0 10px">`+EB_ITEM_PRESETS.map(function(n){ return `<button type="button" onclick="ebItemName(${i},'${n.replace(/'/g,"\\'")}')" style="min-height:32px;padding:0 9px;border-radius:8px;border:1px solid #A39E8C;background:#fff;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer">${esc(n)}</button>`; }).join('')+`</div>`;
+    c+=`<label style="${EB_LBL}">How to measure it</label>`+ebChips(q+'.kind',['Length × height','Length × width'],j);
+    c+=(it.calcs||[]).map(function(r,k){ const rq=q+'.calcs.'+k;
+      if(r.direct) return `<div style="display:flex;gap:6px;align-items:flex-end;margin-bottom:6px">${ebF('Known m²',rq+'.a',j,{flex:1,num:1,mb:0})}${ebF('From where',rq+'.note',j,{flex:2,mb:0,ph:'e.g. satellite footprint'})}<button type="button" onclick="ebDel('${q}.calcs',${k},'line')" style="min-height:44px;background:none;border:none;color:#B2342A;font-size:16px;cursor:pointer">🗑</button></div>`;
+      return `<div style="display:flex;gap:6px;align-items:flex-end;margin-bottom:6px">${ebF('Length m',rq+'.l',j,{flex:1,num:1,mb:0})}${ebF(fl?'Width m':'Height m',rq+'.h',j,{flex:1,num:1,mb:0})}${ebF('× how many',rq+'.n',j,{flex:1,num:1,mb:0,ph:'1'})}<div style="flex:1;font-size:12.5px;font-weight:800;padding-bottom:12px;text-align:right" data-calc="irow|${rq}">${ebCalcText('irow',j,rq)}</div><button type="button" onclick="ebDel('${q}.calcs',${k},'line')" style="min-height:44px;background:none;border:none;color:#B2342A;font-size:16px;cursor:pointer">🗑</button></div>`; }).join('');
+    c+=`<div style="display:flex;gap:6px;margin:4px 0 8px"><button type="button" class="cta-btn ghost" style="margin:0;flex:1;min-height:40px" onclick="ebItemCalc(${i},0)">＋ Add calculation</button><button type="button" class="cta-btn ghost" style="margin:0;flex:1;min-height:40px" onclick="ebItemCalc(${i},1)">＋ Known m²</button></div>`;
+    c+=`<div style="display:flex;justify-content:space-between;font-weight:800;font-size:14px;border-top:1px solid #EFECE3;padding-top:8px;margin-bottom:8px"><span>Total</span><span data-calc="item|${q}">${ebCalcText('item',j,q)}</span></div>`;
+    return ebCard(c+ebF('Note',q+'.note',j,{mb:0}));
+  }).join('');
+  h+=`<button type="button" class="cta-btn ghost" style="margin:0 0 8px" onclick="ebItemAdd()">＋ Add an area</button>`;
   h+=ebH('Drainage count')+EB_DRAIN.map(function(o,i){ const q=p+'.drain.'+i; return ebCard(`<div style="display:flex;gap:8px;align-items:flex-end">${ebF(esc(o),q+'.n',j,{flex:1,num:1,mb:0})}<div style="flex:1">${ebTick('Blocked',q+'.blocked',j)}</div></div>`+ebF('Extra needed / note',q+'.extra',j,{mb:0})); }).join('');
   return h+ebDone();
 }
+const EB_ITEM_PRESETS=['Soffits & exterior ceilings','Steel: balustrades & handrails','Steel: palisades & fencing','Steel: awnings & pergolas','Parapets & flat tops','Boundary walls','Road marking & paving','Floors & decks','Roof: flat / concrete','Roof: metal sheet','External doors'];
+function ebItemFloor(it){ if(it.kind) return it.kind==='Length × width'; return /floor|pav|park|road|roof|deck|marking/i.test(it.name||''); }
+function ebItemRow(r){ if(!r) return null; if(r.direct){ const a=parseFloat(r.a); return isNaN(a)?null:a; } const l=parseFloat(r.l), h=parseFloat(r.h), n=parseFloat(r.n); if(isNaN(l)||isNaN(h)) return null; return Math.round(l*h*(isNaN(n)?1:n)*10)/10; }
+function ebItemTotal(it){ return Math.round((it&&it.calcs||[]).reduce(function(s,r){ return s+(ebItemRow(r)||0); },0)*10)/10; }
+function ebItemsMigrate(j,b){   // old fixed list → named areas (once)
+  if(b.items) return false; const it=[];
+  EB_OTHER.forEach(function(o,i){ const x=(b.other||{})[i]||{}; if(x.qty!==undefined&&x.qty!==''&&!x.na) it.push({ name:/satellite/i.test(x.how||'')?'Roof (satellite footprint)':o[0], kind:/satellite/i.test(x.how||'')?'Length × width':undefined, calcs:[{direct:1,a:String(x.qty),note:x.how||''}] }); });
+  b.items=it; return true;
+}
+function ebItemAdd(){ const j=ebJob(); if(!j) return; const p='buildings.'+EB.b+'.items'; let a=ebGet(j,p); if(!Array.isArray(a)){ a=[]; ebSet(j,p,a); } a.push({calcs:[{}]}); ebPut(j); ebPaint(); }
+function ebItemName(i,n){ const j=ebJob(); if(!j) return; ebSet(j,'buildings.'+EB.b+'.items.'+i+'.name',n); ebPut(j); ebPaint(); }
+function ebItemCalc(i,direct){ const j=ebJob(); if(!j) return; const p='buildings.'+EB.b+'.items.'+i+'.calcs'; let a=ebGet(j,p); if(!Array.isArray(a)){ a=[]; ebSet(j,p,a); } a.push(direct?{direct:1}:{}); ebPut(j); ebPaint(); }
+function ebItemNA(i){ const j=ebJob(); if(!j) return; const q='buildings.'+EB.b+'.items.'+i+'.na'; ebSet(j,q,!ebGet(j,q)); ebPut(j); ebPaint(); ebQueueSync(); }
 // ── Key findings: standard areas + Ferdi's own areas (kept for every future report) ──
 const EB_AREAS_STD=[
   {key:'cracks',name:'Plaster & movement cracks, expansion joints'},
