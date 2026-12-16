@@ -11273,7 +11273,7 @@ function ebCover(j){
   // repair quantities and the drainage count are optional extras: they never hold up section 9
   B.forEach(function(b){ if(!EB_SIDES.some(function(x){ return ebNet((b.walls||{})[x])!=null; })) M[9].push(bn(b)+': walls not measured'); (b.items||[]).forEach(function(it,i){ if(!it.na&&!ebItemTotal(it)) M[9].push(bn(b)+': '+(it.name||'area '+(i+1))+' not measured'); }); });
   if(!B.length) M[9].push('No buildings yet');
-  ebBudLines(j).forEach(function(g){ g.lines.forEach(function(l){ if(!l.na&&!l.del&&isNaN(l.rate)) M[10].push('Rate: '+(l.desc||'new line')); }); });
+  ebBudLines(j).forEach(function(g){ g.lines.forEach(function(l){ if(!l.na&&!l.del&&!l.lump&&isNaN(l.rate)) M[10].push('Rate: '+(l.desc||'new line')); }); });
   if(!(j.phases&&(j.phases.quick||j.phases.p1||j.phases.p2||j.phases.p3))) M[11].push('Place the problems in phases');
   if(!j.limitsNone&&!(j.limits||[]).length) M[12].push('Areas not reached (or tick "reached everything")');
   if(!j.engineerDecided) M[12].push('Structural engineer decision');
@@ -11806,27 +11806,30 @@ function ebSumSubmit(){
   showSaveToast('Submitted. Now tell Claude: Polish my executive summary');
 }
 // ── Section 10: suggested budget — lines built from the measurements, Ferdi types the R/m² ──
+const EB_PRELIMS=['Health & Safety','Cherry picker rental','Scaffold rental & erection','Travelling & logistics','Site establishment','Preliminaries & General'];
 function ebBudLines(j){
   const groups=[]; const L='ABCDEFGHIJKLMNOP'; const sp=(j.spec||{})[0]||{};
   (j.buildings||[]).forEach(function(b,bi){
-    const g={code:L[groups.length],title:(b.name||'Building '+(bi+1))+' — walls, steel, soffits & roof',lines:[]};
+    const g={id:'b'+bi,code:L[groups.length],title:(b.name||'Building '+(bi+1))+' — walls, steel, soffits & roof',lines:[]};
     const wt=ebWallTotal(b);
     if(wt){ g.lines.push({key:'b'+bi+'_wp',desc:'Prepare plaster: wash, crack repair, re-plaster, Dampcure',qty:wt,unit:'m²'});
             g.lines.push({key:'b'+bi+'_wf',desc:'Plastered walls: '+(sp.finish||'2 coats Select Sheen').replace(/^2 ×/,'2 coats'),qty:wt,unit:'m²'}); }
     (b.items||[]).forEach(function(it,ii){ if(it.na) return; const t=ebItemTotal(it); g.lines.push({key:'b'+bi+'_i'+ii,desc:it.name||'Area '+(ii+1),qty:t,unit:'m²'}); });
     groups.push(g);
   });
-  const ex=j.budExtra||[]; if(ex.length) groups.push({code:L[groups.length],title:'Other items',extra:1,lines:ex.map(function(x,k){ return {key:'x'+k,desc:'',qty:'',unit:'item',extra:k}; })});
+  groups.push({id:'pre',code:L[groups.length],title:'Site costs & preliminaries',lump:1,lines:EB_PRELIMS.map(function(d,k){ return {key:'p_'+k,desc:d,qty:1,unit:'sum',lump:1}; })});
+  const ex=j.budExtra||[]; if(ex.length) groups.push({id:'x',code:L[groups.length],title:'Other items',extra:1,lines:ex.map(function(x,k){ return {key:'x'+k,desc:'',qty:'',unit:'item',extra:k}; })});
   const AD=j.budAdd||[];
   groups.forEach(function(g){   // lines Ferdi added sit straight under the line he tapped "＋" on
-    const out=[]; const put=function(l){ out.push(l); AD.forEach(function(x,k){ if(x&&x.after===l.key) put({key:'a_'+x.id,desc:'',qty:'',unit:'m²',added:k}); }); };
-    g.lines.forEach(put); g.lines=out; g.gone=0;
+    const mk=function(x,k){ return x.lump?{key:'a_'+x.id,desc:'',qty:1,unit:'sum',lump:1,added:k}:{key:'a_'+x.id,desc:'',qty:'',unit:'m²',added:k}; };
+    const out=[]; const put=function(l){ out.push(l); AD.forEach(function(x,k){ if(x&&x.after===l.key) put(mk(x,k)); }); };
+    g.lines.forEach(put); AD.forEach(function(x,k){ if(x&&x.after==='end:'+g.id) put(mk(x,k)); }); g.lines=out; g.gone=0;
   });
   groups.forEach(function(g){ let n=0; g.lines.forEach(function(l){
     const o=(l.added!=null?AD[l.added]:l.extra!=null?(j.budExtra||[])[l.extra]:(j.bud||{})[l.key])||{};
     l.del=!!o.del; if(l.del&&l.added==null) g.gone++;
     l.na=!!o.na; if(o.desc) l.desc=o.desc; if(o.qty!==undefined&&o.qty!=='') l.qty=parseFloat(o.qty); if(o.unit) l.unit=o.unit;
-    l.rate=parseFloat(o.rate); l.amt=(!l.na&&!l.del&&!isNaN(l.rate)&&l.qty)?Math.round(l.qty*l.rate):0; if(!l.na&&!l.del) l.no=g.code+(++n);
+    l.rate=parseFloat(o.rate); l.amt=(!l.na&&!l.del&&!isNaN(l.rate)&&l.qty)?Math.round(l.qty*l.rate):0; l.off=!!(l.lump&&isNaN(l.rate)); if(!l.na&&!l.del) l.no=g.code+(++n);
     l.path=l.added!=null?'budAdd.'+l.added:l.extra!=null?'budExtra.'+l.extra:'bud.'+l.key; }); g.total=g.lines.reduce(function(s,l){ return s+l.amt; },0); });
   return groups;
 }
@@ -11839,10 +11842,14 @@ function ebBudget(j){
   const inp=function(path,val,opt){ return `<input class="f-input" style="margin:0;${opt.st||''}" ${opt.num?'inputmode="decimal"':''} data-eb="${path}" oninput="ebInput(this)" value="${esc(val==null||(typeof val==='number'&&isNaN(val))?'':val)}" placeholder="${esc(opt.ph||'')}"/>`; };
   if(!T.G.some(function(g){ return g.lines.length; })) h+=ebCard(`<div style="font-size:13px;color:#8A8470">No measurements yet. Fill in section 9 (Measurements) first: the lines appear here by themselves.</div>`);
   T.G.forEach(function(g){
-    h+=`<div style="display:flex;justify-content:space-between;align-items:center;background:#EFECE3;border-radius:8px;padding:8px 12px;margin:12px 0 6px;font-weight:800;font-size:13.5px"><span>${g.code} · ${esc(g.title)}</span><span data-calc="bgrp|${g.code}">${ebR(g.total)}</span></div>`;
+    h+=`<div style="display:flex;justify-content:space-between;align-items:center;background:#EFECE3;border-radius:8px;padding:8px 12px;margin:12px 0 6px;font-weight:800;font-size:13.5px"><span>${g.code} · ${esc(g.title)}</span><span data-calc="bgrp|${g.code}">${ebR(g.total)}</span></div>`+(g.extra?'':`<button type="button" onclick="ebBudInsert('end:${g.id}',${g.lump?1:0})" style="background:#fff;border:1.5px dashed #3F5A4C;color:#3F5A4C;border-radius:8px;min-height:38px;width:100%;margin:0 0 8px;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer">＋ Add a line to ${esc(g.lump?'site costs':g.title.split(' — ')[0])}</button>`)+(g.lump?`<div style="font-size:11.5px;color:#8A8470;margin:0 2px 6px">Optional: type an amount only for the ones this job needs. Lines with no amount are left out of the report.</div>`:'');
     g.lines.forEach(function(l){
       if(l.del) return;
       if(l.na) { h+=ebCard(`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:13px;color:#8A8470;text-decoration:line-through;flex:1">${esc(l.desc)}</div><button type="button" onclick="ebBudNA('${l.path}')" style="background:#EFECE3;border:none;border-radius:8px;min-height:34px;padding:0 10px;font-weight:800;font-family:inherit;cursor:pointer">N/A ✓ · Undo</button></div>`); return; }
+      const dl=(l.extra!=null?`<button type="button" onclick="ebDel('budExtra',${l.extra},'line')" style="background:none;border:none;color:#B2342A;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:6px 0">🗑 Delete line</button>`:`<button type="button" onclick="ebBudDelete('${l.path}')" style="background:none;border:none;color:#B2342A;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:6px 0">🗑 Delete line</button>`);
+      if(l.lump){ h+=ebCard(`<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b style="font-size:12px;color:#8A8470;width:24px">${l.no}</b><div style="flex:1">${inp(l.path+'.desc',l.desc,{ph:'Description'})}</div><button type="button" onclick="ebBudNA('${l.path}')" style="background:#fff;border:1.5px solid #A39E8C;border-radius:8px;min-height:34px;padding:0 10px;font-weight:800;font-family:inherit;cursor:pointer">N/A</button></div>
+        <div style="display:flex;gap:6px;align-items:flex-end"><div style="flex:1.4"><label style="${EB_LBL}">Amount R (optional)</label>${inp(l.path+'.rate',isNaN(l.rate)?'':l.rate,{num:1,ph:'R'})}</div><div style="flex:1.4;text-align:right;font-weight:800;font-size:13.5px;padding-bottom:12px" data-calc="bline|${l.path}">${l.amt?ebR(l.amt):'–'}</div></div>`
+        +`<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><button type="button" onclick="ebBudInsert('${l.key}',1)" style="background:none;border:none;color:#3F5A4C;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:6px 0">＋ Add a line below</button>${dl}</div>`); return; }
       h+=ebCard(`<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b style="font-size:12px;color:#8A8470;width:24px">${l.no}</b><div style="flex:1">${inp(l.path+'.desc',l.desc,{})}</div><button type="button" onclick="ebBudNA('${l.path}')" style="background:#fff;border:1.5px solid #A39E8C;border-radius:8px;min-height:34px;padding:0 10px;font-weight:800;font-family:inherit;cursor:pointer">N/A</button></div>
         <div style="display:flex;gap:6px;align-items:flex-end"><div style="flex:1.2"><label style="${EB_LBL}">Qty</label>${inp(l.path+'.qty',l.qty,{num:1})}</div><div style="flex:.8"><label style="${EB_LBL}">Unit</label>${inp(l.path+'.unit',l.unit,{})}</div><div style="flex:1.2"><label style="${EB_LBL}">Rate R</label>${inp(l.path+'.rate',isNaN(l.rate)?'':l.rate,{num:1,ph:'R / '+l.unit,st:isNaN(l.rate)?'border-color:#B2342A':''})}</div><div style="flex:1.4;text-align:right;font-weight:800;font-size:13.5px;padding-bottom:12px" data-calc="bline|${l.path}">${l.amt?ebR(l.amt):'–'}</div></div>`
         +`<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><button type="button" onclick="ebBudInsert('${l.key}')" style="background:none;border:none;color:#3F5A4C;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:6px 0">＋ Add a line below</button>`
@@ -11850,7 +11857,7 @@ function ebBudget(j){
     });
     if(g.gone) h+=`<button type="button" onclick="ebBudRestore('${g.code}')" style="background:none;border:none;color:#8A8470;font-weight:800;font-size:12px;font-family:inherit;cursor:pointer;padding:0 0 8px">↺ Bring back ${g.gone} deleted line${g.gone!==1?'s':''}</button>`;
   });
-  h+=`<button type="button" class="cta-btn ghost" style="margin:6px 0 10px" onclick="ebBudAdd()">＋ Add a line at the end (e.g. access equipment, smoke stains)</button>`;
+  h+=`<button type="button" class="cta-btn ghost" style="margin:6px 0 10px" onclick="ebBudAdd()">＋ Add an "Other items" line at the end</button>`;
   const row=function(a,b,st){ return `<div style="display:flex;justify-content:space-between;padding:5px 0;${st||''}"><span>${a}</span><span>${b}</span></div>`; };
   h+=ebCard(row('Sub-total','<span data-calc="btot|sub">'+ebR(T.sub)+'</span>')
     +`<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0"><span style="display:flex;align-items:center;gap:6px">Contingency ${inp('budCont',j.budCont==null?'':j.budCont,{num:1,ph:'10',st:'width:64px;min-height:36px;padding:4px 8px'})} %</span><span data-calc="btot|cont">${ebR(T.cont)}</span></div>`
@@ -11862,9 +11869,8 @@ function ebBudget(j){
   return h+ebDone();
 }
 function ebBudNA(path){ const j=ebJob(); if(!j) return; ebSet(j,path+'.na',!ebGet(j,path+'.na')); ebPut(j); ebPaint(); ebQueueSync(); }
-function ebBudAdd(){ const j=ebJob(); if(!j) return; const G=ebBudLines(j).filter(function(g){ return g.lines.length; }); const last=G.length?G[G.length-1].lines.slice(-1)[0]:null;
-  if(!last){ if(!Array.isArray(j.budExtra)) j.budExtra=[]; j.budExtra.push({desc:'',qty:'1',unit:'item'}); ebPut(j); ebPaint(); return; } ebBudInsert(last.key); }
-function ebBudInsert(afterKey){ const j=ebJob(); if(!j) return; if(!Array.isArray(j.budAdd)) j.budAdd=[]; j.budAdd.push({id:uid(),after:afterKey,desc:'',qty:'',unit:'m²'}); ebPut(j); ebPaint(); showSaveToast('Line added: type the description, quantity and rate'); }
+function ebBudAdd(){ const j=ebJob(); if(!j) return; if(!Array.isArray(j.budExtra)) j.budExtra=[]; j.budExtra.push({desc:'',qty:'1',unit:'item'}); ebPut(j); ebPaint(); }
+function ebBudInsert(afterKey,lump){ const j=ebJob(); if(!j) return; if(!Array.isArray(j.budAdd)) j.budAdd=[]; j.budAdd.push(lump?{id:uid(),after:afterKey,lump:1,desc:'',unit:'sum'}:{id:uid(),after:afterKey,desc:'',qty:'',unit:'m²'}); ebPut(j); ebPaint(); showSaveToast('Line added: type the description, quantity and rate'); }
 function ebBudDelete(path){ if(!confirm('Delete this line from the budget?')) return; const j=ebJob(); if(!j) return; ebSet(j,path+'.del',true); ebPut(j); ebPaint(); ebQueueSync(); }
 function ebBudRestore(code){ const j=ebJob(); if(!j) return; const g=ebBudLines(j).find(function(x){ return x.code===code; }); if(!g) return; g.lines.forEach(function(l){ if(l.del&&l.added==null) ebSet(j,l.path+'.del',false); }); ebPut(j); ebPaint(); ebQueueSync(); }
 function ebPhasing(j){
@@ -11957,7 +11963,7 @@ function ebReportHtml(j){
   h+=pg('8. Detailed specification: coating systems',todo(8)+`<table><tr><th>Surface</th><th>Preparation</th><th>Primer / sealer</th><th>Finish coats</th><th>Spread</th><th>Dry film</th><th>Between coats</th></tr>${s8.map(function(r){ const x=r[1]; return `<tr><td><b>${esc(r[0])}</b></td><td>${esc(x.prep||'')}</td><td>${esc(x.primer||'')}</td><td>${esc(x.finish||'')}</td><td>${esc(x.spread||'')}</td><td>${esc(x.dft||'')}</td><td>${esc(x.recoat||'')}</td></tr>`; }).join('')}</table>`,'coats');
   // 9 BoQ + 10 budget
   const T=ebBudTotals(j);
-  const lines=function(priced){ return T.G.map(function(g){ const L=g.lines.filter(function(l){ return !l.del&&!l.na; }); if(!L.length) return ''; return `<tr class="grp"><td>${g.code}</td><td colspan="${priced?4:4}">${esc(g.title)}</td><td class="num">${priced?ebR(g.total).replace('R ',''):''}</td></tr>`+L.map(function(l){ return `<tr><td>${l.no}</td><td>${esc(l.desc||'')}</td><td class="num">${l.qty?Math.round(l.qty).toLocaleString('en-ZA'):''}</td><td>${esc(l.unit||'')}</td><td class="num">${priced&&!isNaN(l.rate)?esc(String(l.rate)):''}</td><td class="num">${priced&&l.amt?l.amt.toLocaleString('en-ZA'):''}</td></tr>`; }).join(''); }).join(''); };
+  const lines=function(priced){ return T.G.map(function(g){ const L=g.lines.filter(function(l){ return !l.del&&!l.na&&!l.off; }); if(!L.length) return ''; return `<tr class="grp"><td>${g.code}</td><td colspan="${priced?4:4}">${esc(g.title)}</td><td class="num">${priced?ebR(g.total).replace('R ',''):''}</td></tr>`+L.map(function(l){ return `<tr><td>${l.no}</td><td>${esc(l.desc||'')}</td><td class="num">${l.qty?Math.round(l.qty).toLocaleString('en-ZA'):''}</td><td>${esc(l.unit||'')}</td><td class="num">${priced&&!isNaN(l.rate)?esc(String(l.rate)):''}</td><td class="num">${priced&&l.amt?l.amt.toLocaleString('en-ZA'):''}</td></tr>`; }).join(''); }).join(''); };
   h+=pg('9. Bill of Quantities: tender form',todo(9)+`<div style="text-align:center;font-size:11.5px;color:#6E6A60;margin-bottom:6px">Quantities measured on site · Contractor to price · Rand, excl. VAT</div><table><tr><th>Item</th><th>Description</th><th class="num">Qty</th><th>Unit</th><th class="num">Rate</th><th class="num">Amount</th></tr>${lines(false)}</table><table style="max-width:320px;margin-left:auto"><tr><td>Sub-total</td><td style="width:120px;border-bottom:1px solid #1A1A1A"></td></tr><tr><td>VAT 15%</td><td style="border-bottom:1px solid #1A1A1A"></td></tr><tr class="tot"><td>Total incl. VAT</td><td style="border-bottom:2px solid #1A1A1A"></td></tr></table>`,'measure');
   h+=pg('10. Suggested budget',todo(10)+`<div class="own"><b>OWNER ONLY.</b> Do not send this page to contractors. It is your yardstick for judging their quotes, not a quote.</div><table><tr><th>Item</th><th>Description</th><th class="num">Qty</th><th>Unit</th><th class="num">Rate</th><th class="num">Amount</th></tr>${lines(true)}</table><table style="max-width:360px;margin-left:auto"><tr><td>Sub-total</td><td class="num">${ebR(T.sub)}</td></tr><tr><td>Contingency ${T.cp}%</td><td class="num">${ebR(T.cont)}</td></tr><tr class="tot"><td>Budget excl. VAT</td><td class="num">${ebR(T.ex)}</td></tr><tr><td>VAT 15%</td><td class="num">${ebR(T.vat)}</td></tr><tr class="tot"><td style="color:#8B1A1A">Budget incl. VAT</td><td class="num" style="color:#8B1A1A">${ebR(T.inc)}</td></tr></table>`,'budget');
   // 11 phasing
