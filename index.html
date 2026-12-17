@@ -11951,7 +11951,7 @@ const EB_QA_STEPS=[
   ['At key stages','Prominent Paints technical visits after preparation and after priming, so the work stays in line with the warranty specification.'],
   ['At completion','Completion report: before and after photos from the same spots, snag list closed, final test readings, and the products, litres and batch numbers used.'],
   ['Within 7 days of completion','Warranty documents sent to Prominent Paints (completion letter, proof of purchase, final quality report). Prominent issues the warranty certificate within 7 working days.']];
-const EB_QA_CAPS=['Quality check on site','Work in progress','Completed project'];
+const EB_QA_CAPS=['Preparation: high-pressure wash','Repairs: cracks filled and spot-primed','Completed: the finished facade'];
 function ebFinalWarn(j){
   const W=[]; let maxM=0;
   (j.buildings||[]).forEach(function(b){ const TS=b.tside||{}; (b.moist||[]).forEach(function(r){ const a=ebAvg(r.r); if(a!=null&&a>maxM) maxM=a; }); });
@@ -11982,7 +11982,7 @@ function ebLimits(j){
     +ebCard(`<textarea class="f-input" rows="9" data-eb="finalObs" oninput="ebInput(this)" style="margin:0">${esc(fo||ebFinalAuto(j))}</textarea>`+(fo?`<button type="button" onclick="ebFinalReset()" style="background:none;border:none;color:#3F5A4C;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:8px 0 0">↺ Use the automatic wording again</button>`:''));
   h+=ebH('How the project will be controlled','Standard text in every report: before start, QA every 2 weeks, Prominent visits, completion report, warranty documents.')
     +ebCard(EB_QA_STEPS.map(function(x,i){ return `<div style="display:flex;gap:8px;padding:5px 0"><b style="flex:0 0 22px;height:22px;border-radius:11px;background:#8B1A1A;color:#fff;font-size:11.5px;display:flex;align-items:center;justify-content:center">${i+1}</b><div style="font-size:12.5px"><b>${x[0]}.</b> ${x[1]}</div></div>`; }).join(''));
-  h+=ebH('Project-control photos (3)','Shown under the steps: 1 quality check on site (DFT or moisture test), 2 work in progress, 3 a completed project. Load them once, then copy them into every new report.')
+  h+=ebH('Project-control photos (3)','Shown under the steps, in this order: 1 preparation (washing), 2 repairs, 3 the finished facade. Load them once, then copy them into every new report.')
     +ebCard(`<button type="button" class="cta-btn ghost" style="margin:0 0 6px" onclick="ebQaCopy()">⧉ Copy the photos from my last report</button>`+ebPhotos('qaPhotos',j)+((j.qaPhotos||[]).length>3?'<div style="font-size:11.5px;color:#B2342A;margin-top:4px">Only the first 3 photos are used in the report.</div>':''));
   h+=ebH('Warranty','Standard text: the Prominent 7-year paint film warranty and our workmanship guarantee, in line with the Prominent specification.')+ebCard(`<div style="font-size:12.5px;color:#5E5A50">Shown in the report automatically. Nothing to fill in.</div>`+ebF('Extra warranty note for this job (optional)','warrantyNote',j,{area:2,mb:0}));
   h+=ebH('Areas not reached')+(j.limits||[]).map(function(l,i){ const q='limits.'+i; return ebCard(ebF('Area, and why',q+'.area',j)+ebF('Assessed from where instead',q+'.from',j,{mb:0})+ebRowDel('limits',i,'area')); }).join('');
