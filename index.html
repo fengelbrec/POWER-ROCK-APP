@@ -11489,7 +11489,7 @@ async function ebCloudPull(){
 
 // ── screens ──
 async function renderEbar(){ if(!EB.job){ try{ await ebCloudPull(); }catch(e){} try{ await ebAreasPull(); }catch(e){} } if(!OWNER.loaded){ try{ await loadOwnerFin(); }catch(e){} } ebSyncAll(); ebPaint(); }
-function ebGo(view,b){ EB.view=view; if(b!=null) EB.b=b; ebPaint(); ebScrollTop(); }
+function ebGo(view,b){ EB_SAVED=null; EB.view=view; if(b!=null) EB.b=b; ebPaint(); ebScrollTop(); }
 function ebOpen(id){ EB.job=id; EB.view='home'; ebPaint(); ebScrollTop(); }
 function ebClose(){ EB.job=null; EB.view='home'; ebPaint(); ebScrollTop(); }
 function ebStart(){ const j=ebNewJob(); ebPut(j); ebOpen(j.id); }
@@ -11511,7 +11511,28 @@ function ebList(){
     return `<div class="ledger-card" style="padding:12px 14px;margin-bottom:10px;cursor:pointer" onclick="ebOpen('${j.id}')"><div style="display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div style="font-size:14px;font-weight:800;color:#1A1A1A">${esc(j.site||'(no site name yet)')}</div><div style="font-size:11.5px;color:#8A8470;margin-top:2px">${esc(j.client||'')}${j.client?' · ':''}${esc(j.date||'')} · ${(j.buildings||[]).length} building${(j.buildings||[]).length!==1?'s':''}</div></div><div style="flex:0 0 auto;font-size:13px;font-weight:800;color:${ok===12?'#3F5A4C':'#8B1A1A'}">${ok}/12</div></div><div style="font-size:11px;color:#8A8470;margin-top:6px">${esc(j.status||'')} · ${ebSyncText(j)}</div></div>`; }).join('');
 }
 function ebTop(t,sub,back){ return `<button onclick="${back||"ebGo('home')"}" style="background:#EFECE3;border:none;border-radius:9px;min-height:40px;padding:0 14px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;margin-bottom:10px">← Back</button><div class="page-title" style="margin:0;font-size:22px">${t}</div><div class="snap-meta" style="margin-bottom:10px">${sub||''}</div>`+(EB.job?ebNeedBox(EB.view):''); }
-function ebDone(){ return (EB_FROMREP?`<button class="cta-btn" style="margin-top:14px;background:#1A1A1A" onclick="ebReportBack()">📄 Done: back to the report</button>`:'')+`<button class="cta-btn${EB_FROMREP?' ghost':''}" style="margin-top:${EB_FROMREP?8:14}px" onclick="EB_FROMREP=null;ebGo('home')">Done: back to the board</button>`; }
+let EB_SAVED=null;
+function ebSaveBox(){
+  const sec=EB_SECTIONS.find(function(x){ return x.v===EB.view; }); if(!sec) return '';
+  let h=`<button type="button" class="cta-btn" style="margin-top:14px;background:#3F5A4C" onclick="ebSaveSection()">💾 Save section ${sec.n}</button>`;
+  if(!EB_SAVED||EB_SAVED.v!==EB.view) return h;
+  const j=ebJob(); const c=(ebCover(j).find(function(x){ return x.n===sec.n; })||{miss:[]}).miss;
+  const t=new Date(EB_SAVED.at).toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'});
+  const st=EB_SAVED.state==='busy'?'Saving…':EB_SAVED.state==='cloud'?`✓ Saved at ${t} and backed up to the cloud.`:`✓ Saved at ${t} on this device. No internet right now, so the backup will upload by itself later.`;
+  h+=`<div id="ebSaveRes" style="margin-top:8px;border-radius:10px;padding:11px 13px;font-size:13px;background:${c.length?'#FBF3E2':'#E8F0EA'};border:1px solid ${c.length?'#EAD9AE':'#BFD3C4'}"><div style="font-weight:800;color:#3F5A4C;margin-bottom:${c.length?6:0}px">${st}</div>`
+    +(c.length?`<div style="font-weight:800;color:#7A5A12;margin-bottom:4px">Still outstanding in section ${sec.n} (${c.length}):</div><ul style="margin:0;padding-left:18px;color:#6b5a2b">${c.map(function(m){ return '<li style="margin:2px 0">'+esc(m)+'</li>'; }).join('')}</ul>`
+      :`<div style="font-weight:800;color:#3F5A4C;margin-top:4px">Section ${sec.n} is complete. Nothing outstanding.</div>`)+`</div>`;
+  return h;
+}
+async function ebSaveSection(){
+  const j=ebJob(); if(!j) return; const v=EB.view;
+  ebPut(j); EB_SAVED={v:v,at:Date.now(),state:'busy'}; ebPaint(); ebSaveScroll();
+  try{ await ebSyncAll(); }catch(e){}
+  const k=ebJob(); if(!EB_SAVED||EB_SAVED.v!==v) return;
+  EB_SAVED={v:v,at:Date.now(),state:(k&&!k.dirty)?'cloud':'local'}; ebPaint(); ebSaveScroll();
+}
+function ebSaveScroll(){ const r=document.getElementById('ebSaveRes'); if(r) r.scrollIntoView({block:'center'}); }
+function ebDone(){ return ebSaveBox()+(EB_FROMREP?`<button class="cta-btn" style="margin-top:14px;background:#1A1A1A" onclick="ebReportBack()">📄 Done: back to the report</button>`:'')+`<button class="cta-btn${(EB_FROMREP||EB_SECTIONS.some(function(x){ return x.v===EB.view; }))?' ghost':''}" style="margin-top:${EB_FROMREP?8:14}px" onclick="EB_FROMREP=null;ebGo('home')">Done: back to the board</button>`; }
 function ebPickB(job,view){ const B=job.buildings||[]; if(B.length<2) return ''; return `<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px">`+B.map(function(b,i){ const on=i===EB.b; return `<button onclick="ebGo('${view}',${i})" style="flex:0 0 auto;min-height:40px;padding:0 13px;border-radius:9px;border:none;background:${on?'#1A1A1A':'#EFECE3'};color:${on?'#fff':'#1A1A1A'};font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">${esc(b.name||'Building '+(i+1))}</button>`; }).join('')+`</div>`; }
 function ebNeedB(job,t){ if((job.buildings||[]).length) return ''; return ebTop(t,'')+`<div style="padding:20px;text-align:center;color:#8A8470">Add the buildings first.</div><button class="cta-btn" onclick="ebGo('property')">Add buildings</button>`; }
 function ebHome(j){
