@@ -11277,7 +11277,6 @@ function ebCover(j){
   if(!ebPhaseCalc(j).total) M[11].push('No budget amounts yet (section 10), so the phases are empty');
   if(!(j.qaPhotos||[]).length) M[12].push('Project-control photos (3)');
   if(!j.limitsNone&&!(j.limits||[]).length) M[12].push('Areas not reached (or tick "reached everything")');
-  if(!j.engineerDecided) M[12].push('Structural engineer decision');
   return EB_SECTIONS.map(function(s){ return {n:s.n,t:s.t,v:s.v,who:s.who,per:s.per,miss:M[s.n]}; });
 }
 
@@ -11987,7 +11986,7 @@ function ebLimits(j){
   h+=ebH('Warranty','Standard text: the Prominent 7-year paint film warranty and our workmanship guarantee, in line with the Prominent specification.')+ebCard(`<div style="font-size:12.5px;color:#5E5A50">Shown in the report automatically. Nothing to fill in.</div>`+ebF('Extra warranty note for this job (optional)','warrantyNote',j,{area:2,mb:0}));
   h+=ebH('Areas not reached')+(j.limits||[]).map(function(l,i){ const q='limits.'+i; return ebCard(ebF('Area, and why',q+'.area',j)+ebF('Assessed from where instead',q+'.from',j,{mb:0})+ebRowDel('limits',i,'area')); }).join('');
   h+=`<button class="cta-btn ghost" style="margin-bottom:8px" onclick="ebAdd('limits')">＋ Add an area</button>`+ebTick('We reached everything',  'limitsNone',j);
-  h+=ebH('Engineer & quotes')+ebCard(ebTick('Structural engineer decision made','engineerDecided',j)+ebTick('Structural engineer needed','engineer',j)+ebF('If yes: where','engineerWhere',j)+ebTick('Client would like us to quote too','quoteToo',j)+ebTick('Before photos taken from good, repeatable spots','beforePhotos',j)+ebF('Who gets the report, and which pages','reportTo',j,{mb:0}));
+  h+=ebH('Structural engineer','The report always states clearly that no structural engineering assessment was part of this report. Tick below only if you also want to recommend that the client gets an engineer.')+ebCard(ebTick('Recommend that the client appoints a structural engineer','engineer',j)+ebF('If yes: where, and why','engineerWhere',j,{mb:0}))+ebH('Notes for you (not in the report)')+ebCard(ebTick('Client would like us to quote too','quoteToo',j)+ebTick('Before photos taken from good, repeatable spots','beforePhotos',j)+ebF('Who gets the report, and which pages','reportTo',j,{mb:0}));
   return h+ebDone();
 }
 // ── "See the report so far": the report as it stands now, in report layout (N/A left out, unfinished parts marked) ──
@@ -12029,7 +12028,7 @@ function ebReportHtml(j){
   h+=pg('1. The property & how we inspected it',todo(1)
     +`<table><tr><th>Building</th><th>Use</th><th>Storeys</th><th>Walls</th><th>Roof</th></tr>${B.map(function(b){ return `<tr><td><b>${esc(b.name||'')}</b></td><td>${esc(b.use||'')}</td><td>${esc(b.storeys||'')}</td><td>${esc(b.wall||'')}</td><td>${esc(b.roof||'')}</td></tr>`; }).join('')}</table>`
     +`<div class="lbl">How we inspected it</div><div>Inspection on <b>${esc(dt||'–')}</b>${j.lead?' by <b>'+esc(j.lead)+'</b>':''}${j.assistant?' with '+esc(j.assistant):''}.${j.weather?' Weather: '+esc(j.weather)+'.':''}</div>`
-    +(tests.length?`<div class="lbl">Tests used</div><div>${esc(tests.join(' · '))}</div>`:'')+(also.length?`<div class="lbl">Also on site</div><div>${esc(also.join(' · '))}</div>`:'')
+    +(tests.length?`<div class="lbl">Tests used</div><div>${esc(tests.join(' · '))}</div>`:'')+`<div style="font-size:12px;color:#5E5A50;margin-top:6px"><b>Scope:</b> exterior surfaces, coatings and waterproofing only. No structural engineering assessment was part of this report (see section 12).</div>`+(also.length?`<div class="lbl">Also on site</div><div>${esc(also.join(' · '))}</div>`:'')
     +ebRepPhotos(j.sitePhotos,2,'Site plan'),'property');
   // 2 condition at a glance
   const G=j.glance||{}; const el=ebCustomAll('elements').filter(function(e){ const x=G[e.key]||{}; return !x.na&&(x.cond||x.defect); });
@@ -12093,8 +12092,9 @@ function ebReportHtml(j){
       <div style="font-size:12px"><b>What the warranty needs:</b> the full Prominent system applied exactly to the specification, the warranty agreement signed before work starts, and the completion documents sent within 7 days of completion. <b>If a problem appears:</b> report it in writing within 30 days, and do not repair it before Prominent has inspected it. <b>Not covered:</b> boundary, garden and freestanding walls; handrails and similar shapes; walls with more than 15% moisture; movement of the wall itself; poor preparation; other brands' products; mechanical damage and pollution. The warranty covers the paint; labour is covered by the workmanship guarantee.</div>`
     +(j.warrantyNote?`<div style="margin-top:6px">${ebRepTxt(j.warrantyNote)}</div>`:'')
     +`<div style="border:2.5px solid #A52A2A;padding:12px 14px;margin:14px 0 10px"><div style="font-size:15px;font-weight:900;margin-bottom:4px">Can Power Rock quote for this work? Yes, alongside others.</div><div style="font-size:12.5px">The assessment is a fixed fee, and its findings are the same whoever does the work. If you invite us to quote, we price the same blank Bill of Quantities as every other contractor. Invite at least three contractors, send them the findings, specification and blank Bill of Quantities, and keep the suggested budget to yourself so the comparison stays honest. We can check the quotes against this report before you appoint anyone.</div></div>`
-    +(LM.length?`<div class="lbl">Limits of this assessment: areas we could not reach</div><table>${LM.map(function(l){ return `<tr><td>${esc(l.area)}</td><td>${esc(l.from||'')}</td></tr>`; }).join('')}</table>`:(j.limitsNone?'<div class="lbl">Limits of this assessment</div><div>All areas were reached during the inspection.</div>':''))
-    +(j.engineerDecided?`<div class="lbl">Structural engineer</div><div>${j.engineer?'A structural engineer is recommended'+(j.engineerWhere?': '+esc(j.engineerWhere):'')+'.':'No structural engineer is needed based on what we saw. This is not a structural or engineering report.'}</div>`:''),'limits');
+    +`<div class="lbl" style="font-size:12px">Limits of this assessment</div><div style="border-left:4px solid #1A1A1A;background:#F6F4EE;padding:8px 12px;margin:4px 0 8px">This is a visual assessment of the building's exterior surfaces, coatings and waterproofing, supported by moisture and crack-width readings. <b>No structural engineering assessment was part of this report.</b> Nothing in it confirms or comments on the structural soundness of the building, and it must not be relied on for that purpose.</div>`
+    +(j.engineer?`<div style="border:2px solid #A52A2A;padding:8px 12px;margin:6px 0"><b>We recommend that a structural engineer is appointed</b>${j.engineerWhere?' to look at: '+esc(j.engineerWhere):''}. This should be done before the repair and painting work starts.</div>`:'')
+    +(LM.length?`<div style="margin-top:6px"><b>Areas we could not reach:</b></div><table>${LM.map(function(l){ return `<tr><td>${esc(l.area)}</td><td>${esc(l.from||'')}</td></tr>`; }).join('')}</table>`:(j.limitsNone?'<div>All areas were reached during the inspection.</div>':'')),'limits');
   return h;
 }
 let EB_FROMREP=null;
