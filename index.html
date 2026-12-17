@@ -11171,7 +11171,7 @@ const EB_SECTIONS=[
   {n:5,t:'Key findings & root causes',v:'findings',who:'Lead'},{n:6,t:'Recommended specification',v:'spec',who:'Lead'},
   {n:7,t:'Detailed specification: repairs',v:'repairs',who:'Assistant'},{n:8,t:'Detailed specification: coatings',v:'coats',who:'Lead'},
   {n:9,t:'Bill of Quantities',v:'measure',who:'Assistant',per:1},{n:10,t:'Suggested budget',v:'budget',who:'Lead'},
-  {n:11,t:'Budget phasing & maintenance',v:'phasing',who:'Lead'},{n:12,t:'Getting quotes & our role',v:'limits',who:'Lead'}
+  {n:11,t:'Budget phasing & maintenance',v:'phasing',who:'Lead'},{n:12,t:'Final observations, quality & warranty',v:'limits',who:'Lead'}
 ];
 const EB_ELEMENTS=['External walls','Damp wall bases','Parapets & flat tops','Windows & reveals','Cracks & expansion joints','Soffits & ceilings','Concrete edges, balconies, stairs','Steelwork, balustrades, pergolas','Roof covering & fixings','Gutters, outlets, valley gullies','Flat roofs & waterproofing','External doors','Boundary walls & palisades','Paving, parking & markings'];
 const EB_SIDES=['North','East','South','West','Other'];
@@ -11275,6 +11275,7 @@ function ebCover(j){
   if(!B.length) M[9].push('No buildings yet');
   ebBudLines(j).forEach(function(g){ g.lines.forEach(function(l){ if(!l.na&&!l.del&&!l.lump&&isNaN(l.rate)) M[10].push('Rate: '+(l.desc||'new line')); }); });
   if(!ebPhaseCalc(j).total) M[11].push('No budget amounts yet (section 10), so the phases are empty');
+  if(!(j.qaPhotos||[]).length) M[12].push('Project-control photos (3)');
   if(!j.limitsNone&&!(j.limits||[]).length) M[12].push('Areas not reached (or tick "reached everything")');
   if(!j.engineerDecided) M[12].push('Structural engineer decision');
   return EB_SECTIONS.map(function(s){ return {n:s.n,t:s.t,v:s.v,who:s.who,per:s.per,miss:M[s.n]}; });
@@ -11943,8 +11944,47 @@ function ebPhasing(j){
   h+=ebH('Maintenance')+ebCard(EB_MAINT.map(function(e,i){ return ebTick(e,'maint.'+i,j); }).join('')+ebF('Notes','maintNote',j,{area:2,mb:0}));
   return h+ebDone();
 }
+// ── Section 12: final observations, how the project is controlled, the warranty, quotes, limits ──
+const EB_QA_STEPS=[
+  ['Before work starts','Pre-start meeting on site. Colours agreed (Prominent Largo Tint 2000 colours), the Prominent warranty specification signed before work starts, and a reference panel painted and approved. "Before" photos taken from fixed spots.'],
+  ['Every 2 weeks','Quality inspection report: a checklist (supervision, specification on site, Prominent products in use), dry film thickness and moisture tests, and a photo log per facade showing the product, coat, result and whether action is needed.'],
+  ['At key stages','Prominent Paints technical visits after preparation and after priming, so the work stays in line with the warranty specification.'],
+  ['At completion','Completion report: before and after photos from the same spots, snag list closed, final test readings, and the products, litres and batch numbers used.'],
+  ['Within 7 days of completion','Warranty documents sent to Prominent Paints (completion letter, proof of purchase, final quality report). Prominent issues the warranty certificate within 7 working days.']];
+const EB_QA_CAPS=['Quality check on site','Work in progress','Completed project'];
+function ebFinalWarn(j){
+  const W=[]; let maxM=0;
+  (j.buildings||[]).forEach(function(b){ const TS=b.tside||{}; (b.moist||[]).forEach(function(r){ const a=ebAvg(r.r); if(a!=null&&a>maxM) maxM=a; }); });
+  if(maxM>15) W.push('Damp: readings of up to '+maxM+'% were taken. The Prominent warranty does not cover walls with more than 15% moisture, so these areas must be repaired and dried out to below 15% before painting.');
+  const T=ebBudTotals(j); const txt=T.G.reduce(function(a,g){ return a.concat(g.lines.filter(function(l){ return !l.del&&!l.na; }).map(function(l){ return (l.base||'')+' '+(l.desc||''); })); },[]).join(' | ');
+  const G=j.glance||{};
+  if(/boundary|garden wall|freestanding|palisade/i.test(txt)||(G.boundary&&!G.boundary.na&&G.boundary.cond)) W.push('Boundary walls, garden walls and freestanding walls are not covered by the Prominent paint warranty. Only the contractor\u2019s workmanship guarantee applies there.');
+  if(/steel|balustrade|handrail|pergola|metal/i.test(txt)||(G.steel&&!G.steel.na&&G.steel.cond)) W.push('Handrails, balustrades and other steelwork are excluded from the Prominent paint warranty. Correct rust treatment and the specified primer are critical, as only the workmanship guarantee applies.');
+  if(maxM>0||/crack/i.test(txt)) W.push('Cracks caused by movement of the wall itself are not a paint failure. The specified crack and joint repairs must be done first, so the new paint has a sound base.');
+  return W;
+}
+function ebFinalAuto(j){
+  const PR={'High - safety':0,'High - before rains':1,'Medium - 12 months':2,'Low - monitor':3};
+  const F=ebAreasAll().map(function(a){ return [a,(j.areas||{})[a.key]||{}]; }).filter(function(x){ return !x[1].na&&(x[1].found||x[1].pri); }).sort(function(a,b){ return (PR[a[1].pri]==null?9:PR[a[1].pri])-(PR[b[1].pri]==null?9:PR[b[1].pri]); });
+  const L=[]; const S=j.summary||{};
+  if(S.overall) L.push('Overall the building is in '+String(S.overall).toLowerCase()+' condition'+(S.timing?', and the work should be done '+String(S.timing).toLowerCase():'')+'.');
+  F.slice(0,3).forEach(function(x){ L.push(x[0].name+(x[1].pri?' ('+x[1].pri.toLowerCase()+')':'')+'.'); });
+  return L.concat(ebFinalWarn(j)).map(function(t){ return '• '+t; }).join('\n');
+}
+function ebFinalReset(){ const j=ebJob(); if(!j) return; ebSet(j,'finalObs',''); ebPut(j); ebPaint(); ebQueueSync(); }
+function ebQaCopy(){ const j=ebJob(); if(!j) return; const src=ebLoad().filter(function(x){ return x.id!==j.id&&(x.qaPhotos||[]).length; }).sort(function(a,b){ return String(b.updated||'').localeCompare(String(a.updated||'')); })[0];
+  if(!src){ alert('No earlier report has project-control photos yet. Load them here once, and the next report can copy them.'); return; }
+  j.qaPhotos=JSON.parse(JSON.stringify(src.qaPhotos)); ebPut(j); ebPaint(); ebQueueSync(); showSaveToast('Copied '+j.qaPhotos.length+' photos from '+(src.site||'the last report')); }
 function ebLimits(j){
-  let h=ebTop('Limits & our role','Section 12: be clear about what was not reached.');
+  let h=ebTop('Final observations, quality & warranty','Section 12: the closing page. Most of it is written for you. Check the observations, load the 3 photos, and fill in the limits.');
+  const fo=j.finalObs;
+  h+=ebH('Final observations & suggestions','Written for you from your findings and readings, including the warranty points that apply to this building. Change it as you like.')
+    +ebCard(`<textarea class="f-input" rows="9" data-eb="finalObs" oninput="ebInput(this)" style="margin:0">${esc(fo||ebFinalAuto(j))}</textarea>`+(fo?`<button type="button" onclick="ebFinalReset()" style="background:none;border:none;color:#3F5A4C;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:8px 0 0">↺ Use the automatic wording again</button>`:''));
+  h+=ebH('How the project will be controlled','Standard text in every report: before start, QA every 2 weeks, Prominent visits, completion report, warranty documents.')
+    +ebCard(EB_QA_STEPS.map(function(x,i){ return `<div style="display:flex;gap:8px;padding:5px 0"><b style="flex:0 0 22px;height:22px;border-radius:11px;background:#8B1A1A;color:#fff;font-size:11.5px;display:flex;align-items:center;justify-content:center">${i+1}</b><div style="font-size:12.5px"><b>${x[0]}.</b> ${x[1]}</div></div>`; }).join(''));
+  h+=ebH('Project-control photos (3)','Shown under the steps: 1 quality check on site (DFT or moisture test), 2 work in progress, 3 a completed project. Load them once, then copy them into every new report.')
+    +ebCard(`<button type="button" class="cta-btn ghost" style="margin:0 0 6px" onclick="ebQaCopy()">⧉ Copy the photos from my last report</button>`+ebPhotos('qaPhotos',j)+((j.qaPhotos||[]).length>3?'<div style="font-size:11.5px;color:#B2342A;margin-top:4px">Only the first 3 photos are used in the report.</div>':''));
+  h+=ebH('Warranty','Standard text: the Prominent 7-year paint film warranty and our workmanship guarantee, in line with the Prominent specification.')+ebCard(`<div style="font-size:12.5px;color:#5E5A50">Shown in the report automatically. Nothing to fill in.</div>`+ebF('Extra warranty note for this job (optional)','warrantyNote',j,{area:2,mb:0}));
   h+=ebH('Areas not reached')+(j.limits||[]).map(function(l,i){ const q='limits.'+i; return ebCard(ebF('Area, and why',q+'.area',j)+ebF('Assessed from where instead',q+'.from',j,{mb:0})+ebRowDel('limits',i,'area')); }).join('');
   h+=`<button class="cta-btn ghost" style="margin-bottom:8px" onclick="ebAdd('limits')">＋ Add an area</button>`+ebTick('We reached everything',  'limitsNone',j);
   h+=ebH('Engineer & quotes')+ebCard(ebTick('Structural engineer decision made','engineerDecided',j)+ebTick('Structural engineer needed','engineer',j)+ebF('If yes: where','engineerWhere',j)+ebTick('Client would like us to quote too','quoteToo',j)+ebTick('Before photos taken from good, repeatable spots','beforePhotos',j)+ebF('Who gets the report, and which pages','reportTo',j,{mb:0}));
@@ -12040,9 +12080,20 @@ function ebReportHtml(j){
     +(PX.length?`<div style="font-size:11.5px;color:#6E6A60;margin-bottom:14px">Excl. VAT and the ${PC.cp}% contingency · totals match the suggested budget in section 10 (${ebR(PC.total)})${PC.preTotal?' · site costs & preliminaries spread over the phases':''}</div>`:'')
     +(((j.phases||{}).quick||PX.length)?`<div style="background:#1A1A1A;color:#fff;padding:14px 16px;margin:6px 0 12px"><div style="font-size:12px;font-weight:900;letter-spacing:1.5px;margin-bottom:4px">QUICK WINS · DO THESE THIS MONTH</div><div>${ebRepTxt((j.phases||{}).quick||ebQuickAuto(j))}</div></div>`:'')
     +(j.maintNote?`<div class="lbl">Maintenance</div><div>${ebRepTxt(j.maintNote)}</div>`:''),'phasing');
-  // 12 limits
+  // 12 final observations, quality & warranty
   const LM=(j.limits||[]).filter(function(l){ return l.area; });
-  h+=pg('12. Getting quotes & our role',todo(12)+(LM.length?`<div class="lbl">Areas we could not reach</div><table>${LM.map(function(l){ return `<tr><td>${esc(l.area)}</td><td>${esc(l.from||'')}</td></tr>`; }).join('')}</table>`:(j.limitsNone?'<div>All areas were reached during the inspection.</div>':''))
+  const obs=String(j.finalObs||ebFinalAuto(j)).split('\n').map(function(t){ return t.replace(/^\s*[•\-*]\s*/,'').trim(); }).filter(Boolean);
+  const QP=(j.qaPhotos||[]).filter(function(p){ return p&&p.kind!=='pdf'; }).slice(0,3);
+  h+=pg('12. Final observations, quality & warranty',todo(12)
+    +(obs.length?`<div class="lbl" style="font-size:12px">Final observations & suggestions</div><ul style="margin:4px 0 12px;padding-left:18px">${obs.map(function(t){ return `<li style="margin:3px 0">${esc(t)}</li>`; }).join('')}</ul>`:'')
+    +`<div class="lbl" style="font-size:12px">How the project will be controlled</div>${EB_QA_STEPS.map(function(x,i){ return `<div style="display:flex;gap:10px;margin:6px 0"><b style="flex:0 0 24px;height:24px;border-radius:12px;background:#A52A2A;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center">${i+1}</b><div><b>${esc(x[0])}.</b> ${esc(x[1])}</div></div>`; }).join('')}`
+    +(QP.length?`<div class="ph">${QP.map(function(p,i){ return ebRepImg(p,EB_QA_CAPS[i]||''); }).join('')}</div>`:'')
+    +`<div class="lbl" style="font-size:12px;margin-top:14px">The warranty</div><div>The specified Prominent Paints system carries a <b>7-year paint film warranty</b> on the exterior painted walls (Prominent Select Sheen) and roofs (Prominent Premium Roof & Paving). It covers peeling between coats, cracking or blistering of the paint film, loss of adhesion, excessive chalking and abnormal colour change. The contractor's <b>workmanship guarantee</b> is given in line with the Prominent warranty specification.</div>
+      <table style="max-width:360px;margin:8px 0"><tr><th>Year</th><th>Prominent replaces</th></tr><tr><td>Year 1</td><td>100% of the paint</td></tr><tr><td>Years 2–3</td><td>75%</td></tr><tr><td>Years 4–5</td><td>50%</td></tr><tr><td>Years 6–7</td><td>25%</td></tr></table>
+      <div style="font-size:12px"><b>What the warranty needs:</b> the full Prominent system applied exactly to the specification, the warranty agreement signed before work starts, and the completion documents sent within 7 days of completion. <b>If a problem appears:</b> report it in writing within 30 days, and do not repair it before Prominent has inspected it. <b>Not covered:</b> boundary, garden and freestanding walls; handrails and similar shapes; walls with more than 15% moisture; movement of the wall itself; poor preparation; other brands' products; mechanical damage and pollution. The warranty covers the paint; labour is covered by the workmanship guarantee.</div>`
+    +(j.warrantyNote?`<div style="margin-top:6px">${ebRepTxt(j.warrantyNote)}</div>`:'')
+    +`<div style="border:2.5px solid #A52A2A;padding:12px 14px;margin:14px 0 10px"><div style="font-size:15px;font-weight:900;margin-bottom:4px">Can Power Rock quote for this work? Yes, alongside others.</div><div style="font-size:12.5px">The assessment is a fixed fee, and its findings are the same whoever does the work. If you invite us to quote, we price the same blank Bill of Quantities as every other contractor. Invite at least three contractors, send them the findings, specification and blank Bill of Quantities, and keep the suggested budget to yourself so the comparison stays honest. We can check the quotes against this report before you appoint anyone.</div></div>`
+    +(LM.length?`<div class="lbl">Limits of this assessment: areas we could not reach</div><table>${LM.map(function(l){ return `<tr><td>${esc(l.area)}</td><td>${esc(l.from||'')}</td></tr>`; }).join('')}</table>`:(j.limitsNone?'<div class="lbl">Limits of this assessment</div><div>All areas were reached during the inspection.</div>':''))
     +(j.engineerDecided?`<div class="lbl">Structural engineer</div><div>${j.engineer?'A structural engineer is recommended'+(j.engineerWhere?': '+esc(j.engineerWhere):'')+'.':'No structural engineer is needed based on what we saw. This is not a structural or engineering report.'}</div>`:''),'limits');
   return h;
 }
@@ -12093,7 +12144,7 @@ const EB_NEED={
   summary:['Your overall rating and timing, and the one main message for the client (report page 3).'],
   budget:['Access (ladders, scaffolding, cherry picker), the highest working height and working-hour limits (report page 13).'],
   phasing:['Check the automatic phases: move any line with the 1 · 2 · 3 buttons, change the headings, and check the quick wins wording.','What the client told you about maintenance and when it was last painted.'],
-  limits:['Every area you could not reach and why, and where you looked at it from instead (report page 15).','Whether a structural engineer is needed.']
+  limits:['Check the final observations (written for you from the findings and readings).','Load the 3 project-control photos (or copy them from your last report).','Areas you could not reach, and whether a structural engineer is needed.']
 };
 const EB_SHOTS_JOB=[
   ['cover','Cover photo','The best full view of the property, landscape, sun behind you. Used on the front page.',1,0],
