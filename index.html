@@ -11289,13 +11289,14 @@ const EB_LBL='font-size:11px;font-weight:700;color:#8A8470;display:block;margin-
 function ebInput(el){
   const job=ebJob(); if(!job) return;
   ebSet(job,el.getAttribute('data-eb'), el.type==='checkbox'?el.checked:el.value);
+  if(el.tagName==='TEXTAREA'||(el.type==='text'||!el.type)&&!el.getAttribute('inputmode')) job.textEdited=new Date().toISOString();   // wording changed: needs a fresh proofread
   ebPut(job); ebCalcRefresh(job);
 }
 function ebF(label,path,job,opt){
   opt=opt||{}; const v=ebGet(job,path); const a=opt.num?'inputmode="decimal"':'';
   return `<div style="margin-bottom:${opt.mb==null?10:opt.mb}px;${opt.flex?'flex:'+opt.flex+';min-width:0':''}">${label?`<label style="${EB_LBL}">${label}</label>`:''}`
     +(opt.area?`<textarea class="f-input" rows="${opt.area}" spellcheck="true" autocapitalize="sentences" style="margin:0" data-eb="${path}" oninput="ebInput(this)" placeholder="${esc(opt.ph||'')}">${esc(v==null?'':v)}</textarea>`
-    :`<input class="f-input" style="margin:0" ${a} data-eb="${path}" oninput="ebInput(this)" value="${esc(v==null?'':v)}" placeholder="${esc(opt.ph||'')}"${opt.type?` type="${opt.type}"`:''}/>`)+`</div>`;
+    :`<input class="f-input" style="margin:0" ${a} ${opt.num||opt.type?'':'spellcheck="true" autocapitalize="sentences"'} data-eb="${path}" oninput="ebInput(this)" value="${esc(v==null?'':v)}" placeholder="${esc(opt.ph||'')}"${opt.type?` type="${opt.type}"`:''}/>`)+`</div>`;
 }
 function ebTick(label,path,job){
   return `<label style="display:flex;gap:10px;align-items:center;min-height:38px;font-size:13px;color:#1A1A1A;cursor:pointer"><input type="checkbox" style="width:22px;height:22px;flex:0 0 auto;accent-color:#8B1A1A" data-eb="${path}" onchange="ebInput(this)"${ebGet(job,path)?' checked':''}/><span>${esc(label)}</span></label>`;
@@ -12000,8 +12001,8 @@ function ebFinalAuto(j){
   const PR={Poor:1,Moderate:2,Acceptable:3,Excellent:4}; const rk=function(x){ return x.safety?0:PR[(ebRate(x.pri)||{}).k]; };
   const F=ebAreasAll().map(function(a){ return [a,(j.areas||{})[a.key]||{}]; }).filter(function(x){ return !x[1].na&&(x[1].found||x[1].pri); }).sort(function(a,b){ return (rk(a[1])==null?9:rk(a[1]))-(rk(b[1])==null?9:rk(b[1])); });
   const L=[]; const S=j.summary||{};
-  const OR=ebRate(S.overall); if(OR) L.push('Overall the building is in '+OR.k.toLowerCase()+' condition'+(S.score?' ('+S.score+'%)':'')+': '+OR.t.charAt(0).toLowerCase()+OR.t.slice(1)+'.');
-  F.slice(0,3).forEach(function(x){ const r=ebRate(x[1].pri); L.push(x[0].name+(r?': '+r.k.toLowerCase()+', '+r.t.charAt(0).toLowerCase()+r.t.slice(1):'')+(x[1].safety?' (safety risk: deal with it first)':'')+'.'); });
+  const OR=ebRate(S.overall); if(OR) L.push('Overall, the building is in '+OR.k.toLowerCase()+' condition'+(S.score?' ('+S.score+'%)':'')+' and '+OR.t.charAt(0).toLowerCase()+OR.t.slice(1)+'.');
+  F.slice(0,3).forEach(function(x){ const r=ebRate(x[1].pri); L.push(x[0].name+(r?': rated '+r.k.toLowerCase()+'; '+r.t.charAt(0).toLowerCase()+r.t.slice(1):'')+(x[1].safety?' (safety risk: deal with it first)':'')+'.'); });
   return L.concat(ebFinalWarn(j)).map(function(t){ return '• '+t; }).join('\n');
 }
 function ebFinalReset(){ const j=ebJob(); if(!j) return; ebSet(j,'finalObs',''); ebPut(j); ebPaint(); ebQueueSync(); }
@@ -12155,13 +12156,14 @@ async function ebReportOpen(){
   let ov=document.getElementById('ebRepOv'); if(ov) ov.remove();
   if(!document.getElementById('ebRepCss')){ const st=document.createElement('style'); st.id='ebRepCss'; st.textContent=EB_REP_CSS; document.head.appendChild(st); }
   ov=document.createElement('div'); ov.id='ebRepOv';
-  ov.innerHTML=`<div class="rp-bar"><button type="button" onclick="document.getElementById('ebRepOv').remove()" style="background:#fff;color:#1A1A1A">← Back</button><div style="flex:1;min-width:140px;font-size:13px"><b>Report so far</b> · ${ok} of ${EB_DTOTAL} sections done · <span style="color:#E8B44A">DRAFT</span></div><button type="button" onclick="ebReportPrint()" style="background:#8B1A1A;color:#fff">🖨 Draft PDF</button><button type="button" onclick="ebReportPrint(1)" style="background:#3F5A4C;color:#fff">📄 Final PDF</button><button type="button" onclick="ebReportPrint('con')" style="background:#1F6B45;color:#fff">👷 Contractors' PDF</button></div><div id="ebRepBody">${ebReportHtml(j)}</div>`;
+  ov.innerHTML=`<div class="rp-bar"><button type="button" onclick="document.getElementById('ebRepOv').remove()" style="background:#fff;color:#1A1A1A">← Back</button><div style="flex:1;min-width:140px;font-size:13px"><b>Report so far</b> · ${ok} of ${EB_DTOTAL} sections done · <span style="color:#E8B44A">DRAFT</span> · ${j.proofreadAt&&!(j.textEdited&&j.textEdited>j.proofreadAt)?'<span style="color:#8CD33F">✓ Proofread by Claude</span>':'<span style="color:#FF8A80">Not proofread yet: tell Claude "Proofread report '+esc(j.reportNo||'')+'"</span>'}</div><button type="button" onclick="ebReportPrint()" style="background:#8B1A1A;color:#fff">🖨 Draft PDF</button><button type="button" onclick="ebReportPrint(1)" style="background:#3F5A4C;color:#fff">📄 Final PDF</button><button type="button" onclick="ebReportPrint('con')" style="background:#1F6B45;color:#fff">👷 Contractors' PDF</button></div><div id="ebRepBody">${ebReportHtml(j)}</div>`;
   document.body.appendChild(ov);
   const imgs=ov.querySelectorAll('img[data-rph]');
   for(const im of imgs){ if(im.getAttribute('src')) continue; const b=await ebPhotoGet(im.getAttribute('data-rph')); if(b) im.src=URL.createObjectURL(b); }
 }
 function ebReportPrint(fin){
   const body=document.getElementById('ebRepBody'); if(!body) return;
+  if(fin){ const jj=ebJob(); if(!jj.proofreadAt||(jj.textEdited&&jj.textEdited>jj.proofreadAt)){ if(!confirm('Spelling check: Claude has not proofread the latest wording of this report yet.\n\nBefore you send it, tell Claude: "Proofread report '+(jj.reportNo||jj.site||'')+'"\n\nMake the PDF anyway?')) return; } }
   if(fin){ const j=ebJob(); const C=ebCover(j); const open=C.filter(function(x){ return x.miss.length; }); if(open.length&&!confirm('Sections '+open.map(function(x){ return x.n; }).join(', ')+' still have open items. Make the final PDF anyway?')) return; }
   let html=body.innerHTML; if(fin){ const tmp=document.createElement('div'); tmp.innerHTML=ebReportHtml(ebJob(),fin==='con'?'con':true); body.querySelectorAll('img[data-rph]').forEach(function(im){ const t=tmp.querySelector('img[data-rph="'+im.getAttribute('data-rph')+'"]:not([src])'); if(t&&im.src) t.src=im.src; }); html=tmp.innerHTML; }
   const w=window.open('','_blank');
