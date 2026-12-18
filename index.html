@@ -11303,7 +11303,7 @@ function ebTick(label,path,job){
 // ── One 4-level rating scale for the whole report (old Good/Fair/Poor and High/Medium/Low still read correctly) ──
 const EB_RATE=[
   {k:'Poor',c:'#E5262B',fg:'#fff',when:'As soon as possible',t:'Paint as soon as possible to prevent further damage',lo:0,hi:40},
-  {k:'Moderate',c:'#FFAD4D',fg:'#1A1A1A',when:'Within 6–12 months',t:'Must be painted within 6–12 months',lo:40,hi:65},
+  {k:'Moderate',c:'#FFC277',fg:'#1A1A1A',when:'Within 6–12 months',t:'Must be painted within 6–12 months',lo:40,hi:65},
   {k:'Acceptable',c:'#8CD33F',fg:'#1A1A1A',when:'Within 12–18 months',t:'Paint within the next 12–18 months',lo:65,hi:85},
   {k:'Excellent',c:'#00A84F',fg:'#fff',when:'Good for 18–24 months',t:'Will still be good for the next 18–24 months',lo:85,hi:100}];
 function ebRate(v){ v=String(v||'').trim(); if(!v) return null;
@@ -11929,7 +11929,7 @@ function ebBudInsert(afterKey,lump){ const j=ebJob(); if(!j) return; if(!Array.i
 function ebBudDelete(path){ if(!confirm('Delete this line from the budget?')) return; const j=ebJob(); if(!j) return; ebSet(j,path+'.del',true); ebPut(j); ebPaint(); ebQueueSync(); }
 function ebBudRestore(code){ const j=ebJob(); if(!j) return; const g=ebBudLines(j).find(function(x){ return x.code===code; }); if(!g) return; g.lines.forEach(function(l){ if(l.del&&l.added==null) ebSet(j,l.path+'.del',false); }); ebPut(j); ebPaint(); ebQueueSync(); }
 // ── Section 11: budget lines sorted into 3 phases automatically (Ferdi can move any line) ──
-const EB_PHASE=[{n:1,lab:'Phase 1 · Before the rains',t:'Roofs, drainage & waterproofing',col:'#E5262B'},{n:2,lab:'Phase 2 · Within 12 months',t:'Walls, soffits & steelwork',col:'#FFAD4D'},{n:3,lab:'Phase 3 · When budget allows',t:'Boundary walls & palisades',col:'#8CD33F'}];
+const EB_PHASE=[{n:1,lab:'Phase 1 · Before the rains',t:'Roofs, drainage & waterproofing',col:'#E5262B'},{n:2,lab:'Phase 2 · Within 12 months',t:'Walls, soffits & steelwork',col:'#FFC277'},{n:3,lab:'Phase 3 · When budget allows',t:'Boundary walls & palisades',col:'#8CD33F'}];
 function ebPhaseKw(t){ t=String(t||'');
   if(/roof|waterproof|gutter|downpipe|drain|torch|flashing|membrane|outlet|valley/i.test(t)) return 1;
   if(/boundary|palisade|paving|road ?mark|parking|fenc|gate|guard ?house|outbuilding|carport|pergola|signage|bay lines/i.test(t)) return 3;
@@ -12083,7 +12083,7 @@ function ebReportHtml(j,fin){
   h+=pg('3. Executive summary',todo(3)
     +`<div class="lbl" style="font-size:12px;text-align:center">How the building rates</div>`+ebRateBar(S.score||((ebScoreAuto(j)||{}).score),S.overall,false)
     +(OR?`<div style="background:${OR.c};color:${OR.fg};padding:12px 16px;border-radius:6px;margin:12px 0;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div><div style="font-size:11px;font-weight:900;letter-spacing:1.5px;opacity:.9">OVERALL CONDITION</div><div style="font-size:26px;font-weight:900;line-height:1.1">${OR.k.toUpperCase()}${S.score?' · '+esc(String(S.score))+'%':''}</div></div><div style="flex:1;min-width:180px;font-size:14px;font-weight:800">${OR.t}.</div></div>`:'')
-    +(GT.length?`<div class="lbl" style="font-size:12px">Where each area stands</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin:4px 0 14px">${GT.map(function(e){ const r=ebRate(G[e.key].cond)||{c:'#ccc',fg:'#1A1A1A',k:'',when:''}; return `<div style="background:${r.c};color:${r.fg};border-radius:6px;padding:8px 10px"><div style="font-size:12.5px;font-weight:900;line-height:1.2">${esc(e.name)}</div><div style="font-size:10.5px;font-weight:800;margin-top:3px;letter-spacing:.4px">${r.k.toUpperCase()}</div><div style="font-size:10px;opacity:.9">${r.when}</div></div>`; }).join('')}</div>`:'')
+    +(GT.length?`<div class="lbl" style="font-size:12px">Where each area stands</div><div style="display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:6px;margin:4px 0 14px">${GT.map(function(e){ const r=ebRate(G[e.key].cond)||{c:'#ccc',fg:'#1A1A1A',k:'',when:''}; return `<div style="background:${r.c};color:${r.fg};border-radius:6px;padding:8px 10px"><div style="font-size:12.5px;font-weight:900;line-height:1.2">${esc(e.name)}</div><div style="font-size:10.5px;font-weight:800;margin-top:3px;letter-spacing:.4px">${r.k.toUpperCase()}</div><div style="font-size:10px;opacity:.9">${r.when}</div></div>`; }).join('')}</div>`:'')
     +((S.messagePolished||S.message)?`<div style="font-size:15px;font-weight:800;margin:6px 0 10px">${ebRepTxt(S.messagePolished||S.message)}</div>`:'')+`<div>${ebRepTxt(S.polished||S.notes||'')}</div>`+(!S.polished&&S.notes?'<div class="todo">Your own wording: not polished yet</div>':''),'summary');
   // 4 tests
   let t4='';
