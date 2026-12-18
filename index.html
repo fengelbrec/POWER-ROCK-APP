@@ -11601,7 +11601,7 @@ function ebProperty(j){
 function ebAddBuilding(){ const j=ebJob(); j.buildings=j.buildings||[]; j.buildings.push(ebNewBuilding('Block '+String.fromCharCode(65+j.buildings.length))); ebPut(j); ebPaint(); }
 // ── Condition at a glance: one block per element for the whole site (+ Ferdi's own elements, kept for every report) ──
 const EB_GLANCE_STD=[
-  {key:'walls',name:'External walls'},{key:'damp',name:'Damp wall bases'},{key:'parapets',name:'Parapets & flat tops'},
+  {key:'walls_n',name:'External walls: North facade'},{key:'walls_e',name:'External walls: East facade'},{key:'walls_s',name:'External walls: South facade'},{key:'walls_w',name:'External walls: West facade'},{key:'damp',name:'Damp wall bases'},{key:'parapets',name:'Parapets & flat tops'},
   {key:'windows',name:'Window reveals'},{key:'soffits',name:'Soffits & ceilings'},{key:'steel',name:'Steelwork'},
   {key:'roofs',name:'Roofs'},{key:'boundary',name:'Boundary & palisades'},{key:'doors',name:'External doors'},{key:'parking',name:'Parking bays'}];
 function ebGlanceNA(key){ const j=ebJob(); if(!j) return; const x=ebGet(j,'glance.'+key)||{}; ebSet(j,'glance.'+key+'.na',!x.na); if(!x.na) ebSet(j,'glance.'+key+'.done',false); ebPut(j); ebPaint(); }
@@ -11612,7 +11612,11 @@ function ebGlanceSubmit(key){
   ebSet(j,'glance.'+key+'.done',true); ebPut(j); ebPaint(); ebQueueSync(); showSaveToast('Submitted');
 }
 function ebGlanceAsk(){ const j=ebJob(); if(!j) return; ebSet(j,'glanceAsk',new Date().toISOString()); ebPut(j); ebPaint(); ebSyncAll(); alert('Request saved. Make sure it says “☁ Backed up”, then tell Claude:\n\n“Pre-fill condition at a glance”'); }
+// older reports had one 'External walls' block: copy it into the 4 facades once (the old block is kept, just hidden)
+function ebGlanceWalls(j){ const G=j.glance||{}; const w=G.walls; if(!w||w.moved||!(w.cond||w.defect||w.substrate)) return false;
+  ['walls_n','walls_e','walls_s','walls_w'].forEach(function(k){ if(!G[k]) G[k]=JSON.parse(JSON.stringify(w)); }); w.moved=true; j.glance=G; return true; }
 function ebCond(j){
+  if(ebGlanceWalls(j)){ ebPut(j); ebQueueSync(); }
   const E=ebCustomAll('elements'); const G=j.glance||{}; const left=E.filter(function(e){ const x=G[e.key]||{}; return !x.na&&!x.done; }).length;
   let h=ebTop('Condition at a glance','Section 2: rate every element: Poor (paint as soon as possible), Moderate (6–12 months), Acceptable (12–18 months), Excellent (good for 18–24 months). '+(left?left+' still to do.':'All done ✓'));
   h+=j.glanceBy?`<div style="background:#EEF3EF;border:1px solid #C9DDD0;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#2F5A45">✨ <b>Pre-filled by Claude from your photos.</b> Check every block, change anything, then Submit it.</div>`
