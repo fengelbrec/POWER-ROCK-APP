@@ -12001,7 +12001,7 @@ function ebFinalAuto(j){
   const PR={Poor:1,Moderate:2,Acceptable:3,Excellent:4}; const rk=function(x){ return x.safety?0:PR[(ebRate(x.pri)||{}).k]; };
   const F=ebAreasAll().map(function(a){ return [a,(j.areas||{})[a.key]||{}]; }).filter(function(x){ return !x[1].na&&(x[1].found||x[1].pri); }).sort(function(a,b){ return (rk(a[1])==null?9:rk(a[1]))-(rk(b[1])==null?9:rk(b[1])); });
   const L=[]; const S=j.summary||{};
-  const OR=ebRate(S.overall); if(OR) L.push('Overall, the building is in '+OR.k.toLowerCase()+' condition'+(S.score?' ('+S.score+'%)':'')+' and '+OR.t.charAt(0).toLowerCase()+OR.t.slice(1)+'.');
+  const OR=ebRate(S.overall); if(OR) L.push('Overall, the building is in '+OR.k.toLowerCase()+' condition'+(S.score?' ('+S.score+'%)':'')+(/within (\S+) months/i.test(OR.t)?', with suggested areas to be painted within a '+/within (\S+) months/i.exec(OR.t)[1]+' month period':' and '+OR.t.charAt(0).toLowerCase()+OR.t.slice(1))+'.');
   F.slice(0,3).forEach(function(x){ const r=ebRate(x[1].pri); L.push(x[0].name+(r?': rated '+r.k.toLowerCase()+'; '+r.t.charAt(0).toLowerCase()+r.t.slice(1):'')+(x[1].safety?' (safety risk: deal with it first)':'')+'.'); });
   return L.concat(ebFinalWarn(j)).map(function(t){ return '• '+t; }).join('\n');
 }
@@ -12136,7 +12136,7 @@ function ebReportHtml(j,fin){
   const QP=(j.qaPhotos||[]).filter(function(p){ return p&&p.kind!=='pdf'; }).slice(0,3);
   h+=pg('10. Final observations, quality & warranty',todo(12)
     +(obs.length?`<div class="lbl" style="font-size:12px">Final observations & suggestions</div><ul style="margin:4px 0 12px;padding-left:18px">${obs.map(function(t){ return `<li style="margin:3px 0">${esc(t)}</li>`; }).join('')}</ul>`:'')
-    +`<div class="lbl" style="font-size:12px">How the project will be controlled</div>${EB_QA_STEPS.map(function(x,i){ return `<div style="display:flex;gap:10px;margin:6px 0"><b style="flex:0 0 24px;height:24px;border-radius:12px;background:#A52A2A;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center">${i+1}</b><div><b>${esc(x[0])}.</b> ${esc(x[1])}</div></div>`; }).join('')}`
+    +`<div class="lbl" style="font-size:12px">How the warranty system and quality assessment work</div>${EB_QA_STEPS.map(function(x,i){ return `<div style="display:flex;gap:10px;margin:6px 0"><b style="flex:0 0 24px;height:24px;border-radius:12px;background:#A52A2A;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center">${i+1}</b><div><b>${esc(x[0])}.</b> ${esc(x[1])}</div></div>`; }).join('')}`
     +(QP.length?`<div class="ph">${QP.map(function(p,i){ return ebRepImg(p,EB_QA_CAPS[i]||''); }).join('')}</div>`:'')
     +`<div class="lbl" style="font-size:12px;margin-top:14px">The warranty</div><div>The specified Prominent Paints system carries a <b>7-year paint film warranty</b> on the exterior painted walls (Prominent Select Sheen) and roofs (Prominent Premium Roof & Paving). It covers peeling between coats, cracking or blistering of the paint film, loss of adhesion, excessive chalking and abnormal colour change. The contractor's <b>workmanship guarantee</b> is given in line with the Prominent warranty specification.</div>
       <table style="max-width:360px;margin:8px 0"><tr><th>Year</th><th>Prominent replaces</th></tr><tr><td>Year 1</td><td>100% of the paint</td></tr><tr><td>Years 2–3</td><td>75%</td></tr><tr><td>Years 4–5</td><td>50%</td></tr><tr><td>Years 6–7</td><td>25%</td></tr></table>
