@@ -11748,6 +11748,7 @@ function ebCustom(kind){ try{ return JSON.parse(localStorage.getItem('pr_ebar_'+
 function ebCustomAll(kind){ return (kind==='elements'?EB_GLANCE_STD:EB_AREAS_STD).concat(ebCustom(kind)); }
 function ebAreasCustom(){ return ebCustom('areas'); }
 function ebAreasAll(){ return ebCustomAll('areas'); }
+function ebAreaNm(a,x){ return String((x&&x.title)||'').trim()||a.name; }   // a report can rename a finding's heading
 function ebAreasMerge(a,b){ const out=(a||[]).slice(); (b||[]).forEach(function(x){ if(x&&x.key&&!out.some(function(y){ return y.key===x.key; })) out.push(x); }); return out; }
 async function ebAreasPull(){
   try{ const r=await sbGetRows('sites','id=eq.'+EB_INV_SITE+'&select=details'); const d=(Array.isArray(r)&&r[0]&&r[0].details)||{}; let push=false;
@@ -11785,10 +11786,11 @@ function ebFindings(j){
   const A=ebAreasAll(); const left=A.filter(function(a){ const x=(j.areas||{})[a.key]||{}; return !x.na&&!x.done; }).length;
   let h=ebTop('Key findings','Section 5: go area by area. Fill it in and Submit, or tap N/A if the building does not have it. '+(left?left+' still to do.':'All areas done ✓'));
   h+=A.map(function(ar,i){ const k=ar.key, q='areas.'+k, x=(j.areas||{})[k]||{};
-    const head=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:13.5px;font-weight:800;flex:1">${i+1}. ${esc(ar.name)}</div>`;
+    const head=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:13.5px;font-weight:800;flex:1">${i+1}. ${esc(ebAreaNm(ar,x))}</div>`;
     if(x.na) return ebCard(head+`<button type="button" onclick="ebAreaNA('${k}')" style="background:#EFECE3;border:none;border-radius:8px;min-height:36px;padding:0 12px;font-weight:800;font-family:inherit;cursor:pointer">N/A ✓ · Undo</button></div>`);
     if(x.done) return ebCard(head+`<button type="button" onclick="ebAreaEdit('${k}')" style="background:none;border:none;color:#8B1A1A;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer">Edit</button></div><div style="font-size:12px;color:#3F5A4C;font-weight:800;margin-top:4px">✓ Submitted · ${ebRateTag(x.pri)||'no rating'}${x.safety?' ⚠ Safety':''} · ${(x.photos||[]).length} photo${(x.photos||[]).length!==1?'s':''}</div><div style="font-size:12.5px;color:#4A4A4A;margin-top:4px;white-space:pre-wrap">${esc(String(x.found||'').slice(0,220))}${String(x.found||'').length>220?'…':''}</div>`);
     return ebCard(head+`<button type="button" onclick="ebAreaNA('${k}')" style="background:#fff;border:1.5px solid #A39E8C;border-radius:8px;min-height:36px;padding:0 14px;font-weight:800;font-family:inherit;cursor:pointer">N/A</button></div><div style="height:8px"></div>`
+      +ebF('Heading in this report (optional)',q+'.title',j,{ph:ar.name})
       +ebF('Where on the building',q+'.where',j,{ph:'e.g. North and South facades, floor bands at every level'})
       +ebF('What you found (your own words)',q+'.found',j,{area:4,ph:'Type it the way you would say it. Claude tidies the wording.'})
       +`<label style="${EB_LBL}">Condition / priority</label>`+ebRateChips(q+'.pri',j)+ebTick('⚠ Safety risk (e.g. loose concrete overhead)',q+'.safety',j)
@@ -11841,7 +11843,8 @@ function ebSummary(j){
   h+=ebCard(`<label style="${EB_LBL}">Overall condition of the building</label>`+ebRateChips('summary.overall',j)
     +`<div style="display:flex;gap:8px;align-items:flex-end"><div style="flex:0 0 140px">`+ebF('Score % (places the marker)','summary.score',j,{num:1,ph:'e.g. 62',mb:0})+`</div><div style="flex:1;font-size:11.5px;color:#8A8470;padding-bottom:6px">Poor 0–40 · Moderate 40–65 · Acceptable 65–85 · Excellent 85–100</div></div>`+ebScoreHint(j)+ebRateBar(S.score,S.overall,true)
     +ebF('Key findings, in your own words','summary.notes',j,{area:7,ph:'Type what you found and what the client must know. Do not worry about spelling or sentences: Claude tidies the wording for you.'})
-    +ebF('Main message for the client (optional)','summary.message',j,{area:3,mb:0,ph:'e.g. The paint is not the main problem, water is.'}));
+    +ebF('Main message for the client (optional)','summary.message',j,{area:3,ph:'e.g. The paint is not the main problem, water is.'})
+    +ebF('The cost of waiting (optional, shown in a red box)','summary.waiting',j,{area:4,mb:0,ph:'What happens, and what it costs, if the client puts the work off. Claude can write this for you.'}));
   if(S.polished) h+=`<div class="ledger-card" style="padding:12px;margin-bottom:10px;border-left:4px solid #3F5A4C"><div style="font-size:11px;font-weight:800;color:#3F5A4C;letter-spacing:.4px;margin-bottom:6px">✨ PROFESSIONAL WORDING (CHECKED BY CLAUDE)</div><div style="font-size:13px;line-height:1.55;white-space:pre-wrap">${esc(S.polished)}</div><div style="font-size:11px;color:#8A8470;margin-top:6px">This goes into the report. Want changes? Edit your text above, tap Submit again, and tell Claude.</div></div>`;
   h+=S.submitted?`<div style="background:#E8F3EC;border:1px solid #BFE0CB;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#2F6B47"><b>✓ Submitted</b> ${esc(String(S.submitted).slice(0,16).replace('T',' '))}. Tell Claude: <b>“Polish my executive summary”</b>.</div>`:'';
   h+=`<button type="button" class="cta-btn" style="margin:0 0 6px" onclick="ebSumSubmit()">${S.submitted?'Submit again (after changes)':'Submit'}</button>`;
@@ -11930,7 +11933,7 @@ function ebBudInsert(afterKey,lump){ const j=ebJob(); if(!j) return; if(!Array.i
 function ebBudDelete(path){ if(!confirm('Delete this line from the budget?')) return; const j=ebJob(); if(!j) return; ebSet(j,path+'.del',true); ebPut(j); ebPaint(); ebQueueSync(); }
 function ebBudRestore(code){ const j=ebJob(); if(!j) return; const g=ebBudLines(j).find(function(x){ return x.code===code; }); if(!g) return; g.lines.forEach(function(l){ if(l.del&&l.added==null) ebSet(j,l.path+'.del',false); }); ebPut(j); ebPaint(); ebQueueSync(); }
 // ── Section 11: budget lines sorted into 3 phases automatically (Ferdi can move any line) ──
-const EB_PHASE=[{n:1,lab:'Phase 1 · Before the rains',t:'Roofs, drainage & waterproofing',col:'#E5262B'},{n:2,lab:'Phase 2 · Within 12 months',t:'Walls, soffits & steelwork',col:'#FFC277'},{n:3,lab:'Phase 3 · When budget allows',t:'Boundary walls & palisades',col:'#8CD33F'}];
+const EB_PHASE=[{n:1,lab:'Phase 1 · Immediately',t:'Roofs, drainage & waterproofing',col:'#E5262B'},{n:2,lab:'Phase 2 · Within 12 months',t:'Walls, soffits & steelwork',col:'#FFC277'},{n:3,lab:'Phase 3 · When budget allows',t:'Boundary walls & palisades',col:'#8CD33F'}];
 function ebPhaseKw(t){ t=String(t||'');
   if(/roof|waterproof|gutter|downpipe|drain|torch|flashing|membrane|outlet|valley/i.test(t)) return 1;
   if(/boundary|palisade|paving|road ?mark|parking|fenc|gate|guard ?house|outbuilding|carport|pergola|signage|bay lines/i.test(t)) return 3;
@@ -11947,7 +11950,7 @@ function ebPhaseCalc(j){
   return {P:P,pre:pre,preTotal:S,total:T.sub,cp:T.cp};
 }
 function ebQuickAuto(j){
-  const hi=ebAreasAll().filter(function(a){ const x=(j.areas||{})[a.key]||{}; return !x.na&&(x.safety||(ebRate(x.pri)||{}).k==='Poor'); }).map(function(a){ return a.name; });
+  const hi=ebAreasAll().filter(function(a){ const x=(j.areas||{})[a.key]||{}; return !x.na&&(x.safety||(ebRate(x.pri)||{}).k==='Poor'); }).map(function(a){ return ebAreaNm(a,(j.areas||{})[a.key]); });
   if(hi.length) return 'Do these first: '+hi.join(' · ')+'. These are the urgent items from the inspection. Fixing them early stops the damage from spreading and protects the money spent in the later phases.';
   const P1=ebPhaseCalc(j).P[0].lines.map(function(l){ return l.desc; });
   return P1.length?'Start with the waterproofing: '+P1.slice(0,3).join(' · ')+'. These stop the water that is causing most of the damage.':'Clean and unblock all gutters, downpipes and roof outlets, and seal open joints. These are small jobs that stop most of the water causing the damage.';
@@ -12002,7 +12005,7 @@ function ebFinalAuto(j){
   const F=ebAreasAll().map(function(a){ return [a,(j.areas||{})[a.key]||{}]; }).filter(function(x){ return !x[1].na&&(x[1].found||x[1].pri); }).sort(function(a,b){ return (rk(a[1])==null?9:rk(a[1]))-(rk(b[1])==null?9:rk(b[1])); });
   const L=[]; const S=j.summary||{};
   const OR=ebRate(S.overall); if(OR) L.push('Overall, the building is in '+OR.k.toLowerCase()+' condition'+(S.score?' ('+S.score+'%)':'')+(/within (\S+) months/i.test(OR.t)?', with suggested areas to be painted within a '+/within (\S+) months/i.exec(OR.t)[1]+' month period':' and '+OR.t.charAt(0).toLowerCase()+OR.t.slice(1))+'.');
-  F.slice(0,3).forEach(function(x){ const r=ebRate(x[1].pri); L.push(x[0].name+(r?': rated '+r.k.toLowerCase()+'; '+r.t.charAt(0).toLowerCase()+r.t.slice(1):'')+(x[1].safety?' (safety risk: deal with it first)':'')+'.'); });
+  F.slice(0,3).forEach(function(x){ const r=ebRate(x[1].pri); L.push(ebAreaNm(x[0],x[1])+(r?': rated '+r.k.toLowerCase()+'; '+r.t.charAt(0).toLowerCase()+r.t.slice(1):'')+(x[1].safety?' (safety risk: deal with it first)':'')+'.'); });
   return L.concat(ebFinalWarn(j)).map(function(t){ return '• '+t; }).join('\n');
 }
 function ebFinalReset(){ const j=ebJob(); if(!j) return; ebSet(j,'finalObs',''); ebPut(j); ebPaint(); ebQueueSync(); }
@@ -12086,7 +12089,8 @@ function ebReportHtml(j,fin){
     +`<div class="lbl" style="font-size:12px;text-align:center">How the building rates</div>`+ebRateBar(S.score||((ebScoreAuto(j)||{}).score),S.overall,false)
     +(OR?`<div style="background:${OR.c};color:${OR.fg};padding:12px 16px;border-radius:6px;margin:12px 0;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div><div style="font-size:11px;font-weight:900;letter-spacing:1.5px;opacity:.9">OVERALL CONDITION</div><div style="font-size:26px;font-weight:900;line-height:1.1">${OR.k.toUpperCase()}${S.score?' · '+esc(String(S.score))+'%':''}</div></div><div style="flex:1;min-width:180px;font-size:14px;font-weight:800">${OR.t}.</div></div>`:'')
     +(GT.length?`<div class="lbl" style="font-size:12px">Where each area stands</div><div style="display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:6px;margin:4px 0 14px">${GT.map(function(e){ const r=ebRate(G[e.key].cond)||{c:'#ccc',fg:'#1A1A1A',k:'',when:''}; return `<div style="background:${r.c};color:${r.fg};border-radius:6px;padding:8px 10px"><div style="font-size:12.5px;font-weight:900;line-height:1.2">${esc(e.name)}</div><div style="font-size:10.5px;font-weight:800;margin-top:3px;letter-spacing:.4px">${r.k.toUpperCase()}</div><div style="font-size:10px;opacity:.9">${r.when}</div></div>`; }).join('')}</div>`:'')
-    +((S.messagePolished||S.message)?`<div style="font-size:15px;font-weight:800;margin:6px 0 10px">${ebRepTxt(S.messagePolished||S.message)}</div>`:'')+`<div>${ebRepTxt(S.polished||S.notes||'')}</div>`+(!S.polished&&S.notes?'<div class="todo">Your own wording: not polished yet</div>':''),'summary');
+    +((S.messagePolished||S.message)?`<div style="font-size:15px;font-weight:800;margin:6px 0 10px">${ebRepTxt(S.messagePolished||S.message)}</div>`:'')+`<div>${ebRepTxt(S.polished||S.notes||'')}</div>`+(!S.polished&&S.notes?'<div class="todo">Your own wording: not polished yet</div>':'')
+    +(String(S.waiting||'').trim()?`<div style="border:2px solid #8B1A1A;background:#FBF3F1;padding:12px 14px;margin-top:14px;break-inside:avoid"><div style="font-size:12px;font-weight:900;letter-spacing:1.5px;color:#8B1A1A;margin-bottom:6px">THE COST OF WAITING</div><div>${ebRepTxt(S.waiting)}</div></div>`:''),'summary');
   // 4 tests
   let t4='';
   B.forEach(function(b,bi){ const TS=b.tside||{};
@@ -12106,7 +12110,7 @@ function ebReportHtml(j,fin){
   // 5 key findings
   const AR=ebAreasAll().filter(function(a){ const x=(j.areas||{})[a.key]||{}; return !x.na&&(x.found||x.done); });
   h+=pg('5. Key findings & root causes',todo(5)+AR.map(function(a,i){ const x=j.areas[a.key];
-    return `<div style="margin:6px 0 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3 style="margin:6px 0;border-left:6px solid ${(ebRate(x.pri)||{c:'#8B1A1A'}).c};padding-left:8px"><span style="background:#1A1A1A;color:#fff;padding:1px 8px;margin-right:6px">${i+1}</span>${esc(a.name)}</h3><span style="text-align:right">${x.safety?'<span style="background:#1A1A1A;color:#FFD400;font-size:10.5px;font-weight:900;padding:2px 7px;border-radius:4px;margin-right:4px">⚠ SAFETY</span>':''}${ebRateTag(x.pri)}${ebRate(x.pri)?`<div style="font-size:10.5px;color:#6E6A60;margin-top:2px">${ebRate(x.pri).when}</div>`:''}</span></div>${ebRepPhotos(x.photos,2)}${x.where?`<div class="lbl">Where</div><div>${ebRepTxt(x.where)}</div>`:''}<div class="lbl">What we found</div><div>${ebRepTxt(x.polished||x.found||'')}</div></div>`; }).join(''),'findings');
+    return `<div style="margin:6px 0 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3 style="margin:6px 0;border-left:6px solid ${(ebRate(x.pri)||{c:'#8B1A1A'}).c};padding-left:8px"><span style="background:#1A1A1A;color:#fff;padding:1px 8px;margin-right:6px">${i+1}</span>${esc(ebAreaNm(a,x))}</h3><span style="text-align:right">${x.safety?'<span style="background:#1A1A1A;color:#FFD400;font-size:10.5px;font-weight:900;padding:2px 7px;border-radius:4px;margin-right:4px">⚠ SAFETY</span>':''}${ebRateTag(x.pri)}${ebRate(x.pri)?`<div style="font-size:10.5px;color:#6E6A60;margin-top:2px">${ebRate(x.pri).when}</div>`:''}</span></div>${ebRepPhotos(x.photos,2)}${x.where?`<div class="lbl">Where</div><div>${ebRepTxt(x.where)}</div>`:''}<div class="lbl">What we found</div><div>${ebRepTxt(x.polished||x.found||'')}</div></div>`; }).join(''),'findings');
   // 6 recommended spec
   const SP=j.spec||{};
   const s6=EB_SURFACES.map(function(s,i){ return [s,SP[i]||{}]; }).filter(function(r){ return !r[1].na&&r[1].sys; });
@@ -12138,7 +12142,7 @@ function ebReportHtml(j,fin){
     +(obs.length?`<div class="lbl" style="font-size:12px">Final observations & suggestions</div><ul style="margin:4px 0 12px;padding-left:18px">${obs.map(function(t){ return `<li style="margin:3px 0">${esc(t)}</li>`; }).join('')}</ul>`:'')
     +`<div class="lbl" style="font-size:12px">How the warranty system and quality assessment work</div>${EB_QA_STEPS.map(function(x,i){ return `<div style="display:flex;gap:10px;margin:6px 0"><b style="flex:0 0 24px;height:24px;border-radius:12px;background:#A52A2A;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center">${i+1}</b><div><b>${esc(x[0])}.</b> ${esc(x[1])}</div></div>`; }).join('')}`
     +(QP.length?`<div class="ph">${QP.map(function(p,i){ return ebRepImg(p,EB_QA_CAPS[i]||''); }).join('')}</div>`:'')
-    +`<div class="lbl" style="font-size:12px;margin-top:14px">The warranty</div><div>The specified Prominent Paints system carries a <b>7-year paint film warranty</b> on the exterior painted walls (Prominent Select Sheen) and roofs (Prominent Premium Roof & Paving). It covers peeling between coats, cracking or blistering of the paint film, loss of adhesion, excessive chalking and abnormal colour change. The contractor's <b>workmanship guarantee</b> is given in line with the Prominent warranty specification.</div>
+    +`<div class="lbl" style="font-size:12px;margin-top:14px">The warranty</div><div>The specified Prominent Paints system carries a <b>7-year paint film warranty</b> on the exterior painted walls (Prominent Select Sheen)${s6m.some(function(r){ return /roof/i.test(r[0]); })?' and roofs (Prominent Premium Roof & Paving)':''}. It covers peeling between coats, cracking or blistering of the paint film, loss of adhesion, excessive chalking and abnormal colour change. The contractor's <b>workmanship guarantee</b> is given in line with the Prominent warranty specification.</div>
       <table style="max-width:360px;margin:8px 0"><tr><th>Year</th><th>Prominent replaces</th></tr><tr><td>Year 1</td><td>100% of the paint</td></tr><tr><td>Years 2–3</td><td>75%</td></tr><tr><td>Years 4–5</td><td>50%</td></tr><tr><td>Years 6–7</td><td>25%</td></tr></table>
       <div style="font-size:12px"><b>What the warranty needs:</b> the full Prominent system applied exactly to the specification, the warranty agreement signed before work starts, and the completion documents sent within 7 days of completion. <b>If a problem appears:</b> report it in writing within 30 days, and do not repair it before Prominent has inspected it. <b>Not covered:</b> boundary, garden and freestanding walls; handrails and similar shapes; walls with more than 15% moisture; movement of the wall itself; poor preparation; other brands' products; mechanical damage and pollution. The warranty covers the paint; labour is covered by the workmanship guarantee.</div>`
     +(j.warrantyNote?`<div style="margin-top:6px">${ebRepTxt(j.warrantyNote)}</div>`:'')
