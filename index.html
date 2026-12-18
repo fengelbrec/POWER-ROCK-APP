@@ -11305,6 +11305,10 @@ function ebRate(v){ v=String(v||'').trim(); if(!v) return null;
   const m={'very poor':'Poor','poor':'Poor','fair':'Moderate','good':'Acceptable','moderate':'Moderate','acceptable':'Acceptable','excellent':'Excellent'}[v.toLowerCase()];
   const k=m||(/^high/i.test(v)?'Poor':/^medium/i.test(v)?'Moderate':/^low/i.test(v)?'Acceptable':null);
   return EB_RATE.find(function(r){ return r.k===k; })||null; }
+const EB_RATE_PTS={Poor:25,Moderate:52,Acceptable:75,Excellent:92};
+function ebScoreAuto(j){ const G=j.glance||{}; const v=ebCustomAll('elements').map(function(e){ const x=G[e.key]||{}; const r=!x.na&&ebRate(x.cond); return r?EB_RATE_PTS[r.k]:null; }).filter(function(n){ return n!=null; });
+  return v.length?{score:Math.round(v.reduce(function(a,b){ return a+b; },0)/v.length),n:v.length}:null; }
+function ebScoreUse(){ const j=ebJob(); if(!j) return; const a=ebScoreAuto(j); if(!a) return; ebSet(j,'summary.score',String(a.score)); const r=EB_RATE.find(function(x){ return a.score<x.hi; })||EB_RATE[3]; ebSet(j,'summary.overall',r.k); ebPut(j); ebPaint(); ebQueueSync(); showSaveToast('Score set to '+a.score+'% ('+r.k+')'); }
 function ebRateTag(v,big){ const r=ebRate(v); if(!r) return ''; return `<span style="display:inline-block;background:${r.c};color:${r.fg};font-weight:900;letter-spacing:.5px;font-size:${big?13:10.5}px;padding:${big?'4px 10px':'2px 7px'};border-radius:4px;white-space:nowrap">${r.k.toUpperCase()}</span>`; }
 function ebRateChips(path,job){ const cur=ebRate(ebGet(job,path)); return `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px">`+EB_RATE.map(function(r){ const on=cur&&cur.k===r.k;
   return `<button type="button" onclick="ebPick('${path}','${r.k}')" style="min-height:48px;padding:4px 4px;border-radius:9px;border:2.5px solid ${on?'#1A1A1A':r.c};background:${on?r.c:'#fff'};color:${on?r.fg:'#1A1A1A'};font-size:12px;font-weight:900;font-family:inherit;cursor:pointer;line-height:1.15;box-shadow:${on?'0 0 0 2px #fff inset':'none'}">${on?'✓ ':''}${r.k}<div style="font-size:9.5px;font-weight:700;opacity:.85">${r.when}</div></button>`; }).join('')+`</div>`; }
@@ -11829,7 +11833,7 @@ function ebSummary(j){
   const S=j.summary||{};
   let h=ebTop('Executive summary','Section 1, report page 3. Your overall view, in your own words.');
   h+=ebCard(`<label style="${EB_LBL}">Overall condition of the building</label>`+ebRateChips('summary.overall',j)
-    +`<div style="display:flex;gap:8px;align-items:flex-end"><div style="flex:0 0 140px">`+ebF('Score % (places the marker)','summary.score',j,{num:1,ph:'e.g. 62',mb:0})+`</div><div style="flex:1;font-size:11.5px;color:#8A8470;padding-bottom:6px">Poor 0–40 · Moderate 40–65 · Acceptable 65–85 · Excellent 85–100</div></div>`+ebRateBar(S.score,S.overall,true)
+    +`<div style="display:flex;gap:8px;align-items:flex-end"><div style="flex:0 0 140px">`+ebF('Score % (places the marker)','summary.score',j,{num:1,ph:'e.g. 62',mb:0})+`</div><div style="flex:1;font-size:11.5px;color:#8A8470;padding-bottom:6px">Poor 0–40 · Moderate 40–65 · Acceptable 65–85 · Excellent 85–100</div></div>`+ebScoreHint(j)+ebRateBar(S.score,S.overall,true)
     +ebF('Key findings, in your own words','summary.notes',j,{area:7,ph:'Type what you found and what the client must know. Do not worry about spelling or sentences: Claude tidies the wording for you.'})
     +ebF('Main message for the client (optional)','summary.message',j,{area:3,mb:0,ph:'e.g. The paint is not the main problem, water is.'}));
   if(S.polished) h+=`<div class="ledger-card" style="padding:12px;margin-bottom:10px;border-left:4px solid #3F5A4C"><div style="font-size:11px;font-weight:800;color:#3F5A4C;letter-spacing:.4px;margin-bottom:6px">✨ PROFESSIONAL WORDING (CHECKED BY CLAUDE)</div><div style="font-size:13px;line-height:1.55;white-space:pre-wrap">${esc(S.polished)}</div><div style="font-size:11px;color:#8A8470;margin-top:6px">This goes into the report. Want changes? Edit your text above, tap Submit again, and tell Claude.</div></div>`;
@@ -11841,6 +11845,9 @@ function ebSummary(j){
     return `<div onclick="ebGo('findings')" style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:8px 0;border-bottom:1px solid #EFECE3;cursor:pointer"><span>${esc(ar.name)}</span><span style="text-align:right">${st}</span></div>`; }).join(''));
   return h+ebDone();
 }
+function ebScoreHint(j){ const a=ebScoreAuto(j); if(!a) return `<div style="font-size:11.5px;color:#8A8470;margin:6px 0">Rate the areas in section 2 and the app suggests a score here.</div>`;
+  const S=j.summary||{}; const same=String(S.score||'')===String(a.score);
+  return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#F1EEE6;border-radius:9px;padding:8px 10px;margin:8px 0;font-size:12.5px"><span style="flex:1;min-width:180px">💡 <b>Suggested score: ${a.score}%</b> ${ebRateTag((EB_RATE.find(function(x){ return a.score<x.hi; })||EB_RATE[3]).k)}<br><span style="font-size:11px;color:#8A8470">Average of the ${a.n} areas you rated in section 2 (Poor 25 · Moderate 52 · Acceptable 75 · Excellent 92).</span></span>${same?'<span style="font-size:12px;font-weight:800;color:#3F5A4C">✓ In use</span>':`<button type="button" onclick="ebScoreUse()" style="min-height:38px;border-radius:9px;border:none;background:#1A1A1A;color:#fff;font-weight:800;font-family:inherit;padding:0 12px;cursor:pointer">Use ${a.score}%</button>`}</div>`; }
 function ebSumSubmit(){
   const j=ebJob(); if(!j) return; const S=j.summary||{};
   const miss=[]; if(!S.overall) miss.push('overall condition'); if(!String(S.notes||'').trim()) miss.push('your key findings');
@@ -12059,7 +12066,7 @@ function ebReportHtml(j){
   const S=j.summary||{};
   const OR=ebRate(S.overall); const GT=ebCustomAll('elements').filter(function(e){ const x=G[e.key]||{}; return !x.na&&x.cond; });
   h+=pg('3. Executive summary',todo(3)
-    +`<div class="lbl" style="font-size:12px;text-align:center">How the building rates</div>`+ebRateBar(S.score,S.overall,false)
+    +`<div class="lbl" style="font-size:12px;text-align:center">How the building rates</div>`+ebRateBar(S.score||((ebScoreAuto(j)||{}).score),S.overall,false)
     +(OR?`<div style="background:${OR.c};color:${OR.fg};padding:12px 16px;border-radius:6px;margin:12px 0;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div><div style="font-size:11px;font-weight:900;letter-spacing:1.5px;opacity:.9">OVERALL CONDITION</div><div style="font-size:26px;font-weight:900;line-height:1.1">${OR.k.toUpperCase()}${S.score?' · '+esc(String(S.score))+'%':''}</div></div><div style="flex:1;min-width:180px;font-size:14px;font-weight:800">${OR.t}.</div></div>`:'')
     +(GT.length?`<div class="lbl" style="font-size:12px">Where each area stands</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin:4px 0 14px">${GT.map(function(e){ const r=ebRate(G[e.key].cond)||{c:'#ccc',fg:'#1A1A1A',k:'',when:''}; return `<div style="background:${r.c};color:${r.fg};border-radius:6px;padding:8px 10px"><div style="font-size:12.5px;font-weight:900;line-height:1.2">${esc(e.name)}</div><div style="font-size:10.5px;font-weight:800;margin-top:3px;letter-spacing:.4px">${r.k.toUpperCase()}</div><div style="font-size:10px;opacity:.9">${r.when}</div></div>`; }).join('')}</div>`:'')
     +((S.messagePolished||S.message)?`<div style="font-size:15px;font-weight:800;margin:6px 0 10px">${ebRepTxt(S.messagePolished||S.message)}</div>`:'')+`<div>${ebRepTxt(S.polished||S.notes||'')}</div>`+(!S.polished&&S.notes?'<div class="todo">Your own wording: not polished yet</div>':''),'summary');
