@@ -11298,7 +11298,7 @@ function ebTick(label,path,job){
 // ── One 4-level rating scale for the whole report (old Good/Fair/Poor and High/Medium/Low still read correctly) ──
 const EB_RATE=[
   {k:'Poor',c:'#E5262B',fg:'#fff',when:'As soon as possible',t:'Paint as soon as possible to prevent further damage',lo:0,hi:40},
-  {k:'Moderate',c:'#FF8A00',fg:'#fff',when:'Within 6–12 months',t:'Must be painted within 6–12 months',lo:40,hi:65},
+  {k:'Moderate',c:'#FFAD4D',fg:'#1A1A1A',when:'Within 6–12 months',t:'Must be painted within 6–12 months',lo:40,hi:65},
   {k:'Acceptable',c:'#8CD33F',fg:'#1A1A1A',when:'Within 12–18 months',t:'Paint within the next 12–18 months',lo:65,hi:85},
   {k:'Excellent',c:'#00A84F',fg:'#fff',when:'Good for 18–24 months',t:'Will still be good for the next 18–24 months',lo:85,hi:100}];
 function ebRate(v){ v=String(v||'').trim(); if(!v) return null;
@@ -11917,7 +11917,7 @@ function ebBudInsert(afterKey,lump){ const j=ebJob(); if(!j) return; if(!Array.i
 function ebBudDelete(path){ if(!confirm('Delete this line from the budget?')) return; const j=ebJob(); if(!j) return; ebSet(j,path+'.del',true); ebPut(j); ebPaint(); ebQueueSync(); }
 function ebBudRestore(code){ const j=ebJob(); if(!j) return; const g=ebBudLines(j).find(function(x){ return x.code===code; }); if(!g) return; g.lines.forEach(function(l){ if(l.del&&l.added==null) ebSet(j,l.path+'.del',false); }); ebPut(j); ebPaint(); ebQueueSync(); }
 // ── Section 11: budget lines sorted into 3 phases automatically (Ferdi can move any line) ──
-const EB_PHASE=[{n:1,lab:'Phase 1 · Before the rains',t:'Roofs, drainage & waterproofing',col:'#E5262B'},{n:2,lab:'Phase 2 · Within 12 months',t:'Walls, soffits & steelwork',col:'#FF8A00'},{n:3,lab:'Phase 3 · When budget allows',t:'Boundary walls & palisades',col:'#8CD33F'}];
+const EB_PHASE=[{n:1,lab:'Phase 1 · Before the rains',t:'Roofs, drainage & waterproofing',col:'#E5262B'},{n:2,lab:'Phase 2 · Within 12 months',t:'Walls, soffits & steelwork',col:'#FFAD4D'},{n:3,lab:'Phase 3 · When budget allows',t:'Boundary walls & palisades',col:'#8CD33F'}];
 function ebPhaseKw(t){ t=String(t||'');
   if(/roof|waterproof|gutter|downpipe|drain|torch|flashing|membrane|outlet|valley/i.test(t)) return 1;
   if(/boundary|palisade|paving|road ?mark|parking|fenc|gate|guard ?house|outbuilding|carport|pergola|signage|bay lines/i.test(t)) return 3;
