@@ -11647,7 +11647,7 @@ function ebCond(j){
   h+=`<button type="button" class="cta-btn ghost" style="margin:4px 0 0" onclick="ebCustomAdd('elements','Name of the new element (e.g. Pool deck, Entrance canopy, Basement ramp walls):')">＋ Add new section</button><div style="font-size:11px;color:#8A8470;margin:6px 0 0">A new section stays in this list for every future report. Tap N/A on reports where it does not apply.</div>`;
   return h+ebDone();
 }
-const EB_TSIDES=['North','East','South','West','Roof','Inside the building'];
+const EB_TSIDES=['North','East','South','West','Boundary walls','Roof','Inside the building'];
 function ebTests(j){
   const miss=ebNeedB(j,'Test results'); if(miss) return miss; if(!j.buildings[EB.b]) EB.b=0;
   const p='buildings.'+EB.b; const b=j.buildings[EB.b]; const TS=b.tside||{}; const T=j.testsNote||{};
@@ -12095,20 +12095,20 @@ function ebReportHtml(j,fin){
   // 4 tests
   let t4='';
   B.forEach(function(b,bi){ const TS=b.tside||{};
-    EB_TSIDES.forEach(function(sd){ const x=TS[sd]||{}; if(x.na&&!(String(j.dampAvg||'').trim()&&/^(North|East|South|West)$/.test(sd))) return;
+    EB_TSIDES.forEach(function(sd){ const x=TS[sd]||{}; if(x.na&&!(String(j.dampAvg||'').trim()&&/^(North|East|South|West|Boundary walls)$/.test(sd))) return;
       const m=(b.moist||[]).filter(function(r){ return r.side===sd; }), c=(b.cracks||[]).filter(function(r){ return r.side===sd; });
-      const GA=String(j.dampAvg||'').trim(), fac=/^(North|East|South|West)$/.test(sd);   // general level set: every facade shows it, readings are isolated spots
+      const GA=String(j.dampAvg||'').trim(), fac=/^(North|East|South|West|Boundary walls)$/.test(sd);   // general level set: every facade shows it, readings are isolated spots
       if(!m.length&&!c.length&&!x.notes&&!(GA&&fac)) return;
-      t4+=`<h3>${B.length>1?esc(b.name)+' · ':''}${esc(sd)}${GA&&fac?' facade':''}</h3>`;
+      t4+=`<h3>${B.length>1?esc(b.name)+' · ':''}${esc(sd)}${GA&&fac&&sd!=='Boundary walls'?' facade':''}</h3>`;
       if(GA&&fac){
         t4+=`<table><tr><th>Damp</th><th class="num">Reading</th><th>Result</th></tr><tr><td>General average across the plastered walls</td><td class="num">${esc(GA)}</td><td><b>Acceptable</b></td></tr>${m.map(function(r){ const a=ebAvg(r.r); return `<tr><td>Isolated: ${esc(r.loc||'')}</td><td class="num">${a==null?'–':a+'%'}</td><td><b>${ebBand(a)}</b></td></tr>`; }).join('')}</table>`;
-        t4+=`<div style="margin:2px 0 8px"><b>Cracks:</b> ${c.length?esc(c.map(function(r){ return String(r.loc||'').replace(/[.\s]+$/,''); }).filter(Boolean).join('; '))+'. ':''}Found in isolated areas only, not across the whole facade. They will be treated and repaired as per the Recommended specification (section 6).</div>`;
+        t4+=`<div style="margin:2px 0 8px"><b>Cracks:</b> ${c.length?esc(c.map(function(r){ return String(r.loc||'').replace(/[.\s]+$/,''); }).filter(Boolean).join('; '))+'. ':''}Found in isolated areas only, not across the whole ${sd==='Boundary walls'?'wall':'facade'}. They will be treated and repaired as per the Recommended specification (section 6).</div>`;
       } else {
       if(m.length) t4+=`<table><tr><th>Damp: where</th><th class="num">Reading</th><th>Result</th></tr>${m.map(function(r){ const a=ebAvg(r.r); return `<tr><td>${esc(r.loc||'')}</td><td class="num">${a==null?'–':a+'%'}</td><td><b>${ebBand(a)}</b></td></tr>`; }).join('')}</table>`;
       if(c.length) t4+=`<table><tr><th>Crack: where</th><th class="num">Width</th><th class="num">Length</th><th>Type</th></tr>${c.map(function(r){ return `<tr><td>${esc(r.loc||'')}</td><td class="num">${esc(r.w||'')}${r.w&&!/mm/.test(r.w)?' mm':''}</td><td class="num">${r.l?esc(r.l)+' m':''}</td><td>${ebCrackBand(r.w)}</td></tr>`; }).join('')}</table>`;
       }
       if(x.notes) t4+=`<div>${ebRepTxt(x.notes)}</div>`;
-      t4+=ebRepPhotos(m.concat(c).reduce(function(a,r){ return a.concat(r.photos||[]); },[]),3);
+      t4+=ebRepPhotos(m.concat(c).reduce(function(a,r){ return a.concat(r.photos||[]); },[]),6);
     });
     const loose=(b.moist||[]).concat(b.cracks||[]).filter(function(r){ return !r.side; }).length; if(loose) t4+=`<div class="todo">${loose} reading${loose!==1?'s':''} not yet placed on a facade (not shown)</div>`;
   });
