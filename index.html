@@ -11653,6 +11653,7 @@ function ebTests(j){
   const p='buildings.'+EB.b; const b=j.buildings[EB.b]; const TS=b.tside||{}; const T=j.testsNote||{};
   const left=EB_TSIDES.filter(function(sd){ const x=TS[sd]||{}; return !x.na&&!x.done; }).length;
   let h=ebTop('Test results: damp & cracks','Section 4: one block per facade. Add the damp readings and cracks with their photos, or tap N/A. '+(left?left+' still to do.':'All done ✓'))+ebPickB(j,'tests');
+  h+=ebCard(ebF('General moisture level across the plastered walls (optional)','dampAvg',j,{mb:4,ph:'e.g. Below 15%'})+`<div style="font-size:11.5px;color:#8A8470">When filled in, every facade in the report shows this first, and your readings are shown as isolated spots. Cracks are shown as isolated areas, without widths.</div>`);
   h+=`<div style="font-size:12px;color:#8A8470;margin:-4px 0 10px">Not sure which side is which? Open <b>Satellite &amp; measure</b>: the driveway with the trees is South, the entrance end is East.</div>`;
   if(T.final) h+=`<div class="ledger-card" style="padding:12px;margin-bottom:10px;border-left:4px solid #3F5A4C"><div style="font-size:11px;font-weight:800;color:#3F5A4C;letter-spacing:.4px;margin-bottom:6px">✨ PROFESSIONAL WORDING (CHECKED BY CLAUDE)</div><div style="font-size:13px;line-height:1.55;white-space:pre-wrap">${esc(T.final)}</div><div style="font-size:11px;color:#8A8470;margin-top:6px">Built from your facade notes. Want changes? Edit a facade, Submit it again, and tell Claude.</div></div>`;
   const moist=b.moist||[], cracks=b.cracks||[];
@@ -12042,7 +12043,7 @@ const EB_REP_CSS=`#ebRepOv{position:fixed;inset:0;z-index:9998;background:#D9D5C
 .pg .ph{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.pg figure{margin:0;flex:1 1 200px;max-width:340px}.pg figure img{width:100%;height:190px;object-fit:cover;border-radius:4px;background:#EFECE3}.pg figcaption{font-size:10.5px;color:#6E6A60;margin-top:2px}
 .pg .cond-Good{color:#3F5A4C;font-weight:800}.pg .cond-Fair{color:#A86B00;font-weight:800}.pg .cond-Poor{color:#B2342A;font-weight:800}.pg .cond-Very{color:#7A1010;font-weight:800}
 .pg .own{background:#8B1A1A;color:#fff;padding:8px 12px;border-radius:6px;font-size:12px;margin-bottom:10px}
-.pg{position:relative}.rp-edit{position:absolute;top:-12px;right:12px;min-height:36px;border-radius:18px;border:none;background:#8B1A1A;color:#fff;font-weight:800;font-size:12.5px;padding:0 14px;font-family:inherit;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}.pg .tot td{font-weight:800}.pg .cov{text-align:center}.pg .cov img{width:100%;max-height:460px;object-fit:cover;border-radius:6px;margin:16px 0}
+.pg{position:relative;text-align:justify}.rp-edit{position:absolute;top:-12px;right:12px;min-height:36px;border-radius:18px;border:none;background:#8B1A1A;color:#fff;font-weight:800;font-size:12.5px;padding:0 14px;font-family:inherit;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}.pg .tot td{font-weight:800}.pg .cov{text-align:center}.pg .cov img{width:100%;max-height:460px;object-fit:cover;border-radius:6px;margin:16px 0}
 @media (max-width:600px){.pg{padding:18px 14px;margin:8px 6px}.pg table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}.pg h2{font-size:15px}.pg table{font-size:11px}.pg figure img{height:150px}}
 @media print{#ebRepOv{position:static;background:#fff}.rp-bar,.rp-edit,.pg .pf{display:none}.pg{box-shadow:none;margin:0;max-width:none;page-break-after:always;padding:0 2px!important;zoom:.86}.pg tr,.pg figure,.pg .ph{break-inside:avoid}.pg h2,.pg h3,.pg .lbl{break-after:avoid}}`;
 function ebRepImg(p,cap){ if(!p) return ''; return `<figure><img ${p.url?`src="${esc(p.url)}"`:''} data-rph="${p.id}"/>${cap?`<figcaption>${esc(cap)}</figcaption>`:''}</figure>`; }
@@ -12094,12 +12095,18 @@ function ebReportHtml(j,fin){
   // 4 tests
   let t4='';
   B.forEach(function(b,bi){ const TS=b.tside||{};
-    EB_TSIDES.forEach(function(sd){ const x=TS[sd]||{}; if(x.na) return;
+    EB_TSIDES.forEach(function(sd){ const x=TS[sd]||{}; if(x.na&&!(String(j.dampAvg||'').trim()&&/^(North|East|South|West)$/.test(sd))) return;
       const m=(b.moist||[]).filter(function(r){ return r.side===sd; }), c=(b.cracks||[]).filter(function(r){ return r.side===sd; });
-      if(!m.length&&!c.length&&!x.notes) return;
-      t4+=`<h3>${B.length>1?esc(b.name)+' · ':''}${esc(sd)}</h3>`;
+      const GA=String(j.dampAvg||'').trim(), fac=/^(North|East|South|West)$/.test(sd);   // general level set: every facade shows it, readings are isolated spots
+      if(!m.length&&!c.length&&!x.notes&&!(GA&&fac)) return;
+      t4+=`<h3>${B.length>1?esc(b.name)+' · ':''}${esc(sd)}${GA&&fac?' facade':''}</h3>`;
+      if(GA&&fac){
+        t4+=`<table><tr><th>Damp</th><th class="num">Reading</th><th>Result</th></tr><tr><td>General average across the plastered walls</td><td class="num">${esc(GA)}</td><td><b>Acceptable</b></td></tr>${m.map(function(r){ const a=ebAvg(r.r); return `<tr><td>Isolated: ${esc(r.loc||'')}</td><td class="num">${a==null?'–':a+'%'}</td><td><b>${ebBand(a)}</b></td></tr>`; }).join('')}</table>`;
+        t4+=`<div style="margin:2px 0 8px"><b>Cracks:</b> ${c.length?esc(c.map(function(r){ return String(r.loc||'').replace(/[.\s]+$/,''); }).filter(Boolean).join('; '))+'. ':''}Found in isolated areas only, not across the whole facade. They will be treated and repaired as per the Recommended specification (section 6).</div>`;
+      } else {
       if(m.length) t4+=`<table><tr><th>Damp: where</th><th class="num">Reading</th><th>Result</th></tr>${m.map(function(r){ const a=ebAvg(r.r); return `<tr><td>${esc(r.loc||'')}</td><td class="num">${a==null?'–':a+'%'}</td><td><b>${ebBand(a)}</b></td></tr>`; }).join('')}</table>`;
       if(c.length) t4+=`<table><tr><th>Crack: where</th><th class="num">Width</th><th class="num">Length</th><th>Type</th></tr>${c.map(function(r){ return `<tr><td>${esc(r.loc||'')}</td><td class="num">${esc(r.w||'')}${r.w&&!/mm/.test(r.w)?' mm':''}</td><td class="num">${r.l?esc(r.l)+' m':''}</td><td>${ebCrackBand(r.w)}</td></tr>`; }).join('')}</table>`;
+      }
       if(x.notes) t4+=`<div>${ebRepTxt(x.notes)}</div>`;
       t4+=ebRepPhotos(m.concat(c).reduce(function(a,r){ return a.concat(r.photos||[]); },[]),3);
     });
