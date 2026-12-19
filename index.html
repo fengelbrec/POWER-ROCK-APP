@@ -11340,7 +11340,8 @@ function ebPhotos(path,job,opt){
   opt=opt||{}; const a=ebGet(job,path)||[]; const iid='ebp_'+path.replace(/\./g,'_');
   const btn='height:64px;min-width:74px;padding:0 8px;border-radius:8px;border:1px dashed #A39E8C;background:#fff;color:#1A1A1A;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer';
   return `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">`
-    +a.map(function(p,i){ const x=`<button type="button" onclick="ebPhotoRemove('${path}',${i})" aria-label="Remove" style="position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,.65);color:#fff;font-size:12px;cursor:pointer">✕</button>`;
+    +a.map(function(p,i){ const x=`<button type="button" onclick="ebPhotoRemove('${path}',${i})" aria-label="Remove" style="position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,.65);color:#fff;font-size:12px;cursor:pointer">✕</button>`
+        +(i?`<button type="button" onclick="ebPhotoFirst('${path}',${i})" aria-label="Move to front" title="Move to front (the report uses the first photos)" style="position:absolute;bottom:2px;left:2px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,.65);color:#FFD400;font-size:12px;cursor:pointer">★</button>`:'');
       return p.kind==='pdf'?`<div style="position:relative;width:64px;height:64px;border-radius:8px;background:#F3EEE2;overflow:hidden;cursor:pointer" onclick="ebOpenDoc('${p.id}','${esc(p.url||'')}')"><div style="font-size:24px;text-align:center;margin-top:6px">📄</div><div style="font-size:9px;line-height:1.1;padding:0 3px;text-align:center;overflow:hidden;max-height:22px">${esc(p.name||'PDF')}</div>${x}</div>`
         :`<div style="position:relative;width:64px;height:64px;border-radius:8px;background:#EFECE3;overflow:hidden"><img data-ph="${p.id}" data-url="${esc(p.url||'')}" onclick="ebGalOpen('${p.id}','Photo ${i+1} of ${a.length}')" style="width:100%;height:100%;object-fit:cover;cursor:zoom-in"/>${x}</div>`; }).join('')
     +(opt.doc?`<input type="file" id="${iid}" accept="image/*,application/pdf" multiple style="display:none" onchange="ebPhotoChosen('${path}',this)"/><button type="button" onclick="document.getElementById('${iid}').click()" style="${btn}">📎 Add file${a.length?' ('+a.length+')':''}</button>`
@@ -11362,6 +11363,7 @@ async function ebPhotoChosen(path,input){
   }
   ebPaint(); showSaveToast(ok===fs.length?'Saved':'Saved '+ok+' of '+fs.length+'. Please add the rest again.');
 }
+function ebPhotoFirst(path,i){ const job=ebJob(); if(!job) return; const a=ebGet(job,path)||[]; if(!a[i]) return; a.unshift(a.splice(i,1)[0]); ebPut(job); ebPaint(); ebQueueSync(); showSaveToast('Moved to the front'); }
 function ebPhotoRemove(path,i){ if(!confirm('Remove this file?')) return; const job=ebJob(); const a=ebGet(job,path)||[]; const g=a.splice(i,1)[0]; if(g){ ebPhotoDel(g.id); ebGone(job,g.id); } ebPut(job); ebPaint(); }
 async function ebPaintThumbs(){ const els=document.querySelectorAll('img[data-ph]:not([src])'); for(let i=0;i<els.length;i++){ const b=await ebPhotoGet(els[i].getAttribute('data-ph')); if(b) els[i].src=URL.createObjectURL(b); else if(els[i].getAttribute('data-url')) els[i].src=els[i].getAttribute('data-url'); } }
 
@@ -11795,7 +11797,7 @@ function ebFindings(j){
       +ebF('Where on the building',q+'.where',j,{ph:'e.g. North and South facades, floor bands at every level'})
       +ebF('What you found (your own words)',q+'.found',j,{area:4,ph:'Type it the way you would say it. Claude tidies the wording.'})
       +`<label style="${EB_LBL}">Condition / priority</label>`+ebRateChips(q+'.pri',j)+ebTick('⚠ Safety risk (e.g. loose concrete overhead)',q+'.safety',j)
-      +`<label style="${EB_LBL}">Photos (at least 2)</label>`+ebPhotos(q+'.photos',j)
+      +`<label style="${EB_LBL}">Photos (at least 2)</label><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:#5E5A50;margin:-2px 0 2px">Photos in the report: ${[2,3].map(function(n){ const on=(+x.repPhotos||2)===n; return `<button type="button" onclick="ebSet(ebJob(),'${q}.repPhotos',${n});ebPut(ebJob());ebPaint();ebQueueSync()" style="min-height:30px;padding:0 12px;border-radius:15px;border:1.5px solid ${on?'#1A1A1A':'#CFC9BA'};background:${on?'#1A1A1A':'#fff'};color:${on?'#fff':'#1A1A1A'};font-weight:800;font-family:inherit;cursor:pointer">${n}</button>`; }).join('')} <span>The first ones are used: tap ★ to move a photo to the front.</span></div>`+ebPhotos(q+'.photos',j)
       +`<button type="button" class="cta-btn" style="margin:12px 0 0" onclick="ebAreaSubmit('${k}')">Submit</button>`);
   }).join('');
   h+=`<button type="button" class="cta-btn ghost" style="margin:4px 0 0" onclick="ebAreaAdd()">＋ Add new area</button><div style="font-size:11px;color:#8A8470;margin:6px 0 0">A new area stays in this list for every future report. Tap N/A on reports where it does not apply.</div>`;
