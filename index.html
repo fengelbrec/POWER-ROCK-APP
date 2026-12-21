@@ -12005,12 +12005,12 @@ const EB_QA_CAPS=['Preparation: high-pressure wash','Repairs: cracks filled and 
 function ebFinalWarn(j){
   const W=[]; let maxM=0;
   (j.buildings||[]).forEach(function(b){ const TS=b.tside||{}; (b.moist||[]).forEach(function(r){ const a=ebAvg(r.r); if(a!=null&&a>maxM) maxM=a; }); });
-  if(maxM>15) W.push('Damp: readings of up to '+maxM+'% were taken. The Prominent warranty does not cover walls with more than 15% moisture, so these areas must be repaired and dried out to below 15% before painting.');
+  if(maxM>15) W.push('Damp: readings of up to '+maxM+'% were taken. The Prominent warranty does not cover walls with more than 15% moisture, so we recommend that these areas are repaired and dried out to below 15% before painting.');
   const T=ebBudTotals(j); const txt=T.G.reduce(function(a,g){ return a.concat(g.lines.filter(function(l){ return !l.del&&!l.na; }).map(function(l){ return (l.base||'')+' '+(l.desc||''); })); },[]).join(' | ');
   const G=j.glance||{};
   if(/boundary|garden wall|freestanding|palisade/i.test(txt)||(G.boundary&&!G.boundary.na&&G.boundary.cond)) W.push('Boundary walls, garden walls and freestanding walls are not covered by the Prominent paint warranty. Only the contractor\u2019s workmanship guarantee applies there.');
   if(/steel|balustrade|handrail|pergola|metal/i.test(txt)||(G.steel&&!G.steel.na&&G.steel.cond)) W.push('Handrails, balustrades and other steelwork are excluded from the Prominent paint warranty. Correct rust treatment and the specified primer are critical, as only the workmanship guarantee applies.');
-  if(maxM>0||/crack/i.test(txt)) W.push('Cracks caused by movement of the wall itself are not a paint failure. The specified crack and joint repairs must be done first, so the new paint has a sound base.');
+  if(maxM>0||/crack/i.test(txt)) W.push('Cracks caused by movement of the wall itself are not a paint failure. We recommend that the specified crack and joint repairs are done first, so the new paint has a sound base.');
   return W;
 }
 function ebFinalAuto(j){
