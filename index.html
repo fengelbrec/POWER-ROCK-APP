@@ -11304,7 +11304,7 @@ function ebTick(label,path,job){
 // ── One 4-level rating scale for the whole report (old Good/Fair/Poor and High/Medium/Low still read correctly) ──
 const EB_RATE=[
   {k:'Poor',c:'#E5262B',fg:'#fff',when:'As soon as possible',t:'Paint as soon as possible to prevent further damage',lo:0,hi:40},
-  {k:'Moderate',c:'#FFC277',fg:'#1A1A1A',when:'Within 6–12 months',t:'Must be painted within 6–12 months',lo:40,hi:65},
+  {k:'Moderate',c:'#FFC277',fg:'#1A1A1A',when:'Within 6–12 months',t:'Recommended to repaint within 6–12 months',lo:40,hi:65},
   {k:'Acceptable',c:'#8CD33F',fg:'#1A1A1A',when:'Within 12–18 months',t:'Paint within the next 12–18 months',lo:65,hi:85},
   {k:'Excellent',c:'#00A84F',fg:'#fff',when:'Good for 18–24 months',t:'Will still be good for the next 18–24 months',lo:85,hi:100}];
 function ebRate(v){ v=String(v||'').trim(); if(!v) return null;
