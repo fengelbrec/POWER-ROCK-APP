@@ -11951,7 +11951,7 @@ function ebPhaseCalc(j){
   T.G.forEach(function(g){ const m=/^b(\d+)$/.exec(g.id||''); if(!m) return; const b=(j.buildings||[])[+m[1]]; if(!b) return; const WT=ebWallTotal(b); if(!WT) return;
     const WL=g.lines.filter(function(l){ return !l.del&&!l.na&&!l.off&&Math.abs((l.qty||0)-WT)<1; }); if(!WL.length) return;
     const W=b.walls||{}; const F=EB_SIDES.map(function(x,si){ const w=W[x]; const n=ebNet(w); return n?{si:si,nm:x==='Other'?(w.note||'Other walls'):x+' facade',n:n}:null; }).filter(Boolean); if(F.length<2) return;
-    const nos=WL[0].no+(WL.length>1?'–'+WL[WL.length-1].no:'');
+    const nos=(function(){ const n=WL.map(function(l){ return l.no; }); const k=n.map(function(x){ return +String(x).replace(/^\D+/,''); }); return n.length>1&&k[k.length-1]-k[0]===n.length-1?n[0]+'–'+n[n.length-1]:n.join(', '); })();
     WL.forEach(function(l){ l.facSplit=1; });
     const out=[]; g.lines.forEach(function(l){ out.push(l); if(l===WL[WL.length-1]) F.forEach(function(f){ out.push({key:'f_'+g.id+'_'+f.si,no:nos,fac:1,desc:f.nm+': '+Math.round(f.n).toLocaleString('en-ZA')+' m² of plastered walls, all preparation and coating',amt:WL.reduce(function(s2,x){ return s2+(isNaN(x.rate)?0:Math.round(x.rate*f.n)); },0),base:''}); }); }); g.lines=out; });
   T.G.forEach(function(g){ g.lines.forEach(function(l){ if(l.del||l.na||l.off||l.facSplit) return; l.autoPh=l.fac?2:auto(l,0); const o=OV[l.key]; l.ph=(o===1||o===2||o===3||o===4||o==='s')?o:l.autoPh; (l.ph==='s'?pre:all).push(l); }); });
