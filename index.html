@@ -1495,6 +1495,7 @@ function monthlyNetProfitMap(){
     const end = (s.status==='done' && s.end_date) ? new Date(s.end_date) : new Date();
     if(isNaN(start.getTime()) || end < start) return;
     const fin = ownerFin(s);
+    if(!(fin.days > 0)) return;                // not started yet (marked upcoming / future start) — no daily profit to spread, and this guards ÷0 → ∞
     const dailyNet = fin.net / fin.days;       // real: ex-VAT quote − labour − material − costs − Henk 10%, ÷ days
     let cur = new Date(start.getFullYear(), start.getMonth(), 1);
     const lastM = new Date(end.getFullYear(), end.getMonth(), 1);
@@ -1549,7 +1550,8 @@ function leaderMonthSites(leaderKey, monthKey){
     if(isNaN(start.getTime()) || end < mStart || start > mEnd) return null;
     const from = start > mStart ? start : mStart, to = end < mEnd ? end : mEnd;
     const dim = Math.floor((to - from)/86400000)+1; if(dim <= 0) return null;
-    const fin = ownerFin(s); const dpd = fin.net / fin.days;
+    const fin = ownerFin(s); if(!(fin.days > 0)) return null;   // not started yet — guards ÷0 → ∞
+    const dpd = fin.net / fin.days;
     return { site:s, name:s.name, dpd:dpd, monthNet:dpd*dim, totalNet:fin.net, quote:fin.quote,
              marginPct: fin.quote>0 ? fin.net/fin.quote : null };
   }).filter(Boolean).sort(function(a,b){ return b.monthNet - a.monthNet; });
@@ -9942,6 +9944,17 @@ async function renderIncome(){
   let h=`<div class="page-eyebrow">Door 1 · Owner</div><div class="page-title">Income — Invoices</div>`;
   h+=`<div class="snap-meta" style="margin-bottom:14px">What you actually invoiced each month — your real cashflow coming in to cover month-end overheads. Tap a month, then tap any invoice to open it.</div>`;
   h+=`<button class="cta-btn" style="margin-bottom:14px" onclick="openIncomeNewInvoice()">💵 Create / send a new invoice</button>`;
+  // Big, bold turnover headline — always visible at the top (both Invoice book & Who-owes views).
+  h+=`<div style="background:#1A1A1A;color:#fff;border-radius:12px;padding:12px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+    <div style="min-width:0">
+      <div style="font-size:10px;font-weight:800;letter-spacing:.05em;color:#B9B3A4;text-transform:uppercase">${yr} turnover · incl VAT${INCOME_CO!=='all'?' · '+esc(prCompany(INCOME_CO).label):''}</div>
+      <div class="disp" style="font-size:23px;font-weight:800;margin-top:2px;white-space:nowrap">${R(grand)}</div>
+    </div>
+    <div style="text-align:right;font-size:11px;line-height:1.55;flex:0 0 auto">
+      <div style="color:#8FCFA5;font-weight:700">Paid ${R(grandPaid)}</div>
+      <div style="color:#E8A0A0;font-weight:700">Owing ${R(grandUnpaid)}</div>
+    </div>
+  </div>`;
   h+=`<div style="display:flex;gap:8px;margin-bottom:16px">
     <button onclick="setIncomeView('months')" style="flex:1;background:${INCOME_VIEW!=='outstanding'?'#1A1A1A':'#EFECE3'};color:${INCOME_VIEW!=='outstanding'?'#fff':'#1A1A1A'};border:none;border-radius:10px;padding:10px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">📚 Invoice book</button>
     <button onclick="setIncomeView('outstanding')" style="flex:1;background:${INCOME_VIEW==='outstanding'?'#B2342A':'#EFECE3'};color:${INCOME_VIEW==='outstanding'?'#fff':'#1A1A1A'};border:none;border-radius:10px;padding:10px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">⏰ Who owes me${unpaidAll.length?' ('+unpaidAll.length+')':''}</button>
@@ -9985,7 +9998,6 @@ async function renderIncome(){
       return `<button onclick="setIncomeYear('${y}')" style="background:${y===yr?'#1A1A1A':'#EFECE3'};color:${y===yr?'#fff':'#1A1A1A'};border:none;border-radius:20px;padding:7px 15px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">${y}</button>`;
     }).join('')+`</div>`;
   }
-  h+=`<div class="snap-meta" style="margin-bottom:12px">${yr} · Invoiced <strong>${R(grand)}</strong> (incl VAT) · Paid ${R(grandPaid)} · <span style="color:#B2342A">Outstanding ${R(grandUnpaid)}</span></div>`;
   if(!months.length){
     h+=`<div style="text-align:center;padding:36px;color:#A39E8C">No invoices for ${yr} yet.<br/>Tap “Create / send a new invoice” to make your first one.</div>`;
     $('pageBody').innerHTML=h;
@@ -9994,7 +10006,12 @@ async function renderIncome(){
   if(!INCOME_MONTH || months.indexOf(INCOME_MONTH)<0) INCOME_MONTH=months[0];
   h+=`<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;-webkit-overflow-scrolling:touch">`+months.map(function(mk){
     const on=mk===INCOME_MONTH; const mmi=parseInt(mk.slice(5,7),10)-1; const cnt=(byMonth[mk]||[]).length;
-    return `<button onclick="setIncomeMonth('${mk}')" style="flex:0 0 auto;background:${on?'#1A1A1A':'#EFECE3'};color:${on?'#fff':'#1A1A1A'};border:none;border-radius:9px;padding:8px 14px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">${MONTHS_S[mmi]} <span style="opacity:.6">${cnt}</span></button>`;
+    const mTot=(byMonth[mk]||[]).reduce(function(a,r){return a+(parseFloat(r.total_incl)||0);},0);
+    const totStr='R '+Math.round(mTot).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');   // whole rand, no cents — keeps the tab narrow
+    return `<button onclick="setIncomeMonth('${mk}')" title="${MONTHS_L[mmi]} ${yr} turnover (incl VAT)" style="flex:0 0 auto;background:${on?'#1A1A1A':'#EFECE3'};color:${on?'#fff':'#1A1A1A'};border:none;border-radius:9px;padding:7px 14px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.25">
+      <span>${MONTHS_S[mmi]} <span style="opacity:.55">${cnt}</span></span>
+      <span style="font-size:10.5px;font-weight:700;opacity:${on?'.9':'.7'}">${totStr}</span>
+    </button>`;
   }).join('')+`</div>`;
   const list=(byMonth[INCOME_MONTH]||[]).slice().sort(function(a,b){ return (parseInt(a.number)||0)-(parseInt(b.number)||0); });
   const mtot=list.reduce(function(a,r){return a+(parseFloat(r.total_incl)||0);},0);
