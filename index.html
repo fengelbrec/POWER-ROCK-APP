@@ -4309,6 +4309,9 @@ async function renderOverview(){
   const statusText = pct >= 80 ? 'On track' : pct >= 50 ? 'Needs attention' : 'Behind target';
   const monthMap = monthlyTurnoverMap();
   const netMap = monthlyNetProfitMap();
+  // Year-to-date net profit = sum of the month tiles that show a figure (started jobs, Jul onward).
+  let totalNet = 0;
+  Object.keys(netMap).forEach(function(k){ if(k.slice(0,4)===String(now.getFullYear()) && k>='2026-07' && isFinite(netMap[k])) totalNet += netMap[k]; });
   const MONTHS_S = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
   let h = `<div class="page-eyebrow">Door 1 · Owner</div><div class="page-title">Annual Performance</div>`;
@@ -4322,6 +4325,10 @@ async function renderOverview(){
     <div class="target-row">
       <span class="status-pill ${statusPill}">${statusText}</span>
       <span style="color:rgba(255,255,255,0.55)">Need ${R(requiredPerMonth)}/mo to close gap</span>
+    </div>
+    <div style="margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,0.12);display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">
+      <span style="font-size:10.5px;font-weight:800;letter-spacing:.5px;color:rgba(255,255,255,0.5)">NET PROFIT ${now.getFullYear()} · STARTED JOBS ONLY</span>
+      <span class="disp" style="font-size:21px;font-weight:800;color:#8FBF9F">${R(totalNet)}</span>
     </div>
     <div class="month-grid">
       ${MONTHS_S.map((m,i)=>{
