@@ -185,7 +185,7 @@ input[type=password]{letter-spacing:5px}
 .snap-sheet{background:#fff;width:100%;height:100%;overflow:auto;padding:22px 26px 30px;-webkit-overflow-scrolling:touch}
 .snap-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px}
 .snap-title{font-family:'Poppins',sans-serif;font-size:22px;font-weight:800;color:#1A1A1A}
-.snap-grand-total{font-family:'Poppins',sans-serif;font-size:24px;font-weight:800;color:#1A1A1A}
+.snap-grand-total{font-family:'Poppins',sans-serif;font-size:24px;font-weight:800;color:#1A1A1A;margin-right:48px}
 .snap-meta{font-size:12px;color:#8A8470;margin-bottom:18px}
 .snap-meta strong{color:#1A1A1A}
 .snap-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:4px}
@@ -1515,6 +1515,37 @@ function monthlyNetProfitMap(){
   return map;
 }
 
+// Ex-VAT project value per month, spread the SAME day-by-day way as net profit.
+// It's the denominator for each month's profit margin %  (margin = net ÷ this).
+function monthlyProfitBaseMap(){
+  const map = {};
+  (OWNER.sites||[]).forEach(function(s){
+    if(!s.started) return;
+    if(s.details&&s.details.is_general) return;
+    const start = new Date(s.started);
+    const end = (s.status==='done' && s.end_date) ? new Date(s.end_date) : new Date();
+    if(isNaN(start.getTime()) || end < start) return;
+    const fin = ownerFin(s);
+    if(!(fin.days > 0)) return;
+    const dailyBase = fin.quote / fin.days;
+    let cur = new Date(start.getFullYear(), start.getMonth(), 1);
+    const lastM = new Date(end.getFullYear(), end.getMonth(), 1);
+    while(cur <= lastM){
+      const y = cur.getFullYear(), m = cur.getMonth();
+      const mStart = new Date(y, m, 1), mEnd = new Date(y, m+1, 0);
+      const from = start > mStart ? start : mStart;
+      const to   = end   < mEnd   ? end   : mEnd;
+      const days = Math.floor((to - from) / 86400000) + 1;
+      if(days > 0){
+        const key = `${y}-${String(m+1).padStart(2,'0')}`;
+        map[key] = (map[key]||0) + dailyBase * days;
+      }
+      cur = new Date(y, m+1, 1);
+    }
+  });
+  return map;
+}
+
 // ───────────────────────────────────────────
 // TEAM (per-leader) PROFIT — used by the Overview team panel + drill-down
 // Greenhill is left out of every leader's figures — its data isn't final (Ferdi, 2026-08-18).
@@ -1745,6 +1776,39 @@ async function openMonthSnapshot(monthKey){
   </table></div>`;
 
   h += `<div style="font-size:10.5px;color:#8A8470;margin-top:14px;line-height:1.7">These are ${monthName}'s projects with each one's live profit sheet. The month's invoiced turnover (${Rs(monthTurnIncl)} incl VAT) &amp; ${monthName} profit are shown above. Jobs that haven't started yet (deposit only) are left out so the profit isn't inflated. Tap a site to open it.</div>`;
+
+  // ── The actual invoices that make up this month's turnover (deposits for future jobs
+  //    are included here — they ARE turnover — but they're not in the net profit above). ──
+  const monthInvs=[];
+  (OWNER.sites||[]).forEach(function(s){
+    ((s.details&&s.details.invoices)||[]).forEach(function(iv){
+      if(!iv.date) return;
+      const d=new Date(iv.date+'T12:00:00');
+      if(d.getFullYear()===monthStart.getFullYear() && d.getMonth()===monthStart.getMonth()){
+        const future = !!((s.details&&s.details.future_lock) || (typeof siteNotStarted==='function' && siteNotStarted(s)));
+        monthInvs.push({ iv:iv, siteName:s.name||'', siteId:s.id, future:future });
+      }
+    });
+  });
+  monthInvs.sort(function(a,b){ return String(a.iv.number_str||'').localeCompare(String(b.iv.number_str||'')); });
+  const invListSum = monthInvs.reduce(function(a,x){ return a + (parseFloat(x.iv.total_incl)||0); }, 0);
+  h += `<div class="section-lbl" style="margin-top:20px">Invoices that make up this month's turnover</div>`;
+  h += `<div style="font-size:10.5px;color:#8A8470;margin-bottom:8px;line-height:1.6">Every invoice dated in ${monthName} (incl VAT) — together these are your <b>${Rs(monthTurnIncl)}</b> turnover. <b>🔒</b> = deposit for a future job: it counts as turnover here, but not in the net profit above.</div>`;
+  if(!monthInvs.length){
+    h += `<div style="font-size:12.5px;color:#A39E8C;padding:4px 0 10px">No invoices dated in ${monthName}.</div>`;
+  } else {
+    h += `<div class="snap-scroll"><table class="snap-table" style="min-width:600px">
+      <thead><tr><th>Invoice</th><th class="alt">Date</th><th>Client</th><th class="alt">Site</th><th>Amount<br/><span class="mini">incl VAT</span></th></tr></thead>
+      <tbody>${monthInvs.map(function(x){ const iv=x.iv; return `<tr style="cursor:pointer" onclick="openInvoiceDetail('${x.siteId}','${iv.id}')">
+        <td style="font-weight:800">${esc(iv.number_str||'')}${x.future?' 🔒':''}${iv.void?' <span class="mini" style="color:#B2342A">void</span>':''}</td>
+        <td class="alt">${iv.date?fd(iv.date):'—'}</td>
+        <td>${esc(recClient(iv)||x.siteName||'')}</td>
+        <td class="alt">${esc(x.siteName||'')}</td>
+        <td style="font-weight:800">${Rs(iv.total_incl||0)}</td>
+      </tr>`; }).join('')}</tbody>
+      <tfoot><tr><td>TOTAL</td><td class="alt"></td><td></td><td class="alt"></td><td>${Rs(invListSum)}</td></tr></tfoot>
+    </table></div>`;
+  }
 
   $('monthSnapshotContent').innerHTML = h;
   openModal('modalMonthSnapshot');
@@ -4309,9 +4373,11 @@ async function renderOverview(){
   const statusText = pct >= 80 ? 'On track' : pct >= 50 ? 'Needs attention' : 'Behind target';
   const monthMap = monthlyTurnoverMap();
   const netMap = monthlyNetProfitMap();
+  const baseMap = monthlyProfitBaseMap();   // ex-VAT value per month → the margin % denominator
   // Year-to-date net profit = sum of the month tiles that show a figure (started jobs, Jul onward).
-  let totalNet = 0;
-  Object.keys(netMap).forEach(function(k){ if(k.slice(0,4)===String(now.getFullYear()) && k>='2026-07' && isFinite(netMap[k])) totalNet += netMap[k]; });
+  let totalNet = 0, totalBase = 0;
+  Object.keys(netMap).forEach(function(k){ if(k.slice(0,4)===String(now.getFullYear()) && k>='2026-07' && isFinite(netMap[k])){ totalNet += netMap[k]; totalBase += (baseMap[k]||0); } });
+  const totalMarginPct = totalBase>0 ? Math.round(totalNet/totalBase*100) : null;
   const MONTHS_S = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
   let h = `<div class="page-eyebrow">Door 1 · Owner</div><div class="page-title">Annual Performance</div>`;
@@ -4328,7 +4394,7 @@ async function renderOverview(){
     </div>
     <div style="margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,0.12);display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">
       <span style="font-size:10.5px;font-weight:800;letter-spacing:.5px;color:rgba(255,255,255,0.5)">NET PROFIT ${now.getFullYear()} · STARTED JOBS ONLY</span>
-      <span class="disp" style="font-size:21px;font-weight:800;color:#8FBF9F">${R(totalNet)}</span>
+      <span class="disp" style="font-size:21px;font-weight:800;color:#8FBF9F">${R(totalNet)}${totalMarginPct!=null?` <span style="font-size:13px;font-weight:700;opacity:.85">(${totalMarginPct}%)</span>`:''}</span>
     </div>
     <div class="month-grid">
       ${MONTHS_S.map((m,i)=>{
@@ -4338,11 +4404,12 @@ async function renderOverview(){
         // Net profit only from July 2026 onward — the site data before then is
         // incomplete (app wasn't live), so Jan–Jun net is left blank for now.
         const showNet = net !== 0 && monthKey >= '2026-07';
+        const mPct = (baseMap[monthKey]>0) ? Math.round(net/baseMap[monthKey]*100) : null;
         return `<div class="month-cell ${val>0?'filled':''}" onclick="openMonthSnapshot('${monthKey}')" style="cursor:pointer" title="Tap to see ${m}'s invoices & profit">
           <div class="month-cell-lbl">${m}</div>
           <div class="month-cell-val">${val>0?R(val):'—'}</div>
           ${val>0?`<div style="font-size:8.5px;font-weight:700;letter-spacing:.6px;color:rgba(255,255,255,0.4)">TURNOVER</div>`:''}
-          ${showNet?`<div style="font-size:13px;font-weight:800;color:${net>=0?'#8FBF9F':'#E58C82'};margin-top:6px">${R(net)}</div><div style="font-size:8.5px;font-weight:700;letter-spacing:.6px;color:rgba(255,255,255,0.4)">NET PROFIT</div>`:''}
+          ${showNet?`<div style="font-size:13px;font-weight:800;color:${net>=0?'#8FBF9F':'#E58C82'};margin-top:6px">${R(net)}${mPct!=null?` <span style="font-size:10px;font-weight:700;opacity:.8">(${mPct}%)</span>`:''}</div><div style="font-size:8.5px;font-weight:700;letter-spacing:.6px;color:rgba(255,255,255,0.4)">NET PROFIT</div>`:''}
         </div>`;
       }).join('')}
     </div>
