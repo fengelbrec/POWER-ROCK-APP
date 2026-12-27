@@ -31,13 +31,16 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
 .btn-back{display:none;align-items:center;justify-content:center;gap:5px;background:rgba(255,255,255,0.08);color:#fff;border:1px solid rgba(255,255,255,0.18);border-radius:8px;height:38px;min-width:44px;padding:0 12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-right:10px;flex:0 0 auto;-webkit-tap-highlight-color:transparent}
 .btn-back:active{background:rgba(255,255,255,0.2)}
 
-.door-nav{display:flex;background:#242424;padding:0 12px;overflow-x:auto;gap:2px;position:sticky;top:58px;z-index:99;-webkit-overflow-scrolling:touch;border-bottom:1px solid rgba(255,255,255,0.06)}
-.door-nav::-webkit-scrollbar{display:none}
-.dnitem{padding:13px 14px;font-size:12.5px;color:rgba(255,255,255,0.5);cursor:pointer;white-space:nowrap;font-weight:500;border-bottom:2px solid transparent;display:flex;align-items:center;gap:7px;min-height:46px}
-.dnitem.sel{color:#fff;border-bottom-color:#8B1A1A;font-weight:700}
+/* Menu is a vertical rail down the left — neat, no sideways scrolling, room for many tabs */
+.door-body{display:flex;align-items:flex-start}
+.door-nav{display:flex;flex-direction:column;background:#242424;padding:8px 0;gap:1px;position:sticky;top:58px;align-self:flex-start;max-height:calc(100vh - 58px);overflow-y:auto;width:188px;flex:0 0 188px;z-index:99;-webkit-overflow-scrolling:touch;border-right:1px solid rgba(255,255,255,0.06)}
+.door-nav::-webkit-scrollbar{width:0;display:none}
+.dnitem{padding:12px 16px;font-size:12.5px;color:rgba(255,255,255,0.55);cursor:pointer;white-space:nowrap;font-weight:500;border-left:3px solid transparent;display:flex;align-items:center;gap:11px;min-height:44px}
+.dnitem>span:first-child{width:20px;flex:0 0 auto;text-align:center;font-size:15px}
+.dnitem.sel{color:#fff;border-left-color:#8B1A1A;background:rgba(255,255,255,0.06);font-weight:700}
 .dnitem:active{opacity:0.7}
 
-.page{padding:18px 16px 100px;background:#F7F6F3;min-height:calc(100vh - 104px)}
+.page{flex:1;min-width:0;padding:18px 16px 100px;background:#F7F6F3;min-height:calc(100vh - 58px)}
 .page-eyebrow{font-size:10px;color:#5C7A6B;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;margin-bottom:4px}
 .page-title{font-family:'Poppins',sans-serif;font-size:21px;font-weight:800;color:#1A1A1A;margin-bottom:18px;letter-spacing:0.2px}
 
@@ -267,8 +270,13 @@ input[type=password]{letter-spacing:5px}
   .leader-tag{font-size:11.5px;letter-spacing:2px}
   .month-cell-val{font-size:11px}
   .modal-sheet{padding:18px 14px 40px;max-height:92vh}
-  .dnitem{padding:13px 11px;font-size:12px}
   .cta-btn{height:50px}
+}
+/* Phones/tablets: slim left rail — icon on top, small label under, still vertical down the left */
+@media(max-width:760px){
+  .door-nav{width:74px;flex:0 0 74px;padding:6px 0}
+  .dnitem{flex-direction:column;gap:3px;padding:9px 4px;font-size:8.5px;font-weight:600;text-align:center;white-space:normal;line-height:1.15;min-height:0;border-left-width:3px}
+  .dnitem>span:first-child{width:auto;font-size:18px}
 }
 </style>
 </head>
@@ -337,8 +345,10 @@ input[type=password]{letter-spacing:5px}
     </div>
   </div>
 
-  <div class="door-nav" id="doorNav"></div>
-  <div class="page" id="pageBody"></div>
+  <div class="door-body">
+    <div class="door-nav" id="doorNav"></div>
+    <div class="page" id="pageBody"></div>
+  </div>
 </div>
 
 <!-- ADD SITE MODAL -->
@@ -864,7 +874,7 @@ const NAV = [
   {id:'calendar', label:'Calendar', icon:'📅'},
   {id:'quotations', label:'Quotations', icon:'✎'},
   {id:'ebar', label:'EBAR', icon:'🏢'},
-  {id:'invoiceinbox', label:'Supplier Invoices', icon:'📥'},
+  {id:'invoiceinbox', label:'Suppliers', icon:'📥'},
   {id:'foundation', label:'Foundation', icon:'✦'},
   {id:'marketing', label:'Marketing', icon:'◎'},
   {id:'settings', label:'Settings', icon:'⚙'},
@@ -874,10 +884,14 @@ const NAV = [
 const NAV_HENK = [
   {id:'overview', label:'Overview', icon:'◆'},
   {id:'sites', label:'Sites', icon:'▦'},
-  {id:'invoiceinbox', label:'Supplier Invoices', icon:'📥'},
+  {id:'invoiceinbox', label:'Suppliers', icon:'📥'},
 ];
 
 function navFor(){ return CURRENT_ROLE === 'henk' ? NAV_HENK : NAV; }
+
+// Internal storage "sites" (quotes, POs, expenses, outreach, EBAR, once-off holders) — never real jobs,
+// so they shouldn't appear in the Sites list. All carry one of these flags.
+function isHolderSite(s){ const d=(s&&s.details)||{}; return !!(d.is_general||d.is_quote_store||d.is_po_store||d.is_expense_store||d.is_outreach_store||d.is_ebar); }
 
 // Supabase connection
 const SB_URL = 'https://xpjdiithqjhbtxznlgdq.supabase.co';
@@ -1324,14 +1338,14 @@ function paintDoor(id){
     // Henk can only ever reach his own three sections, whatever id arrives.
     const henkRenderers = {
       overview: renderHenkOverview, dailyupdates: renderDailyUpdates, sites: renderHenkSites,
-      invoiceinbox: renderInvoiceInbox,
+      purchaseorders: renderPurchaseOrders, invoiceinbox: renderInvoiceInbox,
     };
     (henkRenderers[id] || renderHenkOverview)();
     return;
   }
   const renderers = {
     overview: renderOverview, dailyupdates: renderDailyUpdates,
-    sites: renderHenkSites, financials: renderFinancials, income: renderIncome,
+    sites: renderHenkSites, purchaseorders: renderPurchaseOrders, financials: renderFinancials, income: renderIncome,
     splitengine: renderSplitEngine, vat: renderVAT, calendar: renderCalendar, teams: renderTeams,
     quotations: renderQuotations, ebar: renderEbar, leads: renderLeads, invoiceinbox: renderInvoiceInbox, foundation: renderFoundation, marketing: renderMarketing, settings: renderSettings,
   };
@@ -4465,7 +4479,7 @@ function renderSites(){
   let h = `<div class="page-eyebrow">Door 1 · Owner</div><div class="page-title">Sites</div>`;
   h += `<button class="cta-btn" style="margin-bottom:16px" onclick="openAddSite()">+ Add new site</button>`;
 
-  const active = DATA.sites.filter(s=>s.status!=='done');
+  const active = DATA.sites.filter(s=>s.status!=='done' && !isHolderSite(s));
   const done = DATA.sites.filter(s=>s.status==='done');
 
   h += `<div class="section-lbl">The four teams — live profit per day</div>`;
@@ -6665,15 +6679,19 @@ function inboxSetCustom(){
 async function renderInvoiceInbox(){
   $('pageBody').innerHTML = `
     <div class="page-eyebrow">${CURRENT_ROLE==='henk'?'Door 2 · Ops':'Door 1 · Owner'}</div>
-    <div class="page-title">Supplier Invoices</div>
+    <div class="page-title">Suppliers</div>
+    <div id="poSection"></div>
+    <div class="section-lbl" style="margin-top:4px">Supplier invoices</div>
     <div style="font-size:12px;color:#8A8470;margin-bottom:16px;line-height:1.7">Supplier invoices (what you pay — paint & materials) emailed to <strong>powerrock.invoices@gmail.com</strong> land here. Check what was read, pick the site if the guess is wrong, and tap Confirm — the material cost and paint stock update automatically. Nothing changes without your tap.</div>
     <div id="inboxBody"><div style="text-align:center;padding:40px;color:#8A8470">Loading…</div></div>`;
 
   const res = await Promise.all([
     sbGetRows('invoice_inbox', 'status=eq.pending&order=received_at.desc'),
     sbGetRows('invoice_inbox', 'status=eq.confirmed&order=invoice_date.desc.nullslast&limit=500'),
-    sbGetRows('sites', 'order=started.desc')
+    sbGetRows('sites', 'order=started.desc'),
+    poLoadStore(true)
   ]);
+  { const ps=$('poSection'); if(ps) ps.innerHTML = poSectionHtml(); }
   INBOX_CACHE = Array.isArray(res[0]) ? res[0] : [];
   INBOX_RECENT = Array.isArray(res[1]) ? res[1] : [];
   INBOX_SITES = (Array.isArray(res[2]) ? res[2] : []).map(normSiteEnd);
@@ -7755,7 +7773,7 @@ function siteBlockProfit(s){
 // A site with a FUTURE start date (registered early for a deposit invoice) is NOT
 // "live" — it goes in its own Upcoming section, never as a leader's live card.
 function henkLiveSitesHtml(){
-  const active = (DU_SITELIST||[]).filter(function(s){ return s.status !== 'done'; });
+  const active = (DU_SITELIST||[]).filter(function(s){ return s.status !== 'done' && !isHolderSite(s); });
   const running  = active.filter(function(s){ return !siteNotStarted(s); });                 // actually on site now
   const upcoming = active.filter(function(s){ return siteNotStarted(s); })
     .sort(function(a,b){ return new Date(a.started||0) - new Date(b.started||0); });         // soonest start first
@@ -10281,6 +10299,299 @@ async function incomeGoInvoice(siteId){
 async function monthAddInvoice(siteId){ closeModal('modalMonthSnapshot'); await incomeGoInvoice(siteId); }
 
 // ═══════════════════════════════════════════
+// PURCHASE ORDERS — order paint from suppliers (owner + Henk). Simple order list, no prices.
+// Stored on its OWN holder row (site_general_pos) so it can never clash with quotations,
+// and both the owner and Henk portals read/write the one shared list straight from Supabase.
+// ═══════════════════════════════════════════
+const PO_STORE_ID='site_general_pos';
+let PO_STORE=null, PO_SEARCH='', POE=null;
+const PO_SUPPLIERS=['Prominent Paints','Builders Warehouse','Leroy Merlin','Plascon','Dulux','Duram','Chemspec','Promac Paints','Medal Paints','Kansai Plascon'];
+const PO_UNITS=['× 20L','× 5L','× 1L','L','kg','units','rolls'];
+
+async function poLoadStore(force){
+  if(PO_STORE && !force) return PO_STORE;
+  let rows=await sbGetRows('sites','id=eq.'+encodeURIComponent(PO_STORE_ID)+'&select=id,details');
+  if(!rows || !rows.length){
+    await sbInsert('sites', { id:PO_STORE_ID, name:'Purchase Orders (builder store)', client:'', team_leader:'', status:'general', started:'2026-01-01', quote_value:0, labour_budget:0, material_budget:0, labour_actual:0, details:{ is_general:true, is_po_store:true, purchase_orders:[] } });
+    rows=await sbGetRows('sites','id=eq.'+encodeURIComponent(PO_STORE_ID)+'&select=id,details');
+  }
+  PO_STORE = (rows&&rows[0]) ? {id:rows[0].id, details:rows[0].details||{}} : {id:PO_STORE_ID, details:{is_general:true,is_po_store:true,purchase_orders:[]}};
+  if(!Array.isArray(PO_STORE.details.purchase_orders)) PO_STORE.details.purchase_orders=[];
+  return PO_STORE;
+}
+function allPOs(){ return (PO_STORE&&PO_STORE.details&&Array.isArray(PO_STORE.details.purchase_orders))?PO_STORE.details.purchase_orders:[]; }
+function poGet(id){ return allPOs().find(function(p){ return p.id===id; }); }
+function nextPONumber(){ let mx=0; allPOs().forEach(function(p){ const n=parseInt(p.number)||parseInt(String(p.number_str||'').replace(/\D/g,''))||0; if(n>mx)mx=n; }); return mx+1; }
+function poNumStr(n){ return 'PO-'+String(n).padStart(4,'0'); }
+function poEyebrow(){ return CURRENT_ROLE==='henk' ? 'Door 2 · Operations' : 'Door 1 · Owner'; }
+function poSiteOptions(){
+  const seen={}, out=[];
+  (DATA.sites||[]).concat(OWNER.sites||[]).forEach(function(s){
+    if(!s||!s.name) return;
+    if(s.details&&(s.details.is_general||s.details.is_quote_store||s.details.is_po_store)) return;
+    const k=s.name.toLowerCase(); if(seen[k]) return; seen[k]=1; out.push(s.name);
+  });
+  return out.sort();
+}
+function poLogoImg(key,hpx){ const src=prLetterhead(key); return src?`<img src="${src}" style="max-height:${hpx}px;max-width:100%;object-fit:contain"/>`:`<span style="font-weight:800;font-size:12px">${key==='coatings'?'COATINGS':'PAINT'}</span>`; }
+
+// Re-draw wherever Purchase Orders are currently shown (inside the Suppliers page, or the standalone list).
+function poRefresh(){ if(CURRENT_DOOR==='invoiceinbox'){ renderInvoiceInbox(); } else { poRenderList(); } }
+
+// The Purchase Orders block shown at the top of the Suppliers page.
+function poSectionHtml(){
+  const pos = allPOs().slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||'') || ((parseInt(b.number)||0)-(parseInt(a.number)||0)); });
+  let h = `<div class="ledger-card" style="padding:16px;margin-bottom:20px;border-top:3px solid #8B1A1A">
+    <div style="display:flex;align-items:center;gap:11px">
+      <span style="font-size:24px;line-height:1">🛒</span>
+      <div><div style="font-size:15px;font-weight:800;color:#1A1A1A">Purchase Orders</div>
+      <div style="font-size:11px;color:#8A8470;line-height:1.5">Order paint from your suppliers — on the Power Rock Paint or Coatings letterhead.</div></div>
+    </div>
+    <button class="cta-btn" style="margin:13px 0 2px" onclick="poOpenEditor('')">＋ Create New Purchase Order</button>`;
+  if(pos.length){
+    h += `<div style="margin-top:12px">`;
+    pos.slice(0,6).forEach(function(p){
+      const badgeBg = p.company==='coatings' ? '#8a6d1f' : '#8B1A1A';
+      const stat = p.status==='received'?'<span style="color:#2F6B47;font-weight:700">✓ Received</span>':p.status==='ordered'?'<span style="color:#2a7d52">Ordered</span>':'<span style="color:#A39E8C">Draft</span>';
+      h += `<div onclick="poOpenDetail('${p.id}')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid #EFECE3">
+        <div style="min-width:0"><div style="font-size:13px;font-weight:700;color:#1A1A1A">${esc(p.supplier||'(no supplier)')}</div>
+        <div style="font-size:11px;color:#8A8470;margin-top:1px">${esc(p.number_str||'')} · ${p.date?fd(p.date):''} · ${(p.lines||[]).length} item${(p.lines||[]).length!==1?'s':''} · ${stat}</div></div>
+        <span style="flex:0 0 auto;background:${badgeBg};color:#fff;font-size:8.5px;font-weight:800;border-radius:5px;padding:3px 6px">${p.company==='coatings'?'COATINGS':'PAINT'}</span>
+      </div>`;
+    });
+    if(pos.length>6) h += `<div onclick="poOpenAll()" style="cursor:pointer;font-size:11.5px;font-weight:700;color:#8B1A1A;padding:9px 2px 0;border-top:1px solid #EFECE3">See all ${pos.length} purchase orders ›</div>`;
+    h += `</div>`;
+  } else {
+    h += `<div style="font-size:11.5px;color:#A39E8C;padding:10px 2px 0">No purchase orders yet — tap the button above to raise your first one.</div>`;
+  }
+  h += `</div>`;
+  return h;
+}
+function poOpenAll(){ poRenderList(); }
+
+async function renderPurchaseOrders(){
+  $('pageBody').innerHTML = `<div class="page-eyebrow">${poEyebrow()}</div><div class="page-title">Purchase Orders</div><div style="text-align:center;padding:44px;color:#8A8470">Loading…</div>`;
+  await poLoadStore(true);
+  poRenderList();
+}
+function poRenderList(){
+  const pos = allPOs().slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||'') || (parseInt(b.number)||0)-(parseInt(a.number)||0); });
+  let h = `<div class="page-eyebrow">${poEyebrow()}</div><div class="page-title" style="margin-bottom:10px">Purchase Orders</div>`;
+  if(CURRENT_DOOR==='invoiceinbox') h += `<button class="cta-btn ghost" style="margin-bottom:12px;height:42px" onclick="renderInvoiceInbox()">← Back to Suppliers</button>`;
+  h += `<div style="font-size:11px;color:#A39E8C;margin:-4px 0 14px;line-height:1.6">Order paint from your suppliers. Pick the Power Rock Paint or Coatings letterhead, list what you need, and send the PDF to the supplier.</div>`;
+  h += `<button class="cta-btn" style="margin-bottom:12px" onclick="poOpenEditor('')">➕ New purchase order</button>`;
+  h += `<input id="poSearch" type="text" inputmode="search" autocomplete="off" placeholder="🔍 Search supplier, site or PO number" value="${esc(PO_SEARCH)}" oninput="poFilter()" style="width:100%;box-sizing:border-box;height:46px;border:1.5px solid #D8D3C6;border-radius:10px;padding:0 14px;font-size:15px;font-family:inherit;margin-bottom:14px;background:#FBFAF6"/>`;
+  if(!pos.length){
+    h += `<div class="empty-state ledger-card" style="padding:40px 20px;text-align:center"><div style="font-size:30px;margin-bottom:8px">🛒</div><div style="color:#8A8470;font-size:13px">No purchase orders yet. Tap “New purchase order” to order paint.</div></div>`;
+  } else {
+    h += `<div id="poList">`;
+    pos.forEach(function(p){
+      const nLines=(p.lines||[]).length;
+      const badgeBg = p.company==='coatings' ? '#8a6d1f' : '#8B1A1A';
+      const stat = p.status==='received'?'<span style="color:#2F6B47;font-weight:800">✓ Received</span>' : p.status==='ordered'?'<span style="color:#2a7d52;font-weight:700">Ordered</span>' : '<span style="color:#A39E8C">Draft</span>';
+      const hay=((p.number_str||'')+' '+(p.supplier||'')+' '+(p.deliver_to||'')).toLowerCase();
+      h += `<div class="ledger-card poCard" data-hay="${esc(hay)}" style="padding:14px 16px;margin-bottom:9px;cursor:pointer" onclick="poOpenDetail('${p.id}')">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+          <div style="min-width:0">
+            <div style="font-weight:800;font-size:13.5px;color:#1A1A1A">${esc(p.supplier||'(no supplier)')}</div>
+            <div style="font-size:11.5px;color:#8A8470;margin-top:2px">${esc(p.number_str||'')} · ${p.date?fd(p.date):''}${p.deliver_to?' · '+esc(p.deliver_to):''}</div>
+            <div style="font-size:11px;color:#A39E8C;margin-top:3px">${nLines} item${nLines!==1?'s':''} · ${stat}</div>
+          </div>
+          <span style="flex:0 0 auto;background:${badgeBg};color:#fff;font-size:9px;font-weight:800;letter-spacing:.3px;border-radius:6px;padding:4px 7px">${p.company==='coatings'?'COATINGS':'PAINT'}</span>
+        </div>
+      </div>`;
+    });
+    h += `<div id="poNone" style="display:none;color:#A39E8C;padding:14px 2px;font-size:12.5px">No purchase order matches that.</div></div>`;
+  }
+  $('pageBody').innerHTML = h;
+  if(PO_SEARCH) poFilter();
+}
+function poFilter(){
+  const inp=$('poSearch'); if(!inp) return; PO_SEARCH=inp.value;
+  const q=PO_SEARCH.trim().toLowerCase();
+  const cards=document.querySelectorAll('#poList .poCard'); let shown=0;
+  cards.forEach(function(c){ const m=!q||(c.getAttribute('data-hay')||'').indexOf(q)>-1; c.style.display=m?'':'none'; if(m)shown++; });
+  const none=$('poNone'); if(none) none.style.display=(cards.length&&shown===0)?'block':'none';
+}
+
+// ── Create / edit ──
+function poOpenEditor(editId){
+  const ex = editId ? poGet(editId) : null;
+  POE = ex ? JSON.parse(JSON.stringify(ex)) : { id:'', company:'paint', date:invToday(), supplier:'', deliver_to:'', attention:'', notes:'', lines:[{product:'',qty:'',unit:'× 20L'}], status:'draft' };
+  if(!POE.lines || !POE.lines.length) POE.lines=[{product:'',qty:'',unit:'× 20L'}];
+  poRenderEditor(editId||'');
+}
+function poRenderEditor(editId){
+  const numStr = editId ? (POE.number_str||poNumStr(nextPONumber())) : poNumStr(nextPONumber());
+  const siteOpts = poSiteOptions().map(function(n){ return `<option value="${esc(n)}"></option>`; }).join('');
+  const supOpts = PO_SUPPLIERS.concat(allPOs().map(function(p){return p.supplier;})).filter(function(v,i,a){ return v && a.indexOf(v)===i; }).map(function(n){ return `<option value="${esc(n)}"></option>`; }).join('');
+  const fld=function(label,id,val,ph,list){ return `<div style="margin-bottom:12px"><label style="font-size:11px;font-weight:800;color:#5C5748;display:block;margin-bottom:5px">${label}</label>
+    <input id="${id}" value="${esc(val||'')}" placeholder="${esc(ph||'')}" ${list?('list="'+list+'"'):''} autocomplete="off" style="width:100%;box-sizing:border-box;height:46px;border:1.5px solid #D8D3C6;border-radius:10px;padding:0 14px;font-size:15px;font-family:inherit;background:#FBFAF6"/></div>`; };
+  let h = `<div class="snap-title" style="margin-bottom:2px">${editId?'Edit':'New'} purchase order</div>
+    <div class="snap-meta" style="margin-bottom:14px">${esc(numStr)} — order paint from a supplier</div>`;
+  h += `<div style="font-size:11px;font-weight:800;color:#5C5748;margin-bottom:7px">LETTERHEAD — tap the company to order under</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+      ${poCompanyCard('paint','Power Rock Paint')}
+      ${poCompanyCard('coatings','Power Rock Coatings')}
+    </div>`;
+  h += fld('Supplier','po_supplier',POE.supplier,'e.g. Prominent Paints','poSupList')+`<datalist id="poSupList">${supOpts}</datalist>`;
+  h += `<div style="display:grid;grid-template-columns:1fr 1.2fr;gap:10px">
+      ${fld('Date','po_date',POE.date,'')}
+      ${fld('Deliver to (site)','po_site',POE.deliver_to,'site or address','poSiteList')}
+    </div><datalist id="poSiteList">${siteOpts}</datalist>`;
+  h += fld('Attention (optional)','po_attn',POE.attention,'contact person at supplier');
+  h += `<div style="font-size:11px;font-weight:800;color:#5C5748;margin:6px 0 4px">WHAT TO ORDER</div>
+    <div style="display:grid;grid-template-columns:1fr 64px 92px 34px;gap:6px;margin-bottom:5px;font-size:9px;font-weight:800;color:#A39E8C;letter-spacing:.3px"><div>PRODUCT / COLOUR</div><div style="text-align:center">QTY</div><div>UNIT</div><div></div></div>
+    <div id="poLines">${POE.lines.map(function(l,i){ return poLineRow(l,i); }).join('')}</div>`;
+  h += `<button class="cta-btn ghost" style="margin:2px 0 14px" onclick="poAddLine()">＋ Add another item</button>`;
+  h += `<div style="margin-bottom:14px"><label style="font-size:11px;font-weight:800;color:#5C5748;display:block;margin-bottom:5px">Notes (optional)</label>
+    <textarea id="po_notes" placeholder="delivery instructions, colour codes, order ref…" style="width:100%;box-sizing:border-box;min-height:70px;border:1.5px solid #D8D3C6;border-radius:10px;padding:10px 14px;font-size:14px;font-family:inherit;background:#FBFAF6">${esc(POE.notes||'')}</textarea></div>`;
+  h += `<button class="cta-btn" onclick="poSave('${editId}')">Save &amp; make PDF</button>`;
+  h += `<button class="cta-btn ghost" style="margin-top:8px" onclick="closeModal('modalSiteDetail')">Cancel</button>`;
+  $('siteDetailContent').innerHTML=h; openModal('modalSiteDetail');
+}
+function poCompanyCard(key,label){
+  const sel=(POE.company===key); const accent=key==='coatings'?'#C79A2E':'#8B1A1A';
+  return `<div onclick="poPickCompany('${key}')" style="cursor:pointer;border:2.5px solid ${sel?accent:'#E0DBCF'};background:${sel?'#FBF7EC':'#fff'};border-radius:12px;padding:12px 10px 10px;text-align:center">
+    <div style="height:38px;display:flex;align-items:center;justify-content:center;overflow:hidden">${poLogoImg(key,32)}</div>
+    <div style="font-size:11px;font-weight:800;color:#1A1A1A;margin-top:7px">${esc(label)}</div>
+    <div style="font-size:9px;font-weight:800;color:${sel?accent:'#B0AA98'};margin-top:2px">${sel?'✓ SELECTED':'TAP TO USE'}</div>
+  </div>`;
+}
+function poLineRow(l,i){
+  const uopts=PO_UNITS.map(function(u){ return `<option value="${u}" ${((l.unit||'× 20L')===u)?'selected':''}>${u}</option>`; }).join('');
+  return `<div class="poLineRow" style="display:grid;grid-template-columns:1fr 64px 92px 34px;gap:6px;margin-bottom:7px;align-items:center">
+    <input class="poL_prod" value="${esc(l.product||'')}" placeholder="product / colour" style="box-sizing:border-box;height:44px;border:1.5px solid #D8D3C6;border-radius:9px;padding:0 11px;font-size:14px;font-family:inherit;background:#FBFAF6"/>
+    <input class="poL_qty" value="${esc(l.qty||'')}" inputmode="decimal" placeholder="qty" style="box-sizing:border-box;height:44px;border:1.5px solid #D8D3C6;border-radius:9px;padding:0 6px;font-size:14px;font-family:inherit;background:#FBFAF6;text-align:center"/>
+    <select class="poL_unit" style="box-sizing:border-box;height:44px;border:1.5px solid #D8D3C6;border-radius:9px;padding:0 6px;font-size:13px;font-family:inherit;background:#FBFAF6">${uopts}</select>
+    <button onclick="poRemoveLine(${i})" title="Remove" style="height:44px;border:none;background:#F0EEE6;border-radius:9px;color:#B2342A;font-size:18px;cursor:pointer;padding:0">×</button>
+  </div>`;
+}
+function poSyncDraft(){
+  if(!POE) return;
+  const g=function(id){ const e=$(id); return e?e.value:''; };
+  POE.supplier=g('po_supplier'); POE.date=g('po_date'); POE.deliver_to=g('po_site'); POE.attention=g('po_attn'); POE.notes=g('po_notes');
+  const lines=[]; document.querySelectorAll('#poLines .poLineRow').forEach(function(row){
+    const p=row.querySelector('.poL_prod'), q=row.querySelector('.poL_qty'), u=row.querySelector('.poL_unit');
+    lines.push({ product:p?p.value:'', qty:q?q.value:'', unit:u?u.value:'× 20L' });
+  });
+  if(lines.length) POE.lines=lines;
+}
+function poPickCompany(key){ poSyncDraft(); POE.company=key; poRenderEditor(POE.id||''); }
+function poAddLine(){ poSyncDraft(); POE.lines.push({product:'',qty:'',unit:'× 20L'}); poRenderEditor(POE.id||''); }
+function poRemoveLine(i){ poSyncDraft(); POE.lines.splice(i,1); if(!POE.lines.length) POE.lines=[{product:'',qty:'',unit:'× 20L'}]; poRenderEditor(POE.id||''); }
+
+async function poSave(editId){
+  poSyncDraft();
+  const lines=(POE.lines||[]).filter(function(l){ return (l.product||'').trim()!=='' || String(l.qty||'').trim()!==''; });
+  if(!POE.supplier || !POE.supplier.trim()){ alert('Please enter the supplier.'); return; }
+  if(!lines.length){ alert('Add at least one item to order.'); return; }
+  await poLoadStore();
+  const d=Object.assign({}, PO_STORE.details||{});
+  if(!Array.isArray(d.purchase_orders)) d.purchase_orders=[];
+  let rec=null;
+  if(editId){ rec=d.purchase_orders.find(function(x){ return x.id===editId; }); if(!rec){ showSaveToast('Purchase order not found'); return; } }
+  const numN = (editId && rec && rec.number) ? rec.number : nextPONumber();
+  const fields={ company:(POE.company==='coatings'?'coatings':'paint'), date:POE.date||invToday(),
+    supplier:POE.supplier.trim(), deliver_to:(POE.deliver_to||'').trim(), attention:(POE.attention||'').trim(),
+    notes:(POE.notes||'').trim(),
+    lines:lines.map(function(l){ return {product:(l.product||'').trim(), qty:String(l.qty||'').trim(), unit:l.unit||'× 20L'}; }),
+    number:numN, number_str:poNumStr(numN) };
+  if(editId){ Object.assign(rec, fields); }
+  else { rec=Object.assign({ id:uid(), status:'draft', created:invToday() }, fields); d.purchase_orders.push(rec); }
+  $('siteDetailContent').innerHTML=`<div style="text-align:center;padding:40px;color:#8A8470">Saving…</div>`;
+  const ok=await sbPatch('sites','id=eq.'+encodeURIComponent(PO_STORE_ID),{details:d});
+  if(ok){ PO_STORE.details=d; closeModal('modalSiteDetail'); showSaveToast('Purchase order '+rec.number_str+(editId?' updated':' created')); openPOPDF(rec); poRefresh(); }
+  else { showSaveToast('Could not save — check your signal'); poRenderEditor(editId); }
+}
+
+// ── Detail / status / delete ──
+function poOpenDetail(id){
+  const p=poGet(id); if(!p) return;
+  const co=prCompany(p.company);
+  let h = `<div class="snap-title" style="margin-bottom:2px">${esc(p.supplier||'')}</div>
+    <div class="snap-meta" style="margin-bottom:14px">${esc(p.number_str||'')} · ${p.date?fd(p.date):''} · ${esc(co.label)}</div>`;
+  h += `<div class="ledger-card" style="padding:14px 16px;margin-bottom:14px">`;
+  if(p.deliver_to) h += `<div style="font-size:12.5px;margin-bottom:6px"><b>Deliver to:</b> ${esc(p.deliver_to)}</div>`;
+  if(p.attention) h += `<div style="font-size:12.5px;margin-bottom:6px"><b>Attention:</b> ${esc(p.attention)}</div>`;
+  h += `<div style="font-size:11px;font-weight:800;color:#5C5748;margin:8px 0 4px">ITEMS</div>`;
+  (p.lines||[]).forEach(function(l){ h += `<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid #EFECE3"><span>${esc(l.product||'')}</span><span style="font-weight:700;white-space:nowrap">${esc(String(l.qty||''))} ${esc(l.unit||'')}</span></div>`; });
+  if(p.notes) h += `<div style="font-size:12px;color:#5C5748;margin-top:10px;line-height:1.6"><b>Notes:</b> ${esc(p.notes)}</div>`;
+  h += `</div>`;
+  h += `<div style="display:flex;gap:8px;margin-bottom:12px">
+    <button class="cta-btn ghost" style="flex:1;${p.status==='ordered'?'border-color:#2a7d52;color:#2a7d52':''}" onclick="poSetStatus('${p.id}','ordered')">${p.status==='ordered'?'✓ Ordered':'Mark ordered'}</button>
+    <button class="cta-btn ghost" style="flex:1;${p.status==='received'?'border-color:#2F6B47;color:#2F6B47':''}" onclick="poSetStatus('${p.id}','received')">${p.status==='received'?'✓ Received':'Mark received'}</button>
+  </div>`;
+  h += `<button class="cta-btn" style="margin-bottom:8px" onclick="openPOPDF(poGet('${p.id}'))">📄 Open / send PDF</button>`;
+  h += `<button class="cta-btn ghost" style="margin-bottom:8px" onclick="poOpenEditor('${p.id}')">✎ Edit</button>`;
+  h += `<button class="cta-btn ghost" style="color:#B2342A;border-color:#E3B9B4;margin-bottom:8px" onclick="poDelete('${p.id}')">Delete</button>`;
+  h += `<button class="cta-btn ghost" onclick="closeModal('modalSiteDetail')">Close</button>`;
+  $('siteDetailContent').innerHTML=h; openModal('modalSiteDetail');
+}
+async function poSetStatus(id,st){
+  await poLoadStore(); const d=Object.assign({},PO_STORE.details||{});
+  const rec=(d.purchase_orders||[]).find(function(x){return x.id===id;}); if(!rec) return;
+  rec.status=(rec.status===st?'draft':st);
+  const ok=await sbPatch('sites','id=eq.'+encodeURIComponent(PO_STORE_ID),{details:d});
+  if(ok){ PO_STORE.details=d; poOpenDetail(id); poRefresh(); } else showSaveToast('Could not save');
+}
+async function poDelete(id){
+  if(!confirm('Delete this purchase order? This cannot be undone.')) return;
+  await poLoadStore(); const d=Object.assign({},PO_STORE.details||{});
+  d.purchase_orders=(d.purchase_orders||[]).filter(function(x){return x.id!==id;});
+  const ok=await sbPatch('sites','id=eq.'+encodeURIComponent(PO_STORE_ID),{details:d});
+  if(ok){ PO_STORE.details=d; closeModal('modalSiteDetail'); showSaveToast('Deleted'); poRefresh(); } else showSaveToast('Could not delete');
+}
+
+// ── The PO document (PDF) — letterhead + order list, no prices ──
+function poFileBase(p){ return (p.number_str||'PO')+' '+String(p.supplier||'').replace(/[^\w\- ]+/g,'').trim(); }
+function poInnerHtml(p){
+  const co=prCompany(p.company); const lh=prLetterhead(p.company);
+  const rows=(p.lines||[]).map(function(l,i){ return `<tr>
+    <td style="padding:9px 10px;border-bottom:1px solid #e5e2da;font-size:14px;color:#1a1a1a">${i+1}</td>
+    <td style="padding:9px 10px;border-bottom:1px solid #e5e2da;font-size:14px;color:#1a1a1a">${esc(l.product||'')}</td>
+    <td style="padding:9px 10px;border-bottom:1px solid #e5e2da;font-size:14px;color:#1a1a1a;text-align:right;white-space:nowrap">${esc(String(l.qty||''))} ${esc(l.unit||'')}</td>
+  </tr>`; }).join('');
+  return `<div style="font-family:Arial,Helvetica,sans-serif;color:#1a1a1a">
+    ${lh?`<img src="${lh}" style="width:100%;max-width:714px;display:block;margin-bottom:18px"/>`:`<div style="font-size:22px;font-weight:800;margin-bottom:12px">${esc(co.label)}</div>`}
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px">
+      <div style="font-size:24px;font-weight:800;letter-spacing:1px">PURCHASE ORDER</div>
+      <div style="text-align:right;font-size:13px;line-height:1.7"><div><b>${esc(p.number_str||'')}</b></div><div>${p.date?fd(p.date):''}</div></div>
+    </div>
+    <table style="width:100%;border-collapse:collapse;margin-bottom:18px"><tr>
+      <td style="vertical-align:top;width:50%;font-size:13px;line-height:1.7;padding-right:14px">
+        <div style="font-size:10px;font-weight:800;color:#888;letter-spacing:1px">SUPPLIER</div>
+        <div style="font-weight:700">${esc(p.supplier||'')}</div>
+        ${p.attention?`<div>Attention: ${esc(p.attention)}</div>`:''}
+      </td>
+      <td style="vertical-align:top;width:50%;font-size:13px;line-height:1.7">
+        <div style="font-size:10px;font-weight:800;color:#888;letter-spacing:1px">DELIVER TO</div>
+        <div>${esc(p.deliver_to||co.label)}</div>
+      </td>
+    </tr></table>
+    <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
+      <thead><tr style="background:#1a1a1a;color:#fff">
+        <th style="padding:9px 10px;text-align:left;font-size:12px;width:36px">#</th>
+        <th style="padding:9px 10px;text-align:left;font-size:12px">Product / colour</th>
+        <th style="padding:9px 10px;text-align:right;font-size:12px;white-space:nowrap">Quantity</th>
+      </tr></thead><tbody>${rows}</tbody>
+    </table>
+    ${p.notes?`<div style="font-size:12.5px;color:#444;line-height:1.6;margin-bottom:14px"><b>Notes:</b> ${esc(p.notes).replace(/\n/g,'<br/>')}</div>`:''}
+    <div style="font-size:12px;color:#666;margin-top:26px;border-top:1px solid #ddd;padding-top:10px;line-height:1.7">
+      Ordered by ${esc(co.label)}. Please confirm availability and delivery date.<br/>Prices to be quoted / invoiced by the supplier.
+    </div>
+  </div>`;
+}
+async function buildPOPdfBlob(p){ return htmlToPdfBlob(poInnerHtml(p), poFileBase(p)); }
+async function openPOPDF(p){
+  if(!p) return; let r;
+  try{ r=await buildPOPdfBlob(p); }catch(e){ showSaveToast('Could not make the PDF'); return; }
+  const url=URL.createObjectURL(r.blob); const w=window.open(url,'_blank');
+  if(!w){ saveBlobFile(r.blob,r.name); showSaveToast('Pop-up blocked — saved the PDF instead'); }
+  setTimeout(function(){ URL.revokeObjectURL(url); },60000);
+}
+
+// ═══════════════════════════════════════════
 // QUOTATIONS — every project's quote value + the quote document, in one place.
 // ═══════════════════════════════════════════
 // ═══════════════════════════════════════════
@@ -11617,6 +11928,8 @@ function ebOpen(id){ EB.job=id; EB.view='home'; ebPaint(); ebScrollTop(); }
 function ebClose(){ EB.job=null; EB.view='home'; ebPaint(); ebScrollTop(); }
 function ebStart(){ const j=ebNewJob(); ebPut(j); ebOpen(j.id); }
 function ebDeleteJob(){ const j=ebJob(); if(!j) return; if(!confirm('Delete this whole inspection for '+(j.site||'this site')+'? This cannot be undone.')) return; ebAllPhotos(j).forEach(function(p){ ebPhotoDel(p.id); }); ebSaveAll(ebLoad().filter(function(x){ return x.id!==j.id; })); try{ sbDelete('ebar_jobs','id=eq.'+encodeURIComponent(j.id)); }catch(e){} ebClose(); }
+// Delete straight from the list (× on the row) — handy for removing blank/abandoned drafts.
+function ebDeleteJobById(id){ const list=ebLoad(); const j=list.find(function(x){ return x.id===id; }); if(!j) return; if(!confirm('Delete this inspection ('+(j.site||'no name yet')+')? This cannot be undone.')) return; try{ ebAllPhotos(j).forEach(function(p){ ebPhotoDel(p.id); }); }catch(e){} ebSaveAll(list.filter(function(x){ return x.id!==id; })); try{ sbDelete('ebar_jobs','id=eq.'+encodeURIComponent(id)); }catch(e){} ebPaint(); }
 function ebScrollTop(){ window.scrollTo(0,0); const sm=document.getElementById('sMain'); if(sm) sm.scrollTop=0; }
 function ebPaint(){
   const sm=document.getElementById('sMain'); const y=window.scrollY, ys=sm?sm.scrollTop:0; const job=EB.job?ebJob():null; if(EB.job&&!job){ EB.job=null; }
@@ -11631,7 +11944,7 @@ function ebList(){
   <button class="cta-btn" style="height:56px;font-size:16px;margin-bottom:14px" onclick="ebStart()">＋ New inspection</button>`;
   if(!all.length) return h+`<div style="text-align:center;padding:34px;color:#A39E8C">No inspections yet.</div>`;
   return h+all.map(function(j){ const c=ebCover(j); const ok=ebDoneCount(c);
-    return `<div class="ledger-card" style="padding:12px 14px;margin-bottom:10px;cursor:pointer" onclick="ebOpen('${j.id}')"><div style="display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div style="font-size:14px;font-weight:800;color:#1A1A1A">${esc(j.site||'(no site name yet)')}</div><div style="font-size:11.5px;color:#8A8470;margin-top:2px">${esc(j.client||'')}${j.client?' · ':''}${esc(j.date||'')} · ${(j.buildings||[]).length} building${(j.buildings||[]).length!==1?'s':''}</div></div><div style="flex:0 0 auto;font-size:13px;font-weight:800;color:${ok===12?'#3F5A4C':'#8B1A1A'}">${ok}/12</div></div><div style="font-size:11px;color:#8A8470;margin-top:6px">${esc(j.status||'')} · ${ebSyncText(j)}</div></div>`; }).join('');
+    return `<div class="ledger-card" style="padding:12px 14px;margin-bottom:10px;cursor:pointer" onclick="ebOpen('${j.id}')"><div style="display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div style="font-size:14px;font-weight:800;color:#1A1A1A">${esc(j.site||'(no site name yet)')}</div><div style="font-size:11.5px;color:#8A8470;margin-top:2px">${esc(j.client||'')}${j.client?' · ':''}${esc(j.date||'')} · ${(j.buildings||[]).length} building${(j.buildings||[]).length!==1?'s':''}</div></div><div style="flex:0 0 auto;display:flex;align-items:center;gap:10px"><div style="font-size:13px;font-weight:800;color:${ok===12?'#3F5A4C':'#8B1A1A'}">${ok}/12</div><button onclick="event.stopPropagation();ebDeleteJobById('${j.id}')" title="Delete inspection" style="border:none;background:#F3EEE2;color:#B2342A;width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer;line-height:1;flex:0 0 auto;padding:0">×</button></div></div><div style="font-size:11px;color:#8A8470;margin-top:6px">${esc(j.status||'')} · ${ebSyncText(j)}</div></div>`; }).join('');
 }
 function ebTop(t,sub,back){ return `<button onclick="${back||"ebGo('home')"}" style="background:#EFECE3;border:none;border-radius:9px;min-height:40px;padding:0 14px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;margin-bottom:10px">← Back</button><div class="page-title" style="margin:0;font-size:22px">${t}</div><div class="snap-meta" style="margin-bottom:10px">${sub||''}</div>`+(EB.job?ebNeedBox(EB.view):''); }
 let EB_SAVED=null;
