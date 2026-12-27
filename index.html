@@ -4491,7 +4491,7 @@ async function renderOverview(){
   let h = `<div class="page-eyebrow">Door 1 · Owner</div><div class="page-title">Annual Performance</div>`;
 
   h += `<div class="headline-num has-cashflow">
-    <button class="cashflow-btn" onclick="openMonthSnapshot('${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}')">📊 Cashflow Statement</button>
+    <button class="cashflow-btn" onclick="openMonthSnapshot('${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}')">📊 Month-by-month</button>
     <div class="headline-label">R${(target/1000000).toFixed(0)}M ANNUAL TARGET — ${now.getFullYear()} · JAN–MAY BACKFILLED, JUN+ LIVE</div>
     <div class="headline-figure">${R(ytd)}</div>
     <div class="headline-sub">${pct}% of annual target · ${monthsRemaining} month${monthsRemaining!==1?'s':''} remaining · ${R(ytdTurnoverInvoiced())} invoiced total</div>
@@ -10140,6 +10140,19 @@ async function renderIncome(){
   const grand=yrRows.reduce(function(a,r){return a+(parseFloat(r.total_incl)||0);},0);
   const grandPaid=yrRows.filter(function(r){return r.paid;}).reduce(function(a,r){return a+(parseFloat(r.total_incl)||0);},0);
   const grandUnpaid=grand-grandPaid;
+  // Headline turnover must match the Overview page. Overview = early-year months that were
+  // entered as monthly totals before the app (backfill) + the invoices logged in the app.
+  // So for "All companies" we show that same full figure; a single-company view can't include
+  // the (company-less) backfill, so it stays on that company's invoiced total.
+  const _curYr = String(new Date().getFullYear());
+  let fullTurn;
+  if(yr===_curYr){ fullTurn = ytdTurnoverPaid(); }   // exact same figure the Overview headline shows
+  else { const _m=monthlyTurnoverMap(); fullTurn=0; Object.keys(_m).forEach(function(k){ if(k.slice(0,4)===yr) fullTurn+=(_m[k]||0); }); }
+  const _backfillPart = (yr===_curYr) ? backfillSumActive() : Math.max(0, fullTurn - grand);   // the pre-app monthly-total portion
+  const showFull = (INCOME_CO==='all');
+  const headTurn  = showFull ? fullTurn : grand;
+  const headPaid  = showFull ? (fullTurn - grandUnpaid) : grandPaid;  // backfill counts as already paid
+  const headOwing = grandUnpaid;                                       // only logged invoices can be owing
 
   const ageOf=function(r){ if(!r.date) return null; return Math.max(0,Math.floor((Date.now()-new Date(r.date+'T12:00:00'))/86400000)); };
   const ageCol=function(a){ return a>90?'#B2342A':a>60?'#D46A00':a>30?'#C08A00':'#1A7A4A'; };
@@ -10154,11 +10167,12 @@ async function renderIncome(){
   h+=`<div style="background:#1A1A1A;color:#fff;border-radius:12px;padding:12px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px">
     <div style="min-width:0">
       <div style="font-size:10px;font-weight:800;letter-spacing:.05em;color:#B9B3A4;text-transform:uppercase">${yr} turnover · incl VAT${INCOME_CO!=='all'?' · '+esc(prCompany(INCOME_CO).label):''}</div>
-      <div class="disp" style="font-size:23px;font-weight:800;margin-top:2px;white-space:nowrap">${R(grand)}</div>
+      <div class="disp" style="font-size:23px;font-weight:800;margin-top:2px;white-space:nowrap">${R(headTurn)}</div>
+      ${showFull && _backfillPart>0?`<div style="font-size:9.5px;color:#9A9484;margin-top:3px;line-height:1.4">${R(_backfillPart)} early-${yr} (monthly totals) + ${R(grand)} invoiced here</div>`:''}
     </div>
     <div style="text-align:right;font-size:11px;line-height:1.55;flex:0 0 auto">
-      <div style="color:#8FCFA5;font-weight:700">Paid ${R(grandPaid)}</div>
-      <div style="color:#E8A0A0;font-weight:700">Owing ${R(grandUnpaid)}</div>
+      <div style="color:#8FCFA5;font-weight:700">Paid ${R(headPaid)}</div>
+      <div style="color:#E8A0A0;font-weight:700">Owing ${R(headOwing)}</div>
     </div>
   </div>`;
   h+=`<div style="display:flex;gap:8px;margin-bottom:16px">
