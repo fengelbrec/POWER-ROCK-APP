@@ -281,11 +281,21 @@ input[type=password]{letter-spacing:5px}
   .cashflow-btn{position:static;display:block;width:100%;margin:0 0 14px;top:auto;right:auto}
   .headline-num.has-cashflow .headline-label{padding-right:0}
 }
-/* Phones/tablets: slim left rail — icon on top, small label under, still vertical down the left */
+/* Phones/tablets: nav goes back to a horizontal strip ACROSS THE TOP (icon above a small
+   label), swipeable left-right, so the page gets the full screen width. Desktop keeps the
+   vertical left column (above). */
 @media(max-width:760px){
-  .door-nav{width:74px;flex:0 0 74px;padding:6px 0}
-  .dnitem{flex-direction:column;gap:3px;padding:9px 4px;font-size:8.5px;font-weight:600;text-align:center;white-space:normal;line-height:1.15;min-height:0;border-left-width:3px}
-  .dnitem>span:first-child{width:auto;font-size:18px}
+  .door-body{flex-direction:column;align-items:stretch}
+  .door-nav{flex-direction:row;width:auto;flex:none;padding:5px 6px;gap:3px;
+    position:sticky;top:58px;align-self:stretch;max-height:none;
+    overflow-x:auto;overflow-y:hidden;border-right:none;
+    border-bottom:1px solid rgba(255,255,255,0.08)}
+  .dnitem{flex:0 0 auto;flex-direction:column;gap:3px;padding:7px 10px;font-size:8.5px;
+    font-weight:600;text-align:center;white-space:nowrap;line-height:1.15;min-height:0;
+    border-left:none;border-bottom:3px solid transparent;border-radius:8px 8px 0 0}
+  .dnitem>span:first-child{width:auto;font-size:19px}
+  .dnitem.sel{border-left-color:transparent;border-bottom-color:#8B1A1A}
+  .page{min-height:auto}
 }
 </style>
 </head>
@@ -4432,9 +4442,9 @@ async function renderOverview(){
         const mPct = (baseMap[monthKey]>0) ? Math.round(net/baseMap[monthKey]*100) : null;
         return `<div class="month-cell ${val>0?'filled':''}" onclick="openMonthSnapshot('${monthKey}')" style="cursor:pointer" title="Tap to see ${m}'s invoices & profit">
           <div class="month-cell-lbl">${m}</div>
-          <div class="month-cell-val">${val>0?R0(val):'—'}</div>
+          <div class="month-cell-val">${val>0?R(val):'—'}</div>
           ${val>0?`<div style="font-size:8.5px;font-weight:700;letter-spacing:.6px;color:rgba(255,255,255,0.4)">TURNOVER</div>`:''}
-          ${showNet?`<div class="mc-net" style="color:${net>=0?'#8FBF9F':'#E58C82'}">${R0(net)}${mPct!=null?` <span style="font-size:10px;font-weight:700;opacity:.8">(${mPct}%)</span>`:''}</div><div style="font-size:8.5px;font-weight:700;letter-spacing:.6px;color:rgba(255,255,255,0.4)">NET PROFIT</div>`:''}
+          ${showNet?`<div class="mc-net" style="color:${net>=0?'#8FBF9F':'#E58C82'}">${R(net)}${mPct!=null?` <span style="font-size:10px;font-weight:700;opacity:.8">(${mPct}%)</span>`:''}</div><div style="font-size:8.5px;font-weight:700;letter-spacing:.6px;color:rgba(255,255,255,0.4)">NET PROFIT</div>`:''}
         </div>`;
       }).join('')}
     </div>
