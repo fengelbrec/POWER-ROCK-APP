@@ -1582,6 +1582,79 @@ function monthlyProfitBaseMap(){
 }
 
 // ───────────────────────────────────────────
+// YEAR-ON-YEAR TURNOVER — Ferdi's master-spreadsheet history (2017–2025, fixed) plus
+// the LIVE current year from the app. Each array = [Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,
+// Sep,Oct, Nov&Dec]  (Nov and Dec are combined, exactly as Ferdi's sheet records them).
+// Verified: every year's 11 values sum to the total printed on Ferdi's spreadsheet.
+// ───────────────────────────────────────────
+const YEARLY_TURNOVER = {
+  2025:[531383.60,811027.38,565703.63,995407.00,647529.43,651146.45,470287.00,539830.77,832666.21,646305.12,795333.73],
+  2024:[956884.04,621083.96,1149073.63,386912.69,291248.41,900143.60,498847.98,1085533.19,1328287.90,1106839.65,1763996.30],
+  2023:[871545.37,1112771.14,2559861.19,1005130.50,534390.74,1567401.34,845346.70,1173994.60,0,1051130.10,419970.89],
+  2022:[56898.30,503005.38,539575.43,10210.30,256802.10,182965.31,812707.89,757631.95,653271.09,1226907.18,1992460.80],
+  2021:[25295.41,206178.21,522496.10,407698.85,357716.05,598529.81,664615.06,724896.98,581706.94,775964.19,884984.52],
+  2020:[435570.91,619137.63,485217.64,0,611264.83,772325.12,513052.40,495352.92,873959.12,689244.39,1185910.43],
+  2019:[253826.30,381819.96,479736.83,701065.78,775943.42,664939.50,561857.54,329842.92,452891.77,332782.03,718264.88],
+  2018:[239278.58,267213.28,404524.78,249948.10,453247.52,415040.51,256164.18,540780.76,531909.90,599803.06,810788.61],
+  2017:[223943.43,220133.75,280167.15,319000.38,352744.64,678358.54,227979.48,289490.45,277099.06,869932.46,610302.47]
+};
+const YC_ROWS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov & Dec'];
+// One year's 11 month values. The current year (and any year not in the fixed history)
+// is read LIVE from the app's own monthly turnover; Nov+Dec are combined to match the sheet.
+function yearTurnoverCol(year){
+  if(YEARLY_TURNOVER[year] !== undefined) return YEARLY_TURNOVER[year];
+  const map = monthlyTurnoverMap(); const v=[];
+  for(let i=1;i<=10;i++){ v.push(map[year+'-'+String(i).padStart(2,'0')]||0); }
+  v.push((map[year+'-11']||0)+(map[year+'-12']||0));
+  return v;
+}
+// Full-page year-on-year turnover comparison (opened from the Overview button).
+function openYearCompare(){
+  const nowY = new Date().getFullYear();
+  const years=[]; for(let y=nowY;y>=2017;y--) years.push(y);     // newest → oldest, like the sheet
+  const cols = years.map(function(y){ return {y:y, vals:yearTurnoverCol(y)}; });
+  const totals = cols.map(function(c){ return c.vals.reduce(function(a,b){return a+(b||0);},0); });
+  const maxTotal = Math.max.apply(null, totals);
+  const fmt = function(n){ return n ? Math.round(n).toLocaleString('en-ZA') : '–'; };
+
+  let head = `<th style="position:sticky;left:0;background:#1A1A1A;z-index:3;text-align:left;padding:10px 12px;color:#fff;font-size:11px">MONTH</th>`;
+  cols.forEach(function(c){ head += `<th style="padding:10px 12px;text-align:right;white-space:nowrap;color:#fff;font-size:13px">${c.y}${c.y===nowY?`<div style="font-size:8.5px;font-weight:700;color:#F0C674">so far</div>`:''}</th>`; });
+
+  let body='';
+  YC_ROWS.forEach(function(rl, ri){
+    body += `<tr><td style="position:sticky;left:0;background:#fff;z-index:1;font-weight:700;padding:9px 12px;border-top:1px solid #EFECE3;font-size:12px">${rl}</td>`;
+    cols.forEach(function(c){ const v=c.vals[ri]; body += `<td style="padding:9px 12px;text-align:right;white-space:nowrap;border-top:1px solid #EFECE3;color:${v?'#1A1A1A':'#C9C4B5'}">${fmt(v)}</td>`; });
+    body += `</tr>`;
+  });
+
+  let totRow = `<tr><td style="position:sticky;left:0;background:#1A1A1A;color:#fff;z-index:1;font-weight:800;padding:11px 12px;font-size:12px">TOTAL</td>`;
+  cols.forEach(function(c,ci){ const t=totals[ci]; const best=t===maxTotal; totRow += `<td style="padding:11px 12px;text-align:right;white-space:nowrap;font-weight:800;background:${best?'#E8F3EC':'#1A1A1A'};color:${best?'#1A6B3A':'#fff'}">${fmt(t)}${best?`<div style="font-size:8px;font-weight:800;color:#1A6B3A;letter-spacing:.5px">BEST YEAR</div>`:''}</td>`; });
+  totRow += `</tr>`;
+
+  // Up/down vs the year before (skip the current part-year and the oldest year).
+  let grwRow = `<tr><td style="position:sticky;left:0;background:#F7F6F3;z-index:1;font-weight:700;padding:8px 12px;font-size:10.5px;color:#8A8470">vs prev yr</td>`;
+  cols.forEach(function(c,ci){
+    const prev = totals[ci+1];
+    let cell='–';
+    if(c.y!==nowY && prev>0){ const d=(totals[ci]-prev)/prev*100; const up=d>=0; cell=`<span style="color:${up?'#1A6B3A':'#B2342A'};font-weight:800">${up?'▲':'▼'} ${Math.abs(Math.round(d))}%</span>`; }
+    grwRow += `<td style="padding:8px 12px;text-align:right;white-space:nowrap;background:#F7F6F3;font-size:11px">${cell}</td>`;
+  });
+  grwRow += `</tr>`;
+
+  $('pageBody').innerHTML = `<div class="page-eyebrow">Door 1 · Owner</div>
+    <button class="cta-btn ghost" style="width:auto;padding:8px 16px;margin-bottom:12px" onclick="renderOverview()">← Back to Overview</button>
+    <div class="page-title">Turnover — year on year</div>
+    <div class="snap-meta" style="margin-bottom:14px">Each year's turnover, month by month. <b>2017–2025</b> are from your records; <b>${nowY}</b> is live from the app (Nov &amp; Dec combined to match your sheet, so ${nowY} is still filling in). Swipe the table sideways to see every year.</div>
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #E6E2D8;border-radius:12px">
+      <table style="border-collapse:collapse;font-size:12px;min-width:100%;font-variant-numeric:tabular-nums">
+        <thead><tr style="background:#1A1A1A">${head}</tr></thead>
+        <tbody>${body}${totRow}${grwRow}</tbody>
+      </table>
+    </div>
+    <div style="font-size:10.5px;color:#A39E8C;margin-top:10px;line-height:1.6">Figures are turnover (same basis as your spreadsheet). “BEST YEAR” marks the highest total. “vs prev yr” shows each completed year against the one before.</div>`;
+}
+
+// ───────────────────────────────────────────
 // TEAM (per-leader) PROFIT — used by the Overview team panel + drill-down
 // Greenhill is left out of every leader's figures — its data isn't final (Ferdi, 2026-08-18).
 // ───────────────────────────────────────────
@@ -4450,6 +4523,8 @@ async function renderOverview(){
     </div>
     <div style="font-size:10.5px;color:rgba(255,255,255,0.45);margin-top:10px;line-height:1.6">Top figure = turnover for the month (all sites). Green = combined net profit, split day-by-day for jobs that run across months.</div>
   </div>`;
+
+  h += `<button class="cta-btn ghost" style="margin:14px 0 4px;display:flex;align-items:center;justify-content:center;gap:8px" onclick="openYearCompare()">📊 Compare turnover by year · 2017–${now.getFullYear()}</button>`;
 
   // ── This month: two big blocks (turnover + net profit) → tap for the per-team breakdown ──
   const curMonthKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
