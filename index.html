@@ -50,7 +50,9 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
 
 .headline-num{background:#1A1A1A;border-radius:10px;padding:24px 22px;margin-bottom:14px;position:relative;border-top:3px solid #8B1A1A}
 .headline-label{font-size:10px;color:rgba(255,255,255,0.5);font-weight:700;letter-spacing:1.6px;text-transform:uppercase;margin-bottom:8px}
-.headline-figure{font-family:'Poppins',sans-serif;font-size:32px;font-weight:800;color:#fff;line-height:1}
+.headline-figure{font-family:'Poppins',sans-serif;font-size:32px;font-weight:800;color:#fff;line-height:1;white-space:nowrap}
+.cashflow-btn{position:absolute;top:15px;right:15px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.28);color:#fff;border-radius:8px;padding:8px 13px;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;z-index:3;letter-spacing:.3px}
+.headline-num.has-cashflow .headline-label{padding-right:150px}
 .headline-sub{font-size:12px;color:rgba(255,255,255,0.45);margin-top:8px}
 
 .target-bar-wrap{background:rgba(255,255,255,0.08);border-radius:8px;height:8px;overflow:hidden;margin-top:14px}
@@ -61,11 +63,12 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
 .pill-amber{background:rgba(212,165,90,0.22);color:#E8C58A}
 .pill-red{background:rgba(178,52,42,0.25);color:#F0A89E}
 
-.month-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:14px}
+.month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:14px}
 .month-cell{background:rgba(255,255,255,0.05);border-radius:6px;padding:9px 5px;text-align:center;border:1px solid rgba(255,255,255,0.08);min-width:0;overflow:hidden}
 .month-cell.filled{border-color:rgba(139,26,26,0.5)}
 .month-cell-lbl{font-size:9px;color:rgba(255,255,255,0.45);font-weight:600;letter-spacing:0.5px;text-transform:uppercase}
-.month-cell-val{font-family:'Poppins',sans-serif;font-size:12.5px;color:#fff;margin-top:3px;font-weight:700;overflow-wrap:anywhere;word-break:break-word;line-height:1.25}
+.month-cell-val{font-family:'Poppins',sans-serif;font-size:12px;color:#fff;margin-top:3px;font-weight:700;white-space:nowrap;line-height:1.25}
+.mc-net{font-size:12px;font-weight:800;margin-top:6px;white-space:nowrap}
 
 .split-row{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid #EFECE3}
 .split-row:last-child{border-bottom:none}
@@ -271,6 +274,12 @@ input[type=password]{letter-spacing:5px}
   .month-cell-val{font-size:11px}
   .modal-sheet{padding:18px 14px 40px;max-height:92vh}
   .cta-btn{height:50px}
+  .headline-figure{font-size:27px}
+  .month-cell-val{font-size:11px}
+  .mc-net{font-size:11px}
+  /* Cashflow button drops below the header on phones so it never covers the title text */
+  .cashflow-btn{position:static;display:block;width:100%;margin:0 0 14px;top:auto;right:auto}
+  .headline-num.has-cashflow .headline-label{padding-right:0}
 }
 /* Phones/tablets: slim left rail — icon on top, small label under, still vertical down the left */
 @media(max-width:760px){
@@ -1045,7 +1054,9 @@ const LEADER_META = [
 ];
 const SURFACE_OPTIONS = ['Exterior Walls','Roof Surfaces','Exterior Ceilings','Exterior Steel Surfaces','Interior Walls','Interior Ceilings'];
 
-function R(n){ return "R " + (n||0).toLocaleString("en-ZA",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function R(n){ return ("R " + (n||0).toLocaleString("en-ZA",{minimumFractionDigits:2,maximumFractionDigits:2})).replace(/\s/g,"\u00A0"); }
+// Same, no cents — tidier for the small month tiles.
+function R0(n){ return ("R " + Math.round(n||0).toLocaleString("en-ZA")).replace(/\s/g,"\u00A0"); }
 // Escape a string so it's safe inside a single-quoted JS argument that itself
 // sits inside a double-quoted HTML onclick="" attribute. Without this, a name
 // with a quote (or JSON.stringify's own double quotes) breaks the whole onclick.
@@ -4396,8 +4407,8 @@ async function renderOverview(){
 
   let h = `<div class="page-eyebrow">Door 1 · Owner</div><div class="page-title">Annual Performance</div>`;
 
-  h += `<div class="headline-num">
-    <button onclick="openMonthSnapshot('${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}')" style="position:absolute;top:15px;right:15px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.28);color:#fff;border-radius:8px;padding:8px 13px;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;z-index:3;letter-spacing:.3px">📊 Cashflow Statement</button>
+  h += `<div class="headline-num has-cashflow">
+    <button class="cashflow-btn" onclick="openMonthSnapshot('${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}')">📊 Cashflow Statement</button>
     <div class="headline-label">R${(target/1000000).toFixed(0)}M ANNUAL TARGET — ${now.getFullYear()} · JAN–MAY BACKFILLED, JUN+ LIVE</div>
     <div class="headline-figure">${R(ytd)}</div>
     <div class="headline-sub">${pct}% of annual target · ${monthsRemaining} month${monthsRemaining!==1?'s':''} remaining · ${R(ytdTurnoverInvoiced())} invoiced total</div>
@@ -4421,9 +4432,9 @@ async function renderOverview(){
         const mPct = (baseMap[monthKey]>0) ? Math.round(net/baseMap[monthKey]*100) : null;
         return `<div class="month-cell ${val>0?'filled':''}" onclick="openMonthSnapshot('${monthKey}')" style="cursor:pointer" title="Tap to see ${m}'s invoices & profit">
           <div class="month-cell-lbl">${m}</div>
-          <div class="month-cell-val">${val>0?R(val):'—'}</div>
+          <div class="month-cell-val">${val>0?R0(val):'—'}</div>
           ${val>0?`<div style="font-size:8.5px;font-weight:700;letter-spacing:.6px;color:rgba(255,255,255,0.4)">TURNOVER</div>`:''}
-          ${showNet?`<div style="font-size:13px;font-weight:800;color:${net>=0?'#8FBF9F':'#E58C82'};margin-top:6px">${R(net)}${mPct!=null?` <span style="font-size:10px;font-weight:700;opacity:.8">(${mPct}%)</span>`:''}</div><div style="font-size:8.5px;font-weight:700;letter-spacing:.6px;color:rgba(255,255,255,0.4)">NET PROFIT</div>`:''}
+          ${showNet?`<div class="mc-net" style="color:${net>=0?'#8FBF9F':'#E58C82'}">${R0(net)}${mPct!=null?` <span style="font-size:10px;font-weight:700;opacity:.8">(${mPct}%)</span>`:''}</div><div style="font-size:8.5px;font-weight:700;letter-spacing:.6px;color:rgba(255,255,255,0.4)">NET PROFIT</div>`:''}
         </div>`;
       }).join('')}
     </div>
@@ -6731,6 +6742,12 @@ async function renderInvoiceInbox(){
           ${opt('accommodation','Team accommodation')}
           ${opt('petrol','Petrol / diesel')}
         </select>`; })()}
+        <label class="f-label">Purchase order it's against</label>
+        <select class="f-select" id="inbpo_${idx}" style="margin-bottom:4px">
+          <option value="">— No purchase order (will be flagged) —</option>
+          ${poOptionsForInvoice(inv)}
+        </select>
+        <div style="font-size:10.5px;color:#A39E8C;margin:2px 0 12px">Link this invoice to the PO you sent the supplier. No PO yet? Leave it — it'll be flagged so you can link it later.</div>
         <div style="display:flex;gap:8px">
           <button class="cta-btn" style="flex:1" onclick="confirmInboxInvoice(${idx})">✓ Confirm</button>
           <button class="cta-btn ghost" style="flex:0 0 120px" onclick="rejectInboxInvoice(${idx})">🗑 Delete</button>
@@ -6811,10 +6828,15 @@ function inboxRecentHtml(){
     const site = inboxSiteById(inv.site_guess);
     const siteName = site ? site.name : (inv.reference || '');
     const dateStr = inv.invoice_date ? fd(inv.invoice_date) : (inv.processed_at?fd(inv.processed_at):'');
+    const po = poForInvoiceId(inv.id);
+    const poChip = po
+      ? `<span title="Linked to ${esc(po.number_str||'PO')}" style="display:inline-block;white-space:nowrap;background:#E8F3EC;border:1px solid #BFE0CB;color:#2F6B47;border-radius:6px;padding:2px 7px;font-size:9.5px;font-weight:800;margin-top:4px">🔗 ${esc(po.number_str||'PO')}</span>`
+      : `<span onclick="poLinkPicker('${inv.id}')" title="Tap to link a purchase order" style="display:inline-block;white-space:nowrap;background:#FBECEC;border:1px solid #E3C2BE;color:#B2342A;border-radius:6px;padding:2px 7px;font-size:9.5px;font-weight:800;margin-top:4px;cursor:pointer">⚠ No PO</span>`;
     h += `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #EFECE3">
       <div style="min-width:0;flex:1">
         <div style="font-size:13px;font-weight:700;color:#1A1A1A">${inv.supplier||'Unknown'}${inv.invoice_number?` · ${inv.invoice_number}`:''}</div>
         <div style="font-size:11px;color:#8A8470;margin-top:2px">${dateStr}${siteName?` · 📍 ${siteName}`:' · 📍 no site'}${invoiceDateFlag(inv)}</div>
+        <div>${poChip}</div>
       </div>
       <div style="text-align:right;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end;gap:5px">
         <span class="disp" style="font-weight:700">${R(inv.total)}</span>
@@ -6964,6 +6986,7 @@ async function confirmInboxInvoice(idx){
   const siteId = $('inbsite_'+idx) ? $('inbsite_'+idx).value : '';
   const siteMeta = inboxSiteById(siteId);
   if(!siteId || !siteMeta){ alert('Please choose a site first.'); return; }
+  const poId = $('inbpo_'+idx) ? $('inbpo_'+idx).value : '';   // optional PO link
 
   // Cost category — a cherry-picker/scaffold, accommodation or fuel invoice is booked to
   // the Site Profit Sheet's cost section, NOT to material, and never touches paint stock.
@@ -6974,6 +6997,7 @@ async function confirmInboxInvoice(idx){
     const okc = await sbInsert('site_costs', { id:uid(), site_id:siteId, kind:kind, amount:parseFloat(inv.total)||0, paid_date: inv.invoice_date || new Date().toISOString().split('T')[0], note:note });
     if(okc){
       await sbPatch('invoice_inbox', `id=eq.${encodeURIComponent(inv.id)}`, { status:'cost', site_guess:siteId, processed_at:new Date().toISOString() });
+      await poLinkInvoice(poId, inv, siteId, kind);
       showSaveToast('Booked to ' + (labelMap[kind]||'site costs') + ' — not counted as material or stock');
       renderInvoiceInbox();
     } else { showSaveToast('Could not save — check your signal'); }
@@ -7008,6 +7032,7 @@ async function confirmInboxInvoice(idx){
 
   if(s) saveData('Invoice confirmed — cost & stock updated'); else showSaveToast('Invoice confirmed — cost & stock updated');
   await sbPatch('invoice_inbox', `id=eq.${encodeURIComponent(inv.id)}`, { status:'confirmed', site_guess:siteId, processed_at:new Date().toISOString() });
+  await poLinkInvoice(poId, inv, siteId, 'material');
   renderInvoiceInbox();
 }
 
@@ -7611,12 +7636,17 @@ function henkBudgetBar(pct, over){
 // Overview and the owner's Sites tab. active = live sites; todays = today's updates.
 // A submitted leader's chip opens the full report; an outstanding one is a Chase.
 function todaysReportsBoxesHtml(active, todays){
-  const waiting = active.filter(function(s){ return !todays.some(function(u){ return u.site_id === s.id; }); });
-  const arrived = active.filter(function(s){ return  todays.some(function(u){ return u.site_id === s.id; }); });
+  // Only sites that are actually ON SITE today need a daily report — not holder stores,
+  // not jobs registered for later. With nothing live, the whole block is hidden.
+  const live = (active||[]).filter(function(s){ return !isHolderSite(s) && !(typeof siteNotStarted==='function' && siteNotStarted(s)); });
+  if(!live.length) return '';
+  const waiting = live.filter(function(s){ return !todays.some(function(u){ return u.site_id === s.id; }); });
+  const arrived = live.filter(function(s){ return  todays.some(function(u){ return u.site_id === s.id; }); });
   const chip = function(txt, col){
     return `<span style="background:#fff;border:1.5px solid ${col};border-radius:20px;padding:4px 11px;font-size:12px;font-weight:700;color:${col}">${txt}</span>`;
   };
-  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:18px">
+  return `<div class="section-lbl" style="margin-top:0">Today's reports</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:18px">
     <div style="background:${waiting.length?'#FFF3E0':'#F7F6F3'};border:1px solid ${waiting.length?'#D4A55A':'#E6E2D8'};border-radius:10px;padding:13px 15px">
       <div style="font-size:10.5px;font-weight:800;color:${waiting.length?'#9C6000':'#A39E8C'};letter-spacing:1px;margin-bottom:9px">⏳ STILL OUTSTANDING (${waiting.length})</div>
       ${waiting.length
@@ -7747,7 +7777,6 @@ function duPaintSitesHome(){
   const today = new Date().toISOString().split('T')[0];
   const activeSites = (DU_SITELIST||[]).filter(function(s){ return s.status !== 'done'; });
   const todays = (DU_CACHE||[]).filter(function(u){ return u.date === today; });
-  h += `<div class="section-lbl" style="margin-top:0">Today's reports</div>`;
   h += todaysReportsBoxesHtml(activeSites, todays);
   h += henkLiveSitesHtml();
   return h;
@@ -10338,6 +10367,54 @@ function poLogoImg(key,hpx){ const src=prLetterhead(key); return src?`<img src="
 // Re-draw wherever Purchase Orders are currently shown (inside the Suppliers page, or the standalone list).
 function poRefresh(){ if(CURRENT_DOOR==='invoiceinbox'){ renderInvoiceInbox(); } else { poRenderList(); } }
 
+// ── Supplier invoice ↔ PO link (optional, flagged if missing) ──
+// PO <option> list for a pending supplier invoice, pre-selecting an open PO from the same supplier.
+function poOptionsForInvoice(inv){
+  const sup=((inv&&inv.supplier)||'').toLowerCase().split(' ')[0];
+  const pos=allPOs().slice().sort(function(a,b){ return (parseInt(b.number)||0)-(parseInt(a.number)||0); });
+  const pre=pos.find(function(p){ return p.status!=='received' && sup && (p.supplier||'').toLowerCase().indexOf(sup)>-1; });
+  return pos.map(function(p){
+    const sel = pre && p.id===pre.id ? ' selected' : '';
+    return `<option value="${p.id}"${sel}>${esc(p.number_str||'')} · ${esc(p.supplier||'')}${p.company==='coatings'?' (Coatings)':''}</option>`;
+  }).join('');
+}
+// Which PO (if any) a confirmed invoice was linked to — used to show the PO number or a "no PO" flag.
+function poForInvoiceId(invId){ return allPOs().find(function(p){ return Array.isArray(p.linked_invoices) && p.linked_invoices.some(function(li){ return li.invoice_id===invId; }); }) || null; }
+// Attach a supplier invoice to a PO (on the shared PO holder) and mark the PO received.
+// Link an already-confirmed invoice to a PO after the fact (from the ⚠ No PO chip).
+function poLinkPicker(invId){
+  const inv=((INBOX_RECENT||[]).find(function(x){return x.id===invId;})) || ((INBOX_CACHE||[]).find(function(x){return x.id===invId;}));
+  if(!inv) return;
+  if(!allPOs().length){ alert('No purchase orders yet. Create one first in the Purchase Orders section above.'); return; }
+  let h=`<div class="snap-title" style="margin-bottom:2px">Link to a purchase order</div>
+    <div class="snap-meta" style="margin-bottom:14px">${esc(inv.supplier||'')}${inv.invoice_number?' · '+esc(inv.invoice_number):''} · ${R(inv.total)}</div>
+    <label class="f-label">Purchase order</label>
+    <select class="f-select" id="poLinkSel" style="margin-bottom:14px">${poOptionsForInvoice(inv)}</select>
+    <button class="cta-btn" onclick="poLinkExisting('${invId}')">Link</button>
+    <button class="cta-btn ghost" style="margin-top:8px" onclick="closeModal('modalSiteDetail')">Cancel</button>`;
+  $('siteDetailContent').innerHTML=h; openModal('modalSiteDetail');
+}
+async function poLinkExisting(invId){
+  const inv=((INBOX_RECENT||[]).find(function(x){return x.id===invId;})) || ((INBOX_CACHE||[]).find(function(x){return x.id===invId;}));
+  const sel=$('poLinkSel'); const poId=sel?sel.value:'';
+  if(!inv||!poId){ closeModal('modalSiteDetail'); return; }
+  await poLinkInvoice(poId, inv, inv.site_guess||'', inv.kind||'material');
+  closeModal('modalSiteDetail'); showSaveToast('Linked to purchase order'); renderInvoiceInbox();
+}
+async function poLinkInvoice(poId, inv, siteId, kind){
+  if(!poId || !inv) return;
+  await poLoadStore();
+  const d=Object.assign({}, PO_STORE.details||{});
+  const rec=(d.purchase_orders||[]).find(function(x){ return x.id===poId; });
+  if(!rec) return;
+  if(!Array.isArray(rec.linked_invoices)) rec.linked_invoices=[];
+  if(rec.linked_invoices.some(function(li){ return li.invoice_id===inv.id; })) return;
+  rec.linked_invoices.push({ invoice_id:inv.id, invoice_number:inv.invoice_number||'', supplier:inv.supplier||'', total:parseFloat(inv.total)||0, invoice_date:inv.invoice_date||'', site_guess:siteId||'', kind:kind||'material', linked_at:new Date().toISOString() });
+  if(!rec.status || rec.status==='draft' || rec.status==='ordered') rec.status='received';
+  const ok=await sbPatch('sites','id=eq.'+encodeURIComponent(PO_STORE_ID),{details:d});
+  if(ok) PO_STORE.details=d;
+}
+
 // The Purchase Orders block shown at the top of the Suppliers page.
 function poSectionHtml(){
   const pos = allPOs().slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||'') || ((parseInt(b.number)||0)-(parseInt(a.number)||0)); });
@@ -10517,6 +10594,11 @@ function poOpenDetail(id){
   h += `<div style="font-size:11px;font-weight:800;color:#5C5748;margin:8px 0 4px">ITEMS</div>`;
   (p.lines||[]).forEach(function(l){ h += `<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid #EFECE3"><span>${esc(l.product||'')}</span><span style="font-weight:700;white-space:nowrap">${esc(String(l.qty||''))} ${esc(l.unit||'')}</span></div>`; });
   if(p.notes) h += `<div style="font-size:12px;color:#5C5748;margin-top:10px;line-height:1.6"><b>Notes:</b> ${esc(p.notes)}</div>`;
+  const li=Array.isArray(p.linked_invoices)?p.linked_invoices:[];
+  if(li.length){
+    h += `<div style="font-size:11px;font-weight:800;color:#5C5748;margin:12px 0 4px">SUPPLIER INVOICES AGAINST THIS PO</div>`;
+    li.forEach(function(x){ h += `<div style="display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 0;border-bottom:1px solid #EFECE3"><span>${esc(x.supplier||'')}${x.invoice_number?' · '+esc(x.invoice_number):''}${x.invoice_date?' · '+fd(x.invoice_date):''}</span><span style="font-weight:700;white-space:nowrap">${R(x.total)}</span></div>`; });
+  }
   h += `</div>`;
   h += `<div style="display:flex;gap:8px;margin-bottom:12px">
     <button class="cta-btn ghost" style="flex:1;${p.status==='ordered'?'border-color:#2a7d52;color:#2a7d52':''}" onclick="poSetStatus('${p.id}','ordered')">${p.status==='ordered'?'✓ Ordered':'Mark ordered'}</button>
