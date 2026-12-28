@@ -5752,8 +5752,8 @@ async function renderFinancials(){
       ${rows.map(r=>{
         const t = r.turnover;
         const pc = (a) => t>0 ? ` <span class="mini">${Math.round(a/t*100)}%</span>` : '';
-        return `<tr>
-          <td onclick="openSiteSummary('${r.site.id}')" title="${r.name}" style="cursor:pointer">${r.name}</td>
+        return `<tr onclick="openSiteSummary('${r.site.id}')" style="cursor:pointer" title="Tap to open ${r.name}">
+          <td style="font-weight:700">${r.name} <span class="mini" style="color:#8A8470">›</span></td>
           <td class="alt">${Rs(r.turnover)}</td>
           <td>${Rs(r.material)}${pc(r.material)}</td>
           <td class="alt">${Rs(r.labour)}${pc(r.labour)}</td>
