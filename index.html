@@ -51,8 +51,9 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
 .headline-num{background:#1A1A1A;border-radius:10px;padding:24px 22px;margin-bottom:14px;position:relative;border-top:3px solid #8B1A1A}
 .headline-label{font-size:10px;color:rgba(255,255,255,0.5);font-weight:700;letter-spacing:1.6px;text-transform:uppercase;margin-bottom:8px}
 .headline-figure{font-family:'Poppins',sans-serif;font-size:32px;font-weight:800;color:#fff;line-height:1;white-space:nowrap}
-.cashflow-btn{position:absolute;top:15px;right:15px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.28);color:#fff;border-radius:8px;padding:8px 13px;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;z-index:3;letter-spacing:.3px}
-.headline-num.has-cashflow .headline-label{padding-right:150px}
+.headline-actions{position:absolute;top:15px;right:15px;display:flex;gap:8px;z-index:3}
+.cashflow-btn{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.28);color:#fff;border-radius:8px;padding:8px 13px;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;letter-spacing:.3px;white-space:nowrap}
+.headline-num.has-cashflow .headline-label{padding-right:290px}
 .headline-sub{font-size:12px;color:rgba(255,255,255,0.45);margin-top:8px}
 
 .target-bar-wrap{background:rgba(255,255,255,0.08);border-radius:8px;height:8px;overflow:hidden;margin-top:14px}
@@ -278,7 +279,8 @@ input[type=password]{letter-spacing:5px}
   .month-cell-val{font-size:11px}
   .mc-net{font-size:11px}
   /* Cashflow button drops below the header on phones so it never covers the title text */
-  .cashflow-btn{position:static;display:block;width:100%;margin:0 0 14px;top:auto;right:auto}
+  .headline-actions{position:static;flex-direction:column;margin:0 0 14px}
+  .cashflow-btn{display:block;width:100%}
   .headline-num.has-cashflow .headline-label{padding-right:0}
 }
 /* Phones/tablets: nav goes back to a horizontal strip ACROSS THE TOP (icon above a small
@@ -1599,6 +1601,51 @@ const YEARLY_TURNOVER = {
   2017:[223943.43,220133.75,280167.15,319000.38,352744.64,678358.54,227979.48,289490.45,277099.06,869932.46,610302.47]
 };
 const YC_ROWS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov & Dec'];
+// One calendar month (0-based index) across every year 2017→current. Jan–Oct have their own
+// figure per year; Nov(10)/Dec(11) are stored combined in the history, so for those the strip
+// uses the combined "Nov & Dec" slot. Current year comes LIVE from the app.
+function monthAcrossYears(mIdx){
+  const nowY = new Date().getFullYear();
+  const liveMap = monthlyTurnoverMap();
+  const combined = (mIdx>=10);
+  const out=[];
+  for(let y=nowY;y>=2017;y--){
+    let v;
+    if(y===nowY || YEARLY_TURNOVER[y]===undefined){
+      v = combined ? ((liveMap[y+'-11']||0)+(liveMap[y+'-12']||0)) : (liveMap[y+'-'+String(mIdx+1).padStart(2,'0')]||0);
+    } else {
+      v = YEARLY_TURNOVER[y][combined?10:mIdx]||0;
+    }
+    out.push({year:y, val:v});
+  }
+  return out;
+}
+// A small bar strip comparing one month's turnover across every year — shown at the
+// bottom of the Month-by-month snapshot.
+function monthAcrossYearsHtml(mIdx){
+  const MF=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const combined=(mIdx>=10);
+  const label=combined?'Nov & Dec':MF[mIdx];
+  const nowY=new Date().getFullYear();
+  const data=monthAcrossYears(mIdx);
+  const max=Math.max.apply(null, data.map(function(d){return d.val;}).concat([1]));
+  const Rs=function(n){ return 'R'+Math.round(n||0).toLocaleString('en-ZA'); };
+  let bars='';
+  data.forEach(function(d){
+    const w=d.val>0?Math.max(3,Math.round(d.val/max*100)):0;
+    const cur=d.year===nowY;
+    bars+=`<div style="display:flex;align-items:center;gap:8px;padding:4px 0">
+      <div style="width:46px;flex:0 0 auto;font-size:11.5px;font-weight:${cur?'800':'600'};color:${cur?'#1A1A1A':'#6b6657'}">${d.year}</div>
+      <div style="flex:1;min-width:0;background:#EFECE3;border-radius:5px;height:15px">
+        <div style="height:100%;width:${w}%;background:${cur?'#8B1A1A':'#C9A24B'};border-radius:5px"></div>
+      </div>
+      <div style="width:92px;flex:0 0 auto;text-align:right;font-size:11.5px;font-weight:${cur?'800':'600'};white-space:nowrap">${d.val?Rs(d.val):'–'}</div>
+    </div>`;
+  });
+  return `<div class="section-lbl" style="margin-top:22px">${label} — every year (2017–${nowY})</div>
+    <div style="font-size:10.5px;color:#8A8470;margin-bottom:8px;line-height:1.6">How ${label} turnover compares across the years.${combined?' History records Nov &amp; Dec together, so they show combined.':''} ${nowY} is this year so far.</div>
+    <div style="background:#fff;border:1px solid #EFECE3;border-radius:12px;padding:10px 14px">${bars}</div>`;
+}
 // One year's 11 month values. The current year (and any year not in the fixed history)
 // is read LIVE from the app's own monthly turnover; Nov+Dec are combined to match the sheet.
 function yearTurnoverCol(year){
@@ -1759,6 +1806,7 @@ async function openMonthSnapshot(monthKey){
       <div class="headline-label">Total turnover</div>
       <div class="headline-figure">${R(total)}</div>
     </div>`;
+    h += monthAcrossYearsHtml(parseInt(m)-1);
     $('monthSnapshotContent').innerHTML = h;
     openModal('modalMonthSnapshot');
     return;
@@ -1917,6 +1965,8 @@ async function openMonthSnapshot(monthKey){
       <tfoot><tr><td>TOTAL</td><td class="alt"></td><td></td><td class="alt"></td><td>${Rs(invListSum)}</td></tr></tfoot>
     </table></div>`;
   }
+
+  h += monthAcrossYearsHtml(parseInt(m)-1);
 
   $('monthSnapshotContent').innerHTML = h;
   openModal('modalMonthSnapshot');
@@ -4491,7 +4541,10 @@ async function renderOverview(){
   let h = `<div class="page-eyebrow">Door 1 · Owner</div><div class="page-title">Annual Performance</div>`;
 
   h += `<div class="headline-num has-cashflow">
-    <button class="cashflow-btn" onclick="openMonthSnapshot('${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}')">📊 Month-by-month</button>
+    <div class="headline-actions">
+      <button class="cashflow-btn" onclick="openMonthSnapshot('${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}')">📊 Month-by-month</button>
+      <button class="cashflow-btn" onclick="openYearCompare()">📅 Year figures</button>
+    </div>
     <div class="headline-label">R${(target/1000000).toFixed(0)}M ANNUAL TARGET — ${now.getFullYear()} · JAN–MAY BACKFILLED, JUN+ LIVE</div>
     <div class="headline-figure">${R(ytd)}</div>
     <div class="headline-sub">${pct}% of annual target · ${monthsRemaining} month${monthsRemaining!==1?'s':''} remaining · ${R(ytdTurnoverInvoiced())} invoiced total</div>
@@ -4523,8 +4576,6 @@ async function renderOverview(){
     </div>
     <div style="font-size:10.5px;color:rgba(255,255,255,0.45);margin-top:10px;line-height:1.6">Top figure = turnover for the month (all sites). Green = combined net profit, split day-by-day for jobs that run across months.</div>
   </div>`;
-
-  h += `<button class="cta-btn ghost" style="margin:14px 0 4px;display:flex;align-items:center;justify-content:center;gap:8px" onclick="openYearCompare()">📊 Compare turnover by year · 2017–${now.getFullYear()}</button>`;
 
   // ── This month: two big blocks (turnover + net profit) → tap for the per-team breakdown ──
   const curMonthKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
@@ -5675,6 +5726,11 @@ async function renderFinancials(){
   const gTurn=T('turnover'), gMat=T('material'), gLab=T('labour'), gPet=T('petrol'),
         gAcc=T('accommodation'), gOth=T('other'), gHenk=T('henk'), gNet=T('net'), gDpd=T('dpd');
   const gPct = gTurn>0 ? Math.round(gNet/gTurn*100) : null;
+  // "Profit / day" total: summing each job's daily rate is meaningless, so show the AVERAGE
+  // profit per day for the year instead = total net profit ÷ days elapsed this year.
+  const _yStart = new Date(new Date().getFullYear(),0,1);
+  const _daysYtd = Math.max(1, Math.round((Date.now()-_yStart)/86400000)+1);
+  const gAvgDay = gNet/_daysYtd;
 
   h += `<div class="snap-meta" style="margin-bottom:12px">${rows.length} site${rows.length!==1?'s':''} · Turnover ${Rs(gTurn)} (ex VAT) · Net profit <strong style="color:${col(gNet>=0)}">${Rs(gNet)}${gPct!=null?` · ${gPct}%`:''}</strong><br/>Swipe the table sideways to see every column. Tap a site name for its full profit sheet.</div>`;
 
@@ -5720,7 +5776,7 @@ async function renderFinancials(){
         <td class="alt">${Rs(gAcc)}${pcT(gAcc)}</td>
         <td>${Rs(gOth)}${pcT(gOth)}</td>
         <td class="alt">${Rs(gHenk)}${pcT(gHenk)}</td>
-        <td style="font-weight:800;color:${col(gDpd>=0)}">${Rs(gDpd)}<span class="mini">/day</span></td>
+        <td style="font-weight:800;color:${col(gAvgDay>=0)}">${Rs(gAvgDay)}<span class="mini">avg/day</span></td>
         <td style="color:${col(gNet>=0)}">${Rs(gNet)}${pcT(gNet)}</td>
       </tr>`; })()}
     </tfoot>
