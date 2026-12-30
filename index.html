@@ -5736,6 +5736,13 @@ function _pCash(){ const g=k=>{ const v=parseFloat(localStorage.getItem('pr_puls
   return { bank:g('bank'), pay7:g('pay7'), credit:g('credit'), bankAt:localStorage.getItem('pr_pulse_bankAt')||'' }; }
 function setPulseCash(k,v){ localStorage.setItem('pr_pulse_'+k, String(parseFloat(v)||0));
   if(k==='bank') localStorage.setItem('pr_pulse_bankAt', invToday()); renderPulse(); }
+// Save all three cash boxes at once and refresh the meter immediately (tapped by the Update button).
+function pulseCashSubmit(){
+  ['bank','pay7','credit'].forEach(k=>{ const el=document.getElementById('pulsecash_'+k);
+    if(el) localStorage.setItem('pr_pulse_'+k, String(parseFloat(el.value)||0)); });
+  localStorage.setItem('pr_pulse_bankAt', invToday());
+  renderPulse();
+}
 
 function pulseScores(){
   const TMONTH=1000000, TYEAR=12000000, M26=(typeof MATERIAL_PCT!=='undefined'?MATERIAL_PCT:0.26);
@@ -5949,7 +5956,7 @@ async function renderPulse(){
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;letter-spacing:1.4px;color:rgba(255,255,255,.5);font-weight:700"><span style="display:inline-flex;align-items:center;gap:6px">${ICO('activity',13,'rgba(255,255,255,.6)')}POWER ROCK · BLOOD PRESSURE</span><span>${dateStr}</span></div>
     <div style="text-align:center;padding:12px 0 2px">
       <div style="font-size:58px;font-weight:800;line-height:1;color:${b.bright}">${s.overall.toFixed(2)}%</div>
-      <div style="font-size:13px;font-weight:800;letter-spacing:2px;color:${b.bright};margin-top:4px">${b.lab.toUpperCase()}</div>
+      <div style="font-size:13px;font-weight:800;letter-spacing:2px;color:${b.bright};margin-top:4px">POWER ROCK HEALTH METER</div>
     </div>
     <div style="font-size:12.5px;color:rgba(255,255,255,.78);text-align:center;line-height:1.55;margin:9px 2px 2px;padding:0 4px">${pulseNote(s)}</div>
     <div style="display:flex;gap:8px;margin-top:12px">${mini('DAILY',s.dailyPct)}${mini('MONTHLY',s.monPct)}${mini('ANNUAL',s.annPct)}</div>
@@ -5960,9 +5967,10 @@ async function renderPulse(){
   let dRows = ind('Teams on site', `${s.teams} of 3 working`, s.D1, 30)
     + ind('Profit / day', `est ${s.estDpd==null?'—':r0(s.estDpd)} · actual ${s.actDpd==null?'—':r0(s.actDpd)}`, s.D2, 10)
     + ind('7-day cash runway', `need ≈ ${r0(s.need)} · have ${r0(s.have)}`, s.D3, 10);
-  const cbox=(k,lab,val)=>`<div style="flex:1"><div style="font-size:10px;color:#8A8470;margin-bottom:3px">${lab}</div><input type="number" inputmode="numeric" value="${val||''}" onchange="setPulseCash('${k}', this.value)" placeholder="0" style="width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #E6E2D8;border-radius:7px;font-size:13px;font-family:inherit;color:#1A1A1A;background:#FBFAF7"></div>`;
+  const cbox=(k,lab,val)=>`<div style="flex:1"><div style="font-size:10px;color:#8A8470;margin-bottom:3px">${lab}</div><input type="number" inputmode="numeric" id="pulsecash_${k}" value="${val||''}" placeholder="0" style="width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #E6E2D8;border-radius:7px;font-size:13px;font-family:inherit;color:#1A1A1A;background:#FBFAF7"></div>`;
   dRows += `<div style="display:flex;gap:7px;margin-top:12px">${cbox('bank','Bank balance today',s.cash.bank)}${cbox('pay7','Payments due in 7 days',s.cash.pay7)}${cbox('credit','Paint credit available',s.cash.credit)}</div>`;
-  dRows += `<div style="font-size:10.5px;color:#8A8470;margin-top:6px">${s.cash.bankAt?('Bank last updated '+fd(s.cash.bankAt)):'Enter your bank balance to start the cash gauge'} · carries forward until you change it</div>`;
+  dRows += `<button onclick="pulseCashSubmit()" style="width:100%;margin-top:10px;padding:11px;background:#1A7A4A;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer">Update Health Meter</button>`;
+  dRows += `<div style="font-size:10.5px;color:#8A8470;margin-top:6px">${s.cash.bankAt?('Bank last updated '+fd(s.cash.bankAt)):'Enter your bank balance, then tap Update'} · carries forward until you change it</div>`;
   h += blockCard('sun', 'DAILY', s.dailyPct, bD, dRows);
 
   // MONTHLY
