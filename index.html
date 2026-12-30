@@ -326,7 +326,7 @@ input[type=password]{letter-spacing:5px}
       <!-- Testing only. Hidden on the live site — see TEST_MODE. -->
       <div class="login-box" id="testPicker" style="display:none">
         <div style="background:#FFF3E0;border:1px solid #D4A55A;border-radius:8px;padding:9px 12px;margin-bottom:14px">
-          <div style="font-size:10.5px;font-weight:800;color:#9C6000;letter-spacing:1px">🧪 TEST VERSION — NO PINS</div>
+          <div style="font-size:10.5px;font-weight:800;color:#9C6000;letter-spacing:1px"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;vertical-align:-2px"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg> TEST VERSION — NO PINS</div>
           <div style="font-size:11px;color:#9C6000;margin-top:3px">Not the live app. Your team is unaffected.</div>
         </div>
         <label class="login-lbl">Open as</label>
@@ -383,7 +383,7 @@ input[type=password]{letter-spacing:5px}
     <div class="modal-title">Add new site</div>
     <div class="modal-sub">Everything the platform needs to run this site — stock sheet included</div>
     <div id="as_future_banner" style="display:none;background:#FBF3E2;border:1.5px solid #E6C77A;border-radius:12px;padding:13px 15px;margin-bottom:14px">
-      <div style="font-size:13.5px;font-weight:800;color:#8a6d1f;margin-bottom:4px">🔒 Future-work deposit — locking in the price</div>
+      <div style="font-size:13.5px;font-weight:800;color:#8a6d1f;margin-bottom:4px"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;vertical-align:-2px"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Future-work deposit — locking in the price</div>
       <div style="font-size:11.5px;color:#7a6a3a;line-height:1.55">This job only starts later (e.g. 2027). Leave the team leader as <b>“Not assigned yet”</b>, set the <b>start date</b> to when the work will happen, and attach the quote. After you save, you’ll invoice the <b>deposit</b> to fix the price — no increase. It won’t count days or costs until the team actually starts.</div>
     </div>
 
@@ -538,7 +538,7 @@ input[type=password]{letter-spacing:5px}
       <div style="font-size:11px;color:#8A8470;margin-bottom:8px">Two separate quotes for one job (one PO / one invoice)? Add the second here — I'll <b>add the totals together</b> for the project value and the deposit invoice.</div>
 
       <div style="background:#1A7A4A;border-radius:12px;padding:14px 15px;margin-top:6px">
-        <div style="font-size:12.5px;font-weight:800;color:#fff;margin-bottom:4px">📎 Client Purchase Order — if you have one (optional)</div>
+        <div style="font-size:12.5px;font-weight:800;color:#fff;margin-bottom:4px"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;vertical-align:-2px"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg> Client Purchase Order — if you have one (optional)</div>
         <div style="font-size:11px;color:rgba(255,255,255,0.85);margin-bottom:10px">Upload the PO now and I'll read it in and save it against this site, ready to invoice against. You can also add it later on the site.</div>
         <label style="display:block;background:#fff;color:#1A1A1A;border-radius:8px;padding:11px 12px;font-size:13px;font-weight:800;text-align:center;cursor:pointer">Choose PO file (PDF or photo)
           <input type="file" id="as_pofile" accept=".pdf,image/*" onchange="handleSitePOFile(this)" style="display:none"/></label>
@@ -2000,7 +2000,7 @@ function renderProgressInvoiceEditor(s, monthKey){
       const idx = list.indexOf(pi);
       h += `<div style="display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #EFECE3">
         <div><div style="font-weight:800;font-size:14px">${R(parseFloat(pi.amount)||0)}</div>
-          <div style="font-size:11px;color:#8A8470">${pi.date}${pi.file_url?` · <a href="${pi.file_url}" target="_blank" style="color:#2c5f8a">📄 view invoice</a>`:''}</div></div>
+          <div style="font-size:11px;color:#8A8470">${pi.date}${pi.file_url?` · <a href="${pi.file_url}" target="_blank" style="color:#2c5f8a">${ICO('file-text',14)} view invoice</a>`:''}</div></div>
         <button onclick="removeProgressInvoice('${s.id}',${idx})" style="background:none;border:none;color:#B2342A;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">Remove</button>
       </div>`;
     });
@@ -2077,7 +2077,7 @@ function renderSiteMaterial(s, monthKey, inv){
       const d=(i.invoice_date||(i.received_at||'').slice(0,10)||'');
       h+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #EFECE3">
         <div style="min-width:0"><div style="font-weight:700;font-size:13px">${i.supplier||'—'}</div>
-          <div style="font-size:11px;color:#8A8470">${d} · ${R(parseFloat(i.total)||0)}${i.file_url?` · <a href="${i.file_url}" target="_blank" style="color:#2c5f8a">📄 view</a>`:''}</div></div>
+          <div style="font-size:11px;color:#8A8470">${d} · ${R(parseFloat(i.total)||0)}${i.file_url?` · <a href="${i.file_url}" target="_blank" style="color:#2c5f8a">${ICO('file-text',14)} view</a>`:''}</div></div>
         <button onclick="removeMaterialInvoice('${i.id}','${s.id}','${monthKey}')" style="background:none;border:none;color:#B2342A;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">Remove</button>
       </div>`;
     });
@@ -2353,7 +2353,7 @@ function duPaintToday(){
         : `<div style="font-size:12px;color:#3F5A4C">All teams have reported today.</div>`}
     </div>
     <button onclick="duGo('archive')" style="background:#8B1A1A;color:#fff;border:none;border-radius:12px;padding:14px 16px;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:112px">
-      <div style="font-size:24px">📂</div>
+      <div style="font-size:24px">${ICO('folder',26)}</div>
       <div style="font-size:13.5px;font-weight:800;letter-spacing:0.3px;text-align:center">DAILY UPDATE ARCHIVE</div>
       <div style="font-size:10px;opacity:0.7;text-align:center">Every past report, by date or leader</div>
     </button>
@@ -2369,7 +2369,7 @@ function duPaintToday(){
   h += todayUpdates.length
     ? todayUpdates.map(duTodayCard).join('')
     : `<div class="empty-state ledger-card" style="padding:32px 20px">
-        <div class="empty-state-ico">📋</div>
+        <div class="empty-state-ico">${ICO('clipboard',34)}</div>
         <div class="empty-state-txt">Nobody has sent today's report yet.<br/>Each leader drops in here, in their own colour, the moment they submit.</div>
       </div>`;
   return h;
@@ -2388,7 +2388,7 @@ function duTodayCard(u){
     <div style="padding:12px 15px;background:#fff">
       <div style="font-size:12.5px;color:#1A1A1A;line-height:1.6;white-space:pre-line">${(function(){var t=duDoneText(u.done);return esc(t.substring(0,130))+(t.length>130?'…':'');})()}</div>
       ${u.paint_used && String(u.paint_used).trim() ? `<div style="background:#FFF3E0;border:1px solid #E9C88F;border-radius:8px;padding:8px 11px;margin-top:8px">
-        <div style="font-size:9.5px;font-weight:800;color:#9C6000;letter-spacing:1px;margin-bottom:3px">🎨 PAINT ON SITE (END OF DAY)</div>
+        <div style="font-size:9.5px;font-weight:800;color:#9C6000;letter-spacing:1px;margin-bottom:3px">${ICO('palette',13)} PAINT ON SITE (END OF DAY)</div>
         <div style="font-size:11.5px;color:#7A4E00;line-height:1.5;white-space:pre-line">${esc(String(u.paint_used).trim())}</div></div>` : ''}
       ${u.challenges ? `<div style="display:inline-block;background:#FFF3E0;color:#9C6000;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;margin-top:8px">⚠️ Challenge noted</div>` : ''}
     </div>
@@ -2669,7 +2669,7 @@ function duPaintWeekBuild(){
     <div style="font-family:'Poppins',sans-serif;font-weight:800;font-size:13.5px;margin-bottom:12px">${weeklyRangeLabel(DU_WEEK_START, DU_WEEK_END)}</div>`;
 
   if(!reports.length){
-    h += `<div class="empty-state ledger-card" style="padding:36px 20px"><div class="empty-state-ico">📅</div><div class="empty-state-txt">No daily updates on this site for these dates.<br/>Adjust the From / To dates above.</div></div>`;
+    h += `<div class="empty-state ledger-card" style="padding:36px 20px"><div class="empty-state-ico">${ICO('calendar',34)}</div><div class="empty-state-txt">No daily updates on this site for these dates.<br/>Adjust the From / To dates above.</div></div>`;
     return h;
   }
 
@@ -2702,7 +2702,7 @@ function duPaintWeekBuild(){
     h += `</div>`;
   }
 
-  h += `<button class="cta-btn" onclick="downloadWeeklyDoc()">📄 Download as Word (to edit)</button>
+  h += `<button class="cta-btn" onclick="downloadWeeklyDoc()">${ICO('file-text',14)} Download as Word (to edit)</button>
     <button class="cta-btn ghost" style="margin-top:8px" onclick="saveWeeklyToArchive('${DU_WEEK_SITE}')">Save to weekly archive</button>
     <div style="font-size:11px;color:#A39E8C;margin:8px 2px 0;line-height:1.6">The Word doc opens with your letterhead on top so you can polish the wording, then Save As → PDF and send it to the client. Money, paint and stock are left out. "Save to archive" keeps a record of this report on the Weekly tab.</div>`;
   return h;
@@ -2833,7 +2833,7 @@ function wkPaintSite(){
   let h = `<div style="font-family:'Poppins',sans-serif;font-size:19px;font-weight:800;color:#1A1A1A;margin-bottom:2px">${esc(s.name)}</div>
     <div style="font-size:11.5px;color:#8A8470;margin-bottom:14px">${esc(s.client||'No client')} · weekly client reports</div>
     <div style="display:flex;gap:4px;background:#EFEDE7;border:1px solid #E6E2D8;border-radius:12px;padding:4px;margin-bottom:16px">
-      ${tab('archive','📁 Archive' + (n ? ' (' + n + ')' : ''))}${tab('create','＋ Create weekly update')}
+      ${tab('archive',ICO('folder',13)+' Archive' + (n ? ' (' + n + ')' : ''))}${tab('create','＋ Create weekly update')}
     </div>`;
   h += WK_TAB === 'create' ? wkCreateHtml(s) : wkArchiveHtml(s, false);
   return h;
@@ -2865,12 +2865,12 @@ function wkArchiveHtml(s, withCreate){
           <div style="font-size:12px;font-weight:700;color:#5C5748;white-space:nowrap">${wkFmtDate(w.date)}</div>
         </div>
         ${bullets.length?`<ul style="margin:7px 0 6px;padding-left:18px">${bullets.map(function(b){ return `<li style="font-size:12px;color:#3F3A2E;line-height:1.5;margin-bottom:2px">${esc(b)}</li>`; }).join('')}</ul>`:''}
-        <div style="font-size:10.5px;color:#A39E8C;margin:2px 0 10px"><span style="color:#8B1A1A;font-weight:700">📄 Tap to open the PDF</span> · ${np} photo${np!==1?'s':''}${w.by?' · by '+esc(w.by):''}</div>
+        <div style="font-size:10.5px;color:#A39E8C;margin:2px 0 10px"><span style="color:#8B1A1A;font-weight:700">${ICO('file-text',14)} Tap to open the PDF</span> · ${np} photo${np!==1?'s':''}${w.by?' · by '+esc(w.by):''}</div>
       </div>
       <div style="display:flex;gap:6px">
-        <button style="${btn}" onclick="wkArchiveAct('${s.id}','${w.id}','open')">✎ Edit</button>
-        <button style="${btn}" onclick="wkArchiveAct('${s.id}','${w.id}','pdf')">⬇ Download</button>
-        <button style="${btn}" onclick="wkArchiveAct('${s.id}','${w.id}','share')">📤 Share</button>
+        <button style="${btn}" onclick="wkArchiveAct('${s.id}','${w.id}','open')">${ICO('pencil',14)} Edit</button>
+        <button style="${btn}" onclick="wkArchiveAct('${s.id}','${w.id}','pdf')">${ICO('download',14)} Download</button>
+        <button style="${btn}" onclick="wkArchiveAct('${s.id}','${w.id}','share')">${ICO('share-2',14)} Share</button>
       </div>
     </div>`;
   }).join('');
@@ -2946,12 +2946,12 @@ function wkCreateHtml(s){
     <div class="section-lbl">Page 2 — Site photographs (up to ${WK_MAX})</div>
     <div class="ledger-card" style="padding:12px 15px;margin-bottom:16px" id="wkPhotos">${wkPhotosHtml()}</div>
 
-    <button class="cta-btn" onclick="wkPreview()">👁 Create &amp; Preview report</button>
+    <button class="cta-btn" onclick="wkPreview()">${ICO('eye',14)} Create &amp; Preview report</button>
     <div style="font-size:11px;color:#A39E8C;margin:6px 2px 12px;line-height:1.6">See exactly how the report will look first. On the preview you can go <b>back and Edit</b>, or make the <b>PDF</b> / <b>Share</b> / <b>Save</b> it.</div>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-      <button class="cta-btn ghost" style="margin:0;height:46px;font-size:12.5px" onclick="wkAction('save')">💾 Save</button>
-      <button class="cta-btn ghost" style="margin:0;height:46px;font-size:12.5px" onclick="wkAction('pdf')">⬇ Download</button>
-      <button class="cta-btn ghost" style="margin:0;height:46px;font-size:12.5px" onclick="wkAction('share')">📤 Share</button>
+      <button class="cta-btn ghost" style="margin:0;height:46px;font-size:12.5px" onclick="wkAction('save')">${ICO('save',14)} Save</button>
+      <button class="cta-btn ghost" style="margin:0;height:46px;font-size:12.5px" onclick="wkAction('pdf')">${ICO('download',14)} Download</button>
+      <button class="cta-btn ghost" style="margin:0;height:46px;font-size:12.5px" onclick="wkAction('share')">${ICO('share-2',14)} Share</button>
     </div>
     <div style="font-size:11px;color:#A39E8C;margin:8px 2px 4px;line-height:1.6">Those three skip the preview. Download and Share also save the report to the archive, so there is always a copy on the app.</div>`;
   return h;
@@ -3295,9 +3295,9 @@ async function wkPreview(){
         '<div style="color:#fff;font-size:13px;font-weight:700;line-height:1.3">Preview — Weekly Report '+esc(String(d.number||''))+'</div>'+
       '</div>'+
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">'+
-        '<button onclick="wkPreviewAct(\'pdf\')" style="background:#8B1A1A;color:#fff;border:none;border-radius:10px;padding:12px 8px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">⬇ Create PDF</button>'+
-        '<button onclick="wkPreviewAct(\'share\')" style="background:#2c5f8a;color:#fff;border:none;border-radius:10px;padding:12px 8px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">📤 Share</button>'+
-        '<button onclick="wkPreviewAct(\'save\')" style="background:#1A7A4A;color:#fff;border:none;border-radius:10px;padding:12px 8px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">💾 Save</button>'+
+        '<button onclick="wkPreviewAct(\'pdf\')" style="background:#8B1A1A;color:#fff;border:none;border-radius:10px;padding:12px 8px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">'+ICO('download',14)+' Create PDF</button>'+
+        '<button onclick="wkPreviewAct(\'share\')" style="background:#2c5f8a;color:#fff;border:none;border-radius:10px;padding:12px 8px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">'+ICO('share-2',14)+' Share</button>'+
+        '<button onclick="wkPreviewAct(\'save\')" style="background:#1A7A4A;color:#fff;border:none;border-radius:10px;padding:12px 8px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">'+ICO('save',14)+' Save</button>'+
       '</div>'+
     '</div>'+
     '<div id="wkPrevPages" style="padding:18px 10px 48px">'+ pageWrap(p1, 'PAGE 1') + (p2 ? pageWrap(p2, 'PAGE 2 — PHOTOS') : '') +'</div>';
@@ -3455,13 +3455,13 @@ function coBuilderHtml(s){
     </div>
     <div class="section-lbl">Photographs (up to ${CO_MAX})</div>
     <div class="ledger-card" style="padding:12px 15px;margin-bottom:14px" id="co_photos">${coPhotosGridHtml()}</div>
-    <button class="cta-btn" onclick="coPreview()">👁 Create &amp; Preview report</button>
+    <button class="cta-btn" onclick="coPreview()">${ICO('eye',14)} Create &amp; Preview report</button>
     <div style="font-size:11px;color:#A39E8C;margin:6px 2px 10px;line-height:1.6">See exactly how it looks first, then <b>Download</b> or <b>Share</b> it to the client.</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <button class="cta-btn ghost" style="margin:0;height:46px;font-size:12.5px" onclick="coAction('pdf')">⬇ Download</button>
-      <button class="cta-btn ghost" style="margin:0;height:46px;font-size:12.5px" onclick="coAction('share')">📤 Share</button>
+      <button class="cta-btn ghost" style="margin:0;height:46px;font-size:12.5px" onclick="coAction('pdf')">${ICO('download',14)} Download</button>
+      <button class="cta-btn ghost" style="margin:0;height:46px;font-size:12.5px" onclick="coAction('share')">${ICO('share-2',14)} Share</button>
     </div>
-    <button class="cta-btn" style="margin-top:8px;background:#1FA24C" onclick="coAction('save')">💾 Save to the site</button>
+    <button class="cta-btn" style="margin-top:8px;background:#1FA24C" onclick="coAction('save')">${ICO('save',14)} Save to the site</button>
     <div style="font-size:11px;color:#A39E8C;margin:4px 2px 10px;line-height:1.6">Saved reports are kept on the site (with a PDF copy) and show in the list above — you can reopen them from any device. Download &amp; Share also save automatically.</div>
     <button class="cta-btn ghost" style="margin-top:2px" onclick="closeModal('modalSiteDetail')">Close</button>`;
 }
@@ -3585,10 +3585,10 @@ async function coPreview(){
   ov.innerHTML='<div style="position:sticky;top:0;z-index:2;background:#1A1A1A;padding:10px 12px;display:flex;flex-direction:column;gap:9px">'
     +'<div style="display:flex;align-items:center;gap:10px"><button onclick="coClosePreview()" style="background:#fff;color:#1A1A1A;border:none;border-radius:22px;padding:10px 18px;font-size:13.5px;font-weight:800;font-family:inherit;cursor:pointer">← Edit</button><div style="color:#fff;font-size:13px;font-weight:700">Preview — Completion Report</div></div>'
     +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
-      +'<button onclick="coPreviewAct(\'pdf\')" style="background:#8B1A1A;color:#fff;border:none;border-radius:10px;padding:12px 8px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">⬇ Create PDF</button>'
-      +'<button onclick="coPreviewAct(\'share\')" style="background:#2c5f8a;color:#fff;border:none;border-radius:10px;padding:12px 8px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">📤 Share</button>'
+      +'<button onclick="coPreviewAct(\'pdf\')" style="background:#8B1A1A;color:#fff;border:none;border-radius:10px;padding:12px 8px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">'+ICO('download',14)+' Create PDF</button>'
+      +'<button onclick="coPreviewAct(\'share\')" style="background:#2c5f8a;color:#fff;border:none;border-radius:10px;padding:12px 8px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">'+ICO('share-2',14)+' Share</button>'
     +'</div>'
-    +'<button onclick="coPreviewAct(\'save\')" style="background:#3F5A4C;color:#fff;border:none;border-radius:10px;padding:12px 8px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer;width:100%">💾 Save to the site</button>'
+    +'<button onclick="coPreviewAct(\'save\')" style="background:#3F5A4C;color:#fff;border:none;border-radius:10px;padding:12px 8px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer;width:100%">'+ICO('save',14)+' Save to the site</button>'
     +'<button onclick="coDonePreview()" style="background:#1FA24C;color:#fff;border:none;border-radius:10px;padding:12px 8px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer;width:100%">✓ Done — back to the site</button>'
     +'</div>'
     +'<div style="padding:18px 10px 48px">'+pageWrap(p1,'PAGE 1')+(p2?pageWrap(p2,'PAGE 2 — PHOTOS'):'')+'</div>';
@@ -3617,17 +3617,17 @@ function openSiteDocs(siteId){
     <div class="disp" style="font-size:17px;font-weight:800;margin-bottom:3px">Documents</div>
     <div style="font-size:11.5px;color:#8A8470;margin-bottom:14px">${esc(s.name||'')} — all the paperwork for this site.</div>
     <div class="ledger-card" style="padding:2px 15px;margin-bottom:14px">
-      ${row('📋','Daily report','On-site daily progress',`${close}openSiteDaily('${s.id}')`)}
+      ${row(ICO('clipboard',18),'Daily report','On-site daily progress',`${close}openSiteDaily('${s.id}')`)}
       ${row('📅','Weekly report','Client weekly update',`${close}openSiteWeekly('${s.id}')`)}
-      ${row('🏁','Completion Report','Client project-completion report',`openSiteCompletion('${s.id}')`)}
-      ${row('✉️','Completion Letter','To Prominent — request the warranty certificate',`openSiteCompletionLetter('${s.id}')`)}
-      ${owner ? row('💵','Tax invoices','Client invoices raised for this site',`openSitePOs('${s.id}')`) : ''}
-      ${owner ? row('🧾','Monthly statement','Statement of account — invoiced, paid &amp; outstanding',`openSiteStatement('${s.id}')`) : ''}
-      ${owner ? row('✎','Quotation','The quote / contract on file — view or upload',`openSiteFileDoc('${s.id}','quote')`) : ''}
-      ${row('📑','Specification','Prominent spec (ESW) — view or upload',`openSiteFileDoc('${s.id}','spec')`)}
-      ${row('🛡️','Warranty certificate','Prominent warranty — view or upload',`openSiteFileDoc('${s.id}','guarantee')`)}
-      ${row('📦','Products &amp; colours','What was used on site',`openSiteProducts('${s.id}')`)}
-      ${row('ⓘ','Site info','Client, quote &amp; documents',`openSiteInfo('${s.id}', true, false)`)}
+      ${row(ICO('flag',18),'Completion Report','Client project-completion report',`openSiteCompletion('${s.id}')`)}
+      ${row(ICO('mail',18),'Completion Letter','To Prominent — request the warranty certificate',`openSiteCompletionLetter('${s.id}')`)}
+      ${owner ? row(ICO('banknote',18),'Tax invoices','Client invoices raised for this site',`openSitePOs('${s.id}')`) : ''}
+      ${owner ? row(ICO('file-text',18),'Monthly statement','Statement of account — invoiced, paid &amp; outstanding',`openSiteStatement('${s.id}')`) : ''}
+      ${owner ? row(ICO('pencil',18),'Quotation','The quote / contract on file — view or upload',`openSiteFileDoc('${s.id}','quote')`) : ''}
+      ${row(ICO('file-text',18),'Specification','Prominent spec (ESW) — view or upload',`openSiteFileDoc('${s.id}','spec')`)}
+      ${row(ICO('shield',18),'Warranty certificate','Prominent warranty — view or upload',`openSiteFileDoc('${s.id}','guarantee')`)}
+      ${row(ICO('package',18),'Products &amp; colours','What was used on site',`openSiteProducts('${s.id}')`)}
+      ${row(ICO('info',18),'Site info','Client, quote &amp; documents',`openSiteInfo('${s.id}', true, false)`)}
     </div>
     <button class="cta-btn ghost" onclick="closeModal('modalSiteDetail')">Close</button>`;
   $('siteDetailContent').innerHTML=h; openModal('modalSiteDetail');
@@ -3650,7 +3650,7 @@ function openSiteFileDoc(siteId, which){
         <label style="background:#F0EEE6;color:#1A1A1A;border-radius:8px;padding:9px 15px;font-size:12.5px;font-weight:800;cursor:pointer">Replace<input type="file" accept="application/pdf,image/*" style="display:none" onchange="siteFileDocUpload('${siteId}','${which}',this)"/></label>
         <button onclick="siteFileDocRemove('${siteId}','${which}')" style="background:none;border:1px solid #E9C2BE;color:#B2342A;border-radius:8px;padding:9px 15px;font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit">Remove</button></div>`
       : `<div style="font-size:12.5px;color:#8A8470;margin-bottom:10px">No ${esc(m.label.toLowerCase())} on file yet.</div>
-        <label style="display:block;background:#8B1A1A;color:#fff;border-radius:9px;padding:12px;font-size:13px;font-weight:800;text-align:center;cursor:pointer">📎 Upload ${esc(m.verb)}<input type="file" accept="application/pdf,image/*" style="display:none" onchange="siteFileDocUpload('${siteId}','${which}',this)"/></label>`}
+        <label style="display:block;background:#8B1A1A;color:#fff;border-radius:9px;padding:12px;font-size:13px;font-weight:800;text-align:center;cursor:pointer">${ICO('paperclip',14)} Upload ${esc(m.verb)}<input type="file" accept="application/pdf,image/*" style="display:none" onchange="siteFileDocUpload('${siteId}','${which}',this)"/></label>`}
     </div>
     <button class="cta-btn ghost" onclick="openSiteDocs('${siteId}')">← Back to Documents</button>`;
   $('siteDetailContent').innerHTML=h; openModal('modalSiteDetail');
@@ -3757,10 +3757,10 @@ function cltBuilderHtml(s){
       <div id="clt_prod">${cltProdHtml()}</div>
       <button class="cta-btn ghost" style="height:42px;margin-top:4px" onclick="cltProdAdd()">＋ Add product</button>
     </div>
-    <button class="cta-btn" onclick="cltAction('pdf')">⬇ Download letter</button>
+    <button class="cta-btn" onclick="cltAction('pdf')">${ICO('download',14)} Download letter</button>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
-      <button class="cta-btn ghost" style="margin:0;height:46px;font-size:12.5px" onclick="cltAction('share')">📤 Share</button>
-      <button class="cta-btn" style="margin:0;height:46px;font-size:12.5px;background:#1FA24C" onclick="cltAction('save')">💾 Save to site</button>
+      <button class="cta-btn ghost" style="margin:0;height:46px;font-size:12.5px" onclick="cltAction('share')">${ICO('share-2',14)} Share</button>
+      <button class="cta-btn" style="margin:0;height:46px;font-size:12.5px;background:#1FA24C" onclick="cltAction('save')">${ICO('save',14)} Save to site</button>
     </div>
     <button class="cta-btn ghost" style="margin-top:8px" onclick="openSiteDocs('${s.id}')">← Back to Documents</button>`;
 }
@@ -3896,10 +3896,10 @@ function stmtBuilderHtml(s){
       <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:800;padding:7px 0 0;border-top:2px solid #1A1A1A;margin-top:4px"><span>Balance outstanding</span><span class="disp" style="color:${t.outstanding>0.5?'#B2342A':'#3F5A4C'}">${R(t.outstanding)}</span></div>
       <div style="margin-top:8px">${preview}</div>
     </div>
-    <button class="cta-btn" onclick="stmtAction('pdf')">⬇ Download statement</button>
+    <button class="cta-btn" onclick="stmtAction('pdf')">${ICO('download',14)} Download statement</button>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
-      <button class="cta-btn ghost" style="margin:0;height:46px;font-size:12.5px" onclick="stmtAction('share')">📤 Share</button>
-      <button class="cta-btn" style="margin:0;height:46px;font-size:12.5px;background:#1FA24C" onclick="stmtAction('save')">💾 Save to site</button>
+      <button class="cta-btn ghost" style="margin:0;height:46px;font-size:12.5px" onclick="stmtAction('share')">${ICO('share-2',14)} Share</button>
+      <button class="cta-btn" style="margin:0;height:46px;font-size:12.5px;background:#1FA24C" onclick="stmtAction('save')">${ICO('save',14)} Save to site</button>
     </div>
     <button class="cta-btn ghost" style="margin-top:8px" onclick="openSiteDocs('${s.id}')">← Back to Documents</button>`;
 }
@@ -4046,7 +4046,7 @@ function duPaintSite(){
   const tab = function(id, label){ const on = DU_SITE_TAB === id;
     return `<button onclick="duSetSiteTab('${id}')" style="flex:1;padding:10px 6px;border:none;border-radius:9px;background:${on?'#1A1A1A':'transparent'};color:${on?'#fff':'#8A8470'};font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer">${label}</button>`; };
   h += `<div style="display:flex;gap:4px;background:#EFEDE7;border:1px solid #E6E2D8;border-radius:12px;padding:4px;margin-bottom:16px">
-    ${tab('info','ⓘ Info')}${tab('daily','📋 Daily')}${tab('weekly','📅 Weekly')}
+    ${tab('info',ICO('info',13)+' Info')}${tab('daily',ICO('clipboard',13)+' Daily')}${tab('weekly',ICO('calendar',13)+' Weekly')}
   </div>`;
 
   if(DU_SITE_TAB === 'info')        h += duSiteInfoTab(s);
@@ -4064,7 +4064,7 @@ function duSiteDailyTab(s, mine){
   const canNote = s.status !== 'done';
 
   let h = `<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 8px">
-      <div class="section-lbl" style="margin:0">📝 Site notes</div>
+      <div class="section-lbl" style="margin:0">${ICO('pencil',14)} Site notes</div>
       ${canNote?`<button onclick="openNoteEditor('${s.id}')" style="background:#1A1A1A;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer">＋ Add note</button>`:''}
     </div>`;
   if(notes.length){
@@ -4121,7 +4121,7 @@ function duSiteInfoTab(s){
     const right = url ? `<a href="${url}" target="_blank" style="background:#8B1A1A;color:#fff;text-decoration:none;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:800">Open</a>` : `<span style="font-size:11.5px;color:#A39E8C">none on file</span>`;
     return `<div style="border:1px solid #E6E2D8;border-radius:10px;padding:12px;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:12px;font-weight:800;color:#1A1A1A">${label}${name?` <span style="font-weight:400;color:#8A8470">· ${name}</span>`:''}</div>${right}</div>`;
   };
-  return `${owner ? `<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button onclick="duEditSiteInfo('${s.id}')" style="background:#1A1A1A;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit">✎ Edit</button></div>` : ''}
+  return `${owner ? `<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button onclick="duEditSiteInfo('${s.id}')" style="background:#1A1A1A;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit">${ICO('pencil',14)} Edit</button></div>` : ''}
     <div class="ledger-card" style="padding:4px 15px;margin-bottom:16px">
       ${bullet('Client', s.client)}
       ${bullet('Client VAT', d.client_vat)}
@@ -4225,7 +4225,7 @@ function duChaseChip(leaderKey){
   return `<span onclick="chaseLeader('${leaderKey}', '${jsAttr(siteName)}')"
     title="${has ? 'Chase on WhatsApp' : 'No WhatsApp number saved yet'}"
     style="background:#fff;border:1.5px solid #D4A55A;border-radius:20px;padding:4px 10px;font-size:12px;font-weight:700;color:#9C6000;cursor:pointer;display:inline-flex;align-items:center;gap:5px">
-    ${cap(leaderKey)}<span style="font-size:11px;opacity:${has?'1':'0.35'}">💬</span></span>`;
+    ${cap(leaderKey)}<span style="font-size:11px;opacity:${has?'1':'0.35'}">${ICO('message-circle',13)}</span></span>`;
 }
 
 // site == null → every site, any month. site given → bounded to that job's own
@@ -4322,7 +4322,7 @@ function duCards(list, showSite, showDate){
         </div>
         <div style="font-size:12.5px;color:#1A1A1A;line-height:1.6;margin-bottom:6px;white-space:pre-line">${(function(){var t=duDoneText(u.done);return esc(t.substring(0,120))+(t.length>120?'...':'');})()}</div>
         ${u.paint_used && String(u.paint_used).trim() ? `<div style="background:#FFF3E0;border:1px solid #E9C88F;border-radius:8px;padding:9px 11px;margin-bottom:6px">
-          <div style="font-size:9.5px;font-weight:800;color:#9C6000;letter-spacing:1px;margin-bottom:4px">🎨 PAINT ON SITE (END OF DAY)</div>
+          <div style="font-size:9.5px;font-weight:800;color:#9C6000;letter-spacing:1px;margin-bottom:4px">${ICO('palette',13)} PAINT ON SITE (END OF DAY)</div>
           <div style="font-size:12px;color:#7A4E00;line-height:1.6;white-space:pre-line">${esc(String(u.paint_used).trim())}</div>
         </div>` : ''}
         ${u.plan_tomorrow?`<div style="font-size:11px;color:#5C7A6B;font-weight:600">→ Tomorrow: ${(u.plan_tomorrow||'').substring(0,80)}${(u.plan_tomorrow||'').length>80?'...':''}</div>`:''}
@@ -4410,7 +4410,7 @@ async function viewUpdate(id){
   <div class="slbl">Plan for tomorrow</div>
   <div style="font-size:13px;color:#1A1A1A;line-height:1.7;margin-bottom:14px">${esc(String(u.plan_tomorrow||''))}</div>
 
-  ${(u.materials_needed && String(u.materials_needed).trim())?`<div class="slbl" style="color:#8B1A1A">🎨 Products / material needed tomorrow</div><div style="font-size:13px;color:#8B1A1A;line-height:1.7;margin-bottom:14px;white-space:pre-line">${esc(String(u.materials_needed))}</div>`:''}
+  ${(u.materials_needed && String(u.materials_needed).trim())?`<div class="slbl" style="color:#8B1A1A">${ICO('palette',14)} Products / material needed tomorrow</div><div style="font-size:13px;color:#8B1A1A;line-height:1.7;margin-bottom:14px;white-space:pre-line">${esc(String(u.materials_needed))}</div>`:''}
 
   ${u.challenges?`<div class="slbl" style="color:#B2342A">⚠️ Challenges</div><div style="font-size:13px;color:#B2342A;line-height:1.7;margin-bottom:14px">${esc(String(u.challenges))}</div>`:''}
 
@@ -4609,7 +4609,7 @@ async function renderOverview(){
       <div class="disp" style="font-size:22px;font-weight:800">${DATA.sites.filter(s=>s.status==='active').length}</div>
     </div>
     <div class="ledger-card" style="padding:16px" onclick="renderDoor('income')">
-      <div style="font-size:11px;color:#8A8470;font-weight:600;margin-bottom:4px">💰 INCOME · INVOICES</div>
+      <div style="font-size:11px;color:#8A8470;font-weight:600;margin-bottom:4px">${ICO('banknote',13)} INCOME · INVOICES</div>
       <div class="disp" style="font-size:22px;font-weight:800">${allAppInvoices().length}</div>
     </div>
   </div>`;
@@ -4693,7 +4693,7 @@ function renderPreviousSites(){
   const done = DATA.sites.filter(s=>s.status==='done').sort((a,b)=>new Date(b.started)-new Date(a.started));
   if(done.length === 0){
     h += `<div class="empty-state ledger-card" style="padding:40px 20px">
-      <div class="empty-state-ico">▤</div>
+      <div class="empty-state-ico">${ICO('layout-grid',34)}</div>
       <div class="empty-state-txt">No completed sites yet. When a site is finished, open it and tap "Mark site as completed" — everything moves here and stays saved forever.</div>
     </div>`;
   } else {
@@ -5395,7 +5395,7 @@ function openSiteDetail(id){
   <div class="ledger-card" style="margin-bottom:18px;padding:4px 16px" id="siteReportsBody"><div style="padding:14px 0;font-size:12px;color:#A39E8C">Loading reports…</div></div>
 
   ${s.status==='done'
-    ? `<button class="cta-btn dark" style="margin-bottom:8px" onclick="reactivateSite('${s.id}')">↺ Reactivate this site</button>`
+    ? `<button class="cta-btn dark" style="margin-bottom:8px" onclick="reactivateSite('${s.id}')">${ICO('rotate-ccw',13)} Reactivate this site</button>`
     : `<button class="cta-btn dark" style="margin-bottom:8px" onclick="completeSite('${s.id}')">✓ Mark site as completed</button>`}
   <button class="cta-btn ghost" onclick="closeModal('modalSiteDetail')">Close</button>
   <button class="cta-btn" style="margin-top:8px;background:#B2342A" onclick="deleteSite('${s.id}')">Delete site</button>`;
@@ -5726,8 +5726,12 @@ function _pLive(){ return (OWNER.sites||[]).filter(s=> s && s.started && s.statu
   && (parseFloat(s.quote_value)||0)>0 ); }
 function _pDone2026(){ return (OWNER.sites||[]).filter(s=> s && s.status==='done' && !isHolderSite(s)
   && String(s.started||'').slice(0,4)==='2026' && (parseFloat(s.quote_value)||0)>0 ); }
-function _pFuture(){ return (OWNER.sites||[]).filter(s=> s && !isHolderSite(s)
-  && (typeof siteNotStarted==='function' && siteNotStarted(s)) && (parseFloat(s.quote_value)||0)>0 ); }
+// Future work = genuinely BOOKED jobs only: either a deposit-locked future job, or
+// one whose start date is actually in the future. (Excludes e.g. Musina — started in
+// the past but flagged "upcoming" — which used to inflate the future-work runway.)
+function _pFuture(){ const now=new Date(); return (OWNER.sites||[]).filter(s=> s && !isHolderSite(s)
+  && (parseFloat(s.quote_value)||0)>0
+  && ( (s.details && s.details.future_lock) || (s.started && new Date(s.started) > now) ) ); }
 function _pCash(){ const g=k=>{ const v=parseFloat(localStorage.getItem('pr_pulse_'+k)); return isNaN(v)?0:v; };
   return { bank:g('bank'), pay7:g('pay7'), credit:g('credit'), bankAt:localStorage.getItem('pr_pulse_bankAt')||'' }; }
 function setPulseCash(k,v){ localStorage.setItem('pr_pulse_'+k, String(parseFloat(v)||0));
@@ -5776,8 +5780,10 @@ function pulseScores(){
   else if(doneByEnd.length){ const f=ownerFin(doneByEnd[0]); m2dpd=f.days>0?f.net/f.days:null; }
   const M2=m2dpd==null?0:_pLadder8(m2dpd);
 
-  // A1 turnover vs R12m
-  const ytd=ytdTurnoverPaid(); const A1=_pClamp(ytd/TYEAR*6,0,6);
+  // A1 turnover vs R12m — banded, so only hitting target earns full marks
+  // (88% of a stretch target reads 4/6 "a bit short", not a near-full 5.3/6).
+  const ytd=ytdTurnoverPaid(); const yPct=ytd/TYEAR*100;
+  const A1=yPct>=100?6:yPct>=90?5:yPct>=80?4:yPct>=70?3:yPct>=60?2:yPct>=40?1:0;
   // A2 profit/day per team-day + A3 margin
   let tNet=0,tDays=0,tQuote=0;
   [...done, ...live].forEach(s=>{ const f=ownerFin(s); tNet+=f.net; tDays+=f.days; tQuote+=f.quote; });
@@ -5789,13 +5795,20 @@ function pulseScores(){
   Object.keys(_nMap).forEach(k=>{ if(k.slice(0,4)===String(now.getFullYear()) && k>='2026-07' && isFinite(_nMap[k])){ _mNet+=_nMap[k]; _mBase+=(_bMap[k]||0); } });
   const marginPct=_mBase>0?_mNet/_mBase*100:0;
   const A3=marginPct>=35?7:marginPct>=30?6:marginPct>=25?4:marginPct>=20?2:0;
-  // A4 confirmed future work (weeks across 3 teams)
-  let futDays=0; future.forEach(s=>{ const qi=(parseFloat(s.quote_value)||0)*1.15; futDays+=_pEstDays(qi); });
+  // A4 future work booked (weeks across 3 teams) — near-term weighted (option B):
+  // work starting soon counts full; further out counts progressively less.
+  let futDays=0; future.forEach(s=>{ const qi=(parseFloat(s.quote_value)||0)*1.15; const ed=_pEstDays(qi);
+    const du=Math.max(0, ((s.started?new Date(s.started):now) - now)/86400000);  // days until it starts
+    const factor = du<=90?1 : du<=180?0.6 : du<=365?0.35 : 0.2;
+    futDays += ed*factor; });
   const weeks=futDays/3/5;
   const A4=weeks>=4?10:weeks>=3?7:weeks>=2?5:weeks>=1?2:0;
 
   const dailyPct=(D1+D2+D3)/50*100, monPct=(M1+M2)/16*100, annPct=(A1+A2+A3+A4)/29*100;
-  const overall=(dailyPct+monPct+annPct)/3;
+  // Headline weighting: Daily 45% (the immediate reading), Monthly 40% (the steady
+  // anchor), Annual 15% (slow-moving, like cholesterol — matters but shouldn't swing
+  // the daily reading).
+  const overall=dailyPct*0.45 + monPct*0.40 + annPct*0.15;
   return { teams,estDpd,actDpd,need,have,cash,projMonth,monthSoFar,lastMonth,perTeamDay,marginPct,
            weeks,m2dpd,ytd,futureN:future.length,liveN:live.length,
            D1,D2,D3,M1,M2,A1,A2,A3,A4, dailyPct,monPct,annPct,overall };
@@ -5855,7 +5868,50 @@ function ICO(name, size, color){
     package:'<line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
     heart:'<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
     megaphone:'<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
-    settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'
+    settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    'trash-2':'<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',
+    download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+    pencil:'<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    'share-2':'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',
+    search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+    paperclip:'<path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+    lock:'<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+    mail:'<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>',
+    banknote:'<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+    eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+    camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+    image:'<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
+    plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    minus:'<line x1="5" y1="12" x2="19" y2="12"/>',
+    cloud:'<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',
+    star:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+    clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    palette:'<circle cx="13.5" cy="6.5" r=".9"/><circle cx="17.5" cy="10.5" r=".9"/><circle cx="8.5" cy="7.5" r=".9"/><circle cx="6.5" cy="12.5" r=".9"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
+    folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+    'message-circle':'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/>',
+    'rotate-ccw':'<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
+    printer:'<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    play:'<polygon points="5 3 19 12 5 21 5 3"/>',
+    pause:'<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
+    'shopping-cart':'<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>',
+    ban:'<circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>',
+    droplet:'<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>',
+    flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+    shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    lightbulb:'<path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>',
+    ruler:'<path d="M21.3 8.7 8.7 21.3a1 1 0 0 1-1.4 0l-4.6-4.6a1 1 0 0 1 0-1.4L15.3 2.7a1 1 0 0 1 1.4 0l4.6 4.6a1 1 0 0 1 0 1.4Z"/><path d="m7.5 10.5 2 2M10.5 7.5l2 2M13.5 4.5l2 2M4.5 13.5l2 2"/>',
+    link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    'book-open':'<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    info:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+    clipboard:'<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>',
+    'layout-grid':'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+    inbox:'<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+    'flask-conical':'<path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/>',
+    pin:'<line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>',
+    sparkles:'<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
+    'map-pinned':'<path d="M18 8c0 4.5-6 9-6 9s-6-4.5-6-9a6 6 0 0 1 12 0"/><circle cx="12" cy="8" r="2"/>'
   };
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none">${P[name]||''}</svg>`;
 }
@@ -5881,8 +5937,8 @@ async function renderPulse(){
   const fc=(pts,max)=>{ const p=pts/max*100; return p>=80?'#1E7A46':p>=50?'#B9731A':'#B2342A'; };
   const bar=(pts,max)=>`<div style="height:6px;border-radius:3px;background:#ECE9E1;margin-top:5px;overflow:hidden"><div style="height:100%;width:${_pClamp(pts/max*100,0,100)}%;background:${fc(pts,max)};border-radius:3px"></div></div>`;
   const ind=(label,sub,pts,max)=>`<div style="margin-top:11px"><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:13px"><span style="color:#1A1A1A">${label} <span style="color:#8A8470;font-size:11px">${sub}</span></span><span style="font-weight:700;font-size:12.5px;color:#1A1A1A;white-space:nowrap">${one(pts)} / ${max}</span></div>${bar(pts,max)}</div>`;
-  const mini=(nm,p)=>{ const bb=_pBand(p); return `<div style="flex:1;background:rgba(255,255,255,.07);border-radius:9px;padding:8px 6px;text-align:center"><div style="font-size:9px;letter-spacing:1px;color:rgba(255,255,255,.5);font-weight:700">${nm}</div><div style="font-size:19px;font-weight:800;color:${bb.bright};margin-top:2px">${rnd(p)}%</div></div>`; };
-  const blockCard=(icon,name,pct,bandObj,rowsHtml)=>`<div class="ledger-card" style="padding:13px 14px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center"><span style="display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:1px;color:#5C5748">${ICO(icon,15,bandObj.c)}<span>${name}</span></span><span style="font-size:20px;font-weight:800;color:${bandObj.c}">${rnd(pct)}%</span></div>${rowsHtml}</div>`;
+  const mini=(nm,p)=>{ const bb=_pBand(p); return `<div style="flex:1;background:rgba(255,255,255,.07);border-radius:9px;padding:8px 6px;text-align:center"><div style="font-size:9px;letter-spacing:1px;color:rgba(255,255,255,.5);font-weight:700">${nm}</div><div style="font-size:19px;font-weight:800;color:${bb.bright};margin-top:2px">${p.toFixed(1)}%</div></div>`; };
+  const blockCard=(icon,name,pct,bandObj,rowsHtml)=>`<div class="ledger-card" style="padding:13px 14px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center"><span style="display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:1px;color:#5C5748">${ICO(icon,15,bandObj.c)}<span>${name}</span></span><span style="font-size:20px;font-weight:800;color:${bandObj.c}">${pct.toFixed(1)}%</span></div>${rowsHtml}</div>`;
 
   let h = `<div class="page-eyebrow">Door 1 · Owner</div><div class="page-title">Blood Pressure</div>`;
 
@@ -5892,7 +5948,7 @@ async function renderPulse(){
     <div style="position:relative;z-index:1">
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;letter-spacing:1.4px;color:rgba(255,255,255,.5);font-weight:700"><span style="display:inline-flex;align-items:center;gap:6px">${ICO('activity',13,'rgba(255,255,255,.6)')}POWER ROCK · BLOOD PRESSURE</span><span>${dateStr}</span></div>
     <div style="text-align:center;padding:12px 0 2px">
-      <div style="font-size:58px;font-weight:800;line-height:1;color:${b.bright}">${rnd(s.overall)}%</div>
+      <div style="font-size:58px;font-weight:800;line-height:1;color:${b.bright}">${s.overall.toFixed(2)}%</div>
       <div style="font-size:13px;font-weight:800;letter-spacing:2px;color:${b.bright};margin-top:4px">${b.lab.toUpperCase()}</div>
     </div>
     <div style="font-size:12.5px;color:rgba(255,255,255,.78);text-align:center;line-height:1.55;margin:9px 2px 2px;padding:0 4px">${pulseNote(s)}</div>
@@ -5946,7 +6002,7 @@ async function renderFinancials(){
   });
 
   if(rows.length === 0){
-    h += `<div class="empty-state ledger-card" style="padding:40px 20px"><div class="empty-state-ico">▤</div><div class="empty-state-txt">No sites in the shared database yet.</div></div>`;
+    h += `<div class="empty-state ledger-card" style="padding:40px 20px"><div class="empty-state-ico">${ICO('layout-grid',34)}</div><div class="empty-state-txt">No sites in the shared database yet.</div></div>`;
     $('pageBody').innerHTML = h;
     return;
   }
@@ -6057,7 +6113,7 @@ function renderSplitEngine(){
 
   h += `<div class="section-lbl">Invoice log</div>`;
   if(DATA.payments.length===0){
-    h += `<div class="empty-state ledger-card" style="padding:36px 20px"><div class="empty-state-ico">◫</div><div class="empty-state-txt">No invoices logged yet.</div></div>`;
+    h += `<div class="empty-state ledger-card" style="padding:36px 20px"><div class="empty-state-ico">${ICO('inbox',34)}</div><div class="empty-state-txt">No invoices logged yet.</div></div>`;
   } else {
     [...DATA.payments].sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach(p=>{
       const s = siteById(p.siteId);
@@ -6207,7 +6263,7 @@ function openBankStatement(){
   $('siteDetailContent').innerHTML = `<div style="width:40px;height:4px;background:#e0ddd6;border-radius:2px;margin:0 auto 16px"></div>
     <div class="disp" style="font-size:17px;font-weight:800;margin-bottom:3px">Upload bank statement</div>
     <div style="font-size:11.5px;color:#8A8470;margin-bottom:14px">Export your statement as <b>CSV</b> from online banking, then choose the file here. We list the payments that aren't already in the app so you can tag each one (petrol, wages, tollgates, loan, stationery…). VAT is only claimed on items that carry it.</div>
-    <label class="cta-btn ghost" style="height:46px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0 0 6px">📄 Choose CSV statement<input id="bankcsv" type="file" accept=".csv,text/csv,text/plain" style="display:none" onchange="handleBankCsv(this)"/></label>
+    <label class="cta-btn ghost" style="height:46px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0 0 6px">${ICO('file-text',14)} Choose CSV statement<input id="bankcsv" type="file" accept=".csv,text/csv,text/plain" style="display:none" onchange="handleBankCsv(this)"/></label>
     <div id="bankUpNote" style="margin:8px 0"></div>
     <div id="bankReview"></div>
     <div id="bankStmts">${bankStatementsListHtml()}</div>
@@ -6250,7 +6306,7 @@ function bankStatementsListHtml(){
   if(!list.length) return '';
   let h=`<div class="section-lbl" style="margin-top:16px">Uploaded statements — ${list.length}</div><div class="ledger-card" style="padding:4px 14px">`;
   list.forEach(function(st){
-    h+=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #EFECE3;font-size:12px"><span style="min-width:0;word-break:break-word">📄 ${esc(st.name||'statement.csv')}<span style="color:#A39E8C"> · ${st.uploaded_at?fd(st.uploaded_at):''} · ${st.out||0} payments</span></span>${st.url?`<a href="${esc(st.url)}" target="_blank" rel="noopener" style="color:#B2342A;font-weight:700;white-space:nowrap;text-decoration:none">Open ▸</a>`:''}</div>`;
+    h+=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #EFECE3;font-size:12px"><span style="min-width:0;word-break:break-word">${ICO('file-text',14)} ${esc(st.name||'statement.csv')}<span style="color:#A39E8C"> · ${st.uploaded_at?fd(st.uploaded_at):''} · ${st.out||0} payments</span></span>${st.url?`<a href="${esc(st.url)}" target="_blank" rel="noopener" style="color:#B2342A;font-weight:700;white-space:nowrap;text-decoration:none">Open ▸</a>`:''}</div>`;
   });
   h+=`</div>`; return h;
 }
@@ -6413,7 +6469,7 @@ async function renderVAT(){
         <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #EFECE3;font-size:12.5px"><span>Tagged bank expenses — input VAT</span><span class="disp" style="font-weight:800">− ${R(bankInVat)}</span></div>
         <div style="display:flex;justify-content:space-between;padding:11px 0 6px;font-size:14px;font-weight:800"><span>${payable?'Net VAT payable':'Net VAT refund'}</span><span class="disp" style="color:${payable?'#B2342A':'#3F5A4C'}">${R(Math.abs(net))}</span></div>
       </div>`;
-    h += `<button class="cta-btn ghost" style="margin-bottom:6px" onclick="openBankStatement()">📥 Upload bank statement — tag other expenses</button>`;
+    h += `<button class="cta-btn ghost" style="margin-bottom:6px" onclick="openBankStatement()">${ICO('inbox',14)} Upload bank statement — tag other expenses</button>`;
     if(bankIn.length){
       h += `<div class="section-lbl">Tagged expenses this period — ${bankIn.length}</div><div class="ledger-card" style="padding:4px 16px;margin-bottom:14px">`;
       bankIn.slice().sort(function(a,b){ return (b.date||'')<(a.date||'')?-1:1; }).forEach(function(e){
@@ -6518,7 +6574,7 @@ function renderCalendar(){
     + `</div>`;
   h += calFreeStrip(jobs);
   h += calGrid(monthStart, jobs);
-  h += `<button class="cta-btn ghost" style="margin-top:14px" onclick="calPrint()">🖨 Print / share this month</button>`;
+  h += `<button class="cta-btn ghost" style="margin-top:14px" onclick="calPrint()">${ICO('printer',14)} Print / share this month</button>`;
   $('pageBody').innerHTML = h;
 }
 function calLegendChip(key,label,colour){
@@ -6825,7 +6881,7 @@ function teamCalc(key, teamKey){
   const doneDet=det.filter(function(d){ return d.status==='done'; });
   const openCount=det.length-doneDet.length;
   const completedNote='<div style="font-size:11px;color:#8B6B2E;background:#FBF6EC;border:1px solid #ECDFC4;border-radius:8px;padding:8px 11px;margin-bottom:10px">✓ Completed jobs only'+(openCount?' — '+openCount+' open job'+(openCount!==1?'s':'')+' left out so the figures aren’t inflated':'')+'.</div>';
-  const payHint='<div style="font-size:11px;color:#8B1A1A;background:#FBF0EE;border:1px solid #F0D9D4;border-radius:8px;padding:8px 11px;margin-bottom:10px">💵 Tap a site name or its <b>Pay</b> button to add a labour payment — it updates here and on the Sites tab.</div>';
+  const payHint='<div style="font-size:11px;color:#8B1A1A;background:#FBF0EE;border:1px solid #F0D9D4;border-radius:8px;padding:8px 11px;margin-bottom:10px">'+ICO('banknote',14)+' Tap a site name or its <b>Pay</b> button to add a labour payment — it updates here and on the Sites tab.</div>';
   if(key==='out'){
     title='Outstanding wages'; intro=payHint+'What you still owe this team = <b>agreed labour − paid</b>, across their jobs.';
     const rows=det.filter(function(d){return d.agreed>0||d.paid>0;}).map(function(d){ return `<tr>${cell(nmP(d),0)}${cell(R(d.agreed),1)}${cell(R(d.paid),1)}${cell('<b style="color:'+(d.out>0.5?'#B2342A':'#1A7A4A')+'">'+R(d.out)+'</b>',1)}</tr>`; }).join('');
@@ -6933,7 +6989,7 @@ function renderSuppliers(){
   DATA.sites.forEach(s=> (s.materialEntries||[]).forEach(i=> allInv.push({...i, siteName:s.name})) );
 
   if(allInv.length===0){
-    h += `<div class="empty-state ledger-card" style="padding:40px 20px"><div class="empty-state-ico">▣</div><div class="empty-state-txt">No supplier invoices logged yet.</div></div>`;
+    h += `<div class="empty-state ledger-card" style="padding:40px 20px"><div class="empty-state-ico">${ICO('inbox',34)}</div><div class="empty-state-txt">No supplier invoices logged yet.</div></div>`;
   } else {
     allInv.sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach(i=>{
       h += `<div class="ledger-card" style="padding:14px 16px;margin-bottom:9px">
@@ -7083,7 +7139,7 @@ async function renderInvoiceInbox(){
   let h = '';
   if(INBOX_CACHE.length === 0){
     h += `<div class="empty-state ledger-card" style="padding:40px 20px">
-      <div class="empty-state-ico">📥</div>
+      <div class="empty-state-ico">${ICO('inbox',34)}</div>
       <div class="empty-state-txt">No invoices waiting. When a supplier invoice arrives by email, it appears here for your confirmation.</div>
     </div>`;
   } else {
@@ -7120,7 +7176,7 @@ async function renderInvoiceInbox(){
         <div style="font-size:10.5px;color:#A39E8C;margin:2px 0 12px">Link this invoice to the PO you sent the supplier. No PO yet? Leave it — it'll be flagged so you can link it later.</div>
         <div style="display:flex;gap:8px">
           <button class="cta-btn" style="flex:1" onclick="confirmInboxInvoice(${idx})">✓ Confirm</button>
-          <button class="cta-btn ghost" style="flex:0 0 120px" onclick="rejectInboxInvoice(${idx})">🗑 Delete</button>
+          <button class="cta-btn ghost" style="flex:0 0 120px" onclick="rejectInboxInvoice(${idx})">${ICO('trash-2',14)} Delete</button>
         </div>
       </div>`;
     });
@@ -7200,7 +7256,7 @@ function inboxRecentHtml(){
     const dateStr = inv.invoice_date ? fd(inv.invoice_date) : (inv.processed_at?fd(inv.processed_at):'');
     const po = poForInvoiceId(inv.id);
     const poChip = po
-      ? `<span title="Linked to ${esc(po.number_str||'PO')}" style="display:inline-block;white-space:nowrap;background:#E8F3EC;border:1px solid #BFE0CB;color:#2F6B47;border-radius:6px;padding:2px 7px;font-size:9.5px;font-weight:800;margin-top:4px">🔗 ${esc(po.number_str||'PO')}</span>`
+      ? `<span title="Linked to ${esc(po.number_str||'PO')}" style="display:inline-block;white-space:nowrap;background:#E8F3EC;border:1px solid #BFE0CB;color:#2F6B47;border-radius:6px;padding:2px 7px;font-size:9.5px;font-weight:800;margin-top:4px">${ICO('link',12)} ${esc(po.number_str||'PO')}</span>`
       : `<span onclick="poLinkPicker('${inv.id}')" title="Tap to link a purchase order" style="display:inline-block;white-space:nowrap;background:#FBECEC;border:1px solid #E3C2BE;color:#B2342A;border-radius:6px;padding:2px 7px;font-size:9.5px;font-weight:800;margin-top:4px;cursor:pointer">⚠ No PO</span>`;
     h += `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #EFECE3">
       <div style="min-width:0;flex:1">
@@ -7227,7 +7283,7 @@ function inboxSetTab(tab){
 // The 📄 button opens the stored PDF. Nothing shows if no PDF was saved.
 function invoiceFileBtn(inv){
   if(inv.file_url){
-    return `<a href="${inv.file_url}" target="_blank" rel="noopener" style="display:inline-block;background:#8B1A1A;color:#fff;text-decoration:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:800">📄 Invoice</a>`;
+    return `<a href="${inv.file_url}" target="_blank" rel="noopener" style="display:inline-block;background:#8B1A1A;color:#fff;text-decoration:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:800">${ICO('file-text',14)} Invoice</a>`;
   }
   return '';
 }
@@ -7510,7 +7566,7 @@ async function renderMarketing(){
   h+=`<div class="snap-meta" style="margin-bottom:12px">${st.total} centres &amp; property groups. Work the weekly queue → offer a free assessment → win the recoat.</div>`;
   // top buttons
   h+=`<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
-    <button class="cta-btn" style="flex:1;min-width:120px;margin:0;height:44px" onclick="mktOpenPlaybook()">📖 Playbook</button>
+    <button class="cta-btn" style="flex:1;min-width:120px;margin:0;height:44px" onclick="mktOpenPlaybook()">${ICO('book-open',14)} Playbook</button>
     <button class="cta-btn ghost" style="flex:1;min-width:120px;margin:0;height:44px" onclick="mktAddContact()">+ Add centre</button>
     <button class="cta-btn ghost" style="flex:0 0 auto;margin:0;height:44px;width:52px" onclick="mktOpenSettings()" title="Settings">⚙</button>
   </div>`;
@@ -7532,7 +7588,7 @@ async function renderMarketing(){
   </div>`;
   // view toggle
   h+=`<div style="display:flex;gap:6px;margin-bottom:10px">
-    <button onclick="mktSetView('week')" style="flex:1;background:${MKT_VIEW==='week'?'#1A1A1A':'#EFECE3'};color:${MKT_VIEW==='week'?'#fff':'#1A1A1A'};border:none;border-radius:9px;padding:9px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">📌 This week</button>
+    <button onclick="mktSetView('week')" style="flex:1;background:${MKT_VIEW==='week'?'#1A1A1A':'#EFECE3'};color:${MKT_VIEW==='week'?'#fff':'#1A1A1A'};border:none;border-radius:9px;padding:9px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">${ICO('pin',14)} This week</button>
     <button onclick="mktSetView('all')" style="flex:1;background:${MKT_VIEW==='all'?'#1A1A1A':'#EFECE3'};color:${MKT_VIEW==='all'?'#fff':'#1A1A1A'};border:none;border-radius:9px;padding:9px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">All centres</button>
   </div>`;
   // search
@@ -7569,7 +7625,7 @@ function mktListTableHtml(list){
     const dot=email?'<span style="color:#3F5A4C">✉</span> ':'<span style="color:#C79A2E">✎</span> ';
     const due=c.next_action&&c.stage!=='Won'&&c.stage!=='Lost';
     return `<tr style="cursor:pointer" onclick="mktOpenDetail('${c.id}')">
-      <td class="mkc-centre">${dot}${esc(c.centre||'(unnamed)')}${due?`<div style="font-size:9px;font-weight:700;color:${c.next_action<=invToday()?'#B2342A':'#A39E8C'};margin-top:1px">↻ ${fd(c.next_action)}</div>`:''}</td>
+      <td class="mkc-centre">${dot}${esc(c.centre||'(unnamed)')}${due?`<div style="font-size:9px;font-weight:700;color:${c.next_action<=invToday()?'#B2342A':'#A39E8C'};margin-top:1px">${ICO('rotate-ccw',13)} ${fd(c.next_action)}</div>`:''}</td>
       <td>${esc(c.group||'—')}</td>
       <td>${esc(c.manager||'—')}</td>
       <td>${email?esc(email):'<span style="color:#C79A2E">needs email</span>'}</td>
@@ -7609,20 +7665,20 @@ function mktOpenDetail(id){
   h+=`<div style="font-size:11px;font-weight:800;color:#8B1A1A;letter-spacing:.4px;text-transform:uppercase;margin:4px 0 8px;padding-bottom:5px;border-bottom:1px solid #EFECE3">Send an email</div>`;
   if(em){
     h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-      <button class="cta-btn" style="flex:1;min-width:150px;margin:0" onclick="mktEmail('${c.id}','intro')">✉ Free-assessment offer</button>
-      <button class="cta-btn ghost" style="flex:1;min-width:130px;margin:0" onclick="mktEmail('${c.id}','follow1')">↻ Follow-up</button>
+      <button class="cta-btn" style="flex:1;min-width:150px;margin:0" onclick="mktEmail('${c.id}','intro')">${ICO('mail',14)} Free-assessment offer</button>
+      <button class="cta-btn ghost" style="flex:1;min-width:130px;margin:0" onclick="mktEmail('${c.id}','follow1')">${ICO('rotate-ccw',13)} Follow-up</button>
     </div>
-    <button class="cta-btn ghost" style="margin-bottom:6px" onclick="mktShareProfile('${c.id}')">📎 Share with profile attached (phone)</button>
-    <div style="font-size:10.5px;color:#A39E8C;margin-bottom:12px">✉ opens your email with the message + profile link ready — you review and send. 📎 (on a phone) attaches the actual profile PDF via your share sheet.</div>`;
+    <button class="cta-btn ghost" style="margin-bottom:6px" onclick="mktShareProfile('${c.id}')">${ICO('paperclip',14)} Share with profile attached (phone)</button>
+    <div style="font-size:10.5px;color:#A39E8C;margin-bottom:12px">${ICO('mail',14)} opens your email with the message + profile link ready — you review and send. 📎 (on a phone) attaches the actual profile PDF via your share sheet.</div>`;
   } else {
     h+=`<div style="font-size:11.5px;color:#C08A00;margin-bottom:12px">Add a manager or ops email above to send the offer. Tip: check the centre's website “Centre Management” page or LinkedIn.</div>`;
   }
   h+=`<div style="display:flex;gap:8px;margin-bottom:8px">
     <button class="cta-btn ghost" style="flex:1;margin:0" onclick="mktMarkContacted('${c.id}')">✓ Contacted</button>
-    <button class="cta-btn ghost" style="flex:1;margin:0" onclick="mktGotReply('${c.id}')">💬 Got a reply</button>
+    <button class="cta-btn ghost" style="flex:1;margin:0" onclick="mktGotReply('${c.id}')">${ICO('message-circle',14)} Got a reply</button>
   </div>`;
   h+=`<button class="cta-btn" onclick="mktSaveDetail('${c.id}')">Save changes</button>`;
-  h+=`<button class="cta-btn ghost" style="margin-top:8px;color:#B2342A" onclick="mktDelete('${c.id}')">🗑 Delete</button>`;
+  h+=`<button class="cta-btn ghost" style="margin-top:8px;color:#B2342A" onclick="mktDelete('${c.id}')">${ICO('trash-2',14)} Delete</button>`;
   h+=`<button class="cta-btn ghost" style="margin-top:8px" onclick="closeModal('modalSiteDetail')">Close</button>`;
   $('siteDetailContent').innerHTML=h;
   openModal('modalSiteDetail');
@@ -7705,7 +7761,7 @@ function mktOpenSettings(){
       <div style="font-size:10.5px;color:#A39E8C;margin-top:4px">Outlook/Gmail web use whichever account you're logged into in the browser — log in as <b>ferdi@powerrock.co.za</b> once and every email sends from there.</div></div>
     <div style="font-size:11px;font-weight:800;color:#8B1A1A;letter-spacing:.4px;text-transform:uppercase;margin:4px 0 8px;padding-bottom:5px;border-bottom:1px solid #EFECE3">Corporate profile</div>
     ${g.profile?`<div style="font-size:11.5px;color:#2F6B47;margin-bottom:6px">✓ Profile loaded — <a href="${esc(g.profile)}" target="_blank" rel="noopener" style="color:#B2342A;font-weight:700">view</a>. Its link is added to every email.</div>`:`<div style="font-size:11.5px;color:#C08A00;margin-bottom:6px">No profile yet.</div>`}
-    <label class="cta-btn ghost" style="height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0 0 14px">📄 ${g.profile?'Replace':'Upload'} profile PDF<input id="mks_profile" type="file" accept="application/pdf,.pdf" style="display:none" onchange="mktUploadProfile(this)"/></label>
+    <label class="cta-btn ghost" style="height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0 0 14px">${ICO('file-text',14)} ${g.profile?'Replace':'Upload'} profile PDF<input id="mks_profile" type="file" accept="application/pdf,.pdf" style="display:none" onchange="mktUploadProfile(this)"/></label>
     <div id="mks_profstatus" style="margin:-8px 0 12px"></div>
     <button class="cta-btn" onclick="mktSaveSettings()">Save settings</button>
     <button class="cta-btn ghost" style="margin-top:8px" onclick="closeModal('modalSiteDetail')">Close</button>`;
@@ -7800,7 +7856,7 @@ function mktOpenPlaybook(){
   ov.style.cssText='position:fixed;inset:0;z-index:1200;background:#F2EFE8;overflow-y:auto;-webkit-overflow-scrolling:touch';
   ov.innerHTML=`<div style="position:sticky;top:0;background:#1A1A1A;display:flex;gap:8px;padding:10px 12px;z-index:2">
       <button onclick="document.getElementById('mktPlaybook').remove()" style="background:#fff;color:#1A1A1A;border:none;border-radius:22px;padding:9px 16px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer">← Back</button>
-      <button onclick="mktDownloadPlaybook(this)" style="background:#8B1A1A;color:#fff;border:none;border-radius:22px;padding:9px 16px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer">⬇ Download PDF</button>
+      <button onclick="mktDownloadPlaybook(this)" style="background:#8B1A1A;color:#fff;border:none;border-radius:22px;padding:9px 16px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer">${ICO('download',14)} Download PDF</button>
     </div>
     <div style="padding:16px">${mktPlaybookInner()}</div>`;
   document.body.appendChild(ov);
@@ -7989,7 +8045,7 @@ function henkChaseChip(s){
   return `<span onclick="chaseLeader('${s.team_leader}', '${jsAttr(s.name || '')}')"
     title="${has ? 'Chase on WhatsApp' : 'No WhatsApp number saved yet'}"
     style="background:#fff;border:1.5px solid #D4A55A;border-radius:20px;padding:4px 10px;font-size:12px;font-weight:700;color:#9C6000;cursor:pointer;display:inline-flex;align-items:center;gap:5px">
-    ${henkLeaderName(s.team_leader)}<span style="font-size:11px;opacity:${has?'1':'0.35'}">💬</span></span>`;
+    ${henkLeaderName(s.team_leader)}<span style="font-size:11px;opacity:${has?'1':'0.35'}">${ICO('message-circle',13)}</span></span>`;
 }
 
 // Material spend per site comes from captured invoices. Until invoices live in
@@ -8018,7 +8074,7 @@ function todaysReportsBoxesHtml(active, todays){
   return `<div class="section-lbl" style="margin-top:0">Today's reports</div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:18px">
     <div style="background:${waiting.length?'#FFF3E0':'#F7F6F3'};border:1px solid ${waiting.length?'#D4A55A':'#E6E2D8'};border-radius:10px;padding:13px 15px">
-      <div style="font-size:10.5px;font-weight:800;color:${waiting.length?'#9C6000':'#A39E8C'};letter-spacing:1px;margin-bottom:9px">⏳ STILL OUTSTANDING (${waiting.length})</div>
+      <div style="font-size:10.5px;font-weight:800;color:${waiting.length?'#9C6000':'#A39E8C'};letter-spacing:1px;margin-bottom:9px">${ICO('clock',13)} STILL OUTSTANDING (${waiting.length})</div>
       ${waiting.length
         ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${waiting.map(function(s){ return henkChaseChip(s); }).join('')}</div>`
         : `<div style="font-size:12px;color:#A39E8C">Nobody — everyone is in</div>`}
@@ -8030,7 +8086,7 @@ function todaysReportsBoxesHtml(active, todays){
             const u = todays.find(function(x){ return x.site_id === s.id; });
             const nm = henkLeaderName(s.team_leader);
             return u
-              ? `<span onclick="viewUpdate('${u.id}')" title="Open ${nm}'s report" style="background:#fff;border:1.5px solid #3F5A4C;border-radius:20px;padding:4px 11px;font-size:12px;font-weight:700;color:#3F5A4C;cursor:pointer;display:inline-flex;align-items:center;gap:5px">${nm}<span style="font-size:11px;opacity:.7">📄</span></span>`
+              ? `<span onclick="viewUpdate('${u.id}')" title="Open ${nm}'s report" style="background:#fff;border:1.5px solid #3F5A4C;border-radius:20px;padding:4px 11px;font-size:12px;font-weight:700;color:#3F5A4C;cursor:pointer;display:inline-flex;align-items:center;gap:5px">${nm}<span style="font-size:11px;opacity:.7">${ICO('file-text',12)}</span></span>`
               : chip(nm, '#3F5A4C');
           }).join('')}</div>`
         : `<div style="font-size:12px;color:#A39E8C">Nobody yet</div>`}
@@ -8057,7 +8113,7 @@ async function renderHenkOverview(){
 
   if(!active.length){
     h += `<div class="empty-state ledger-card" style="padding:40px 20px">
-      <div class="empty-state-ico">▦</div>
+      <div class="empty-state-ico">${ICO('layout-grid',34)}</div>
       <div class="empty-state-txt">No active sites yet.<br/>Add one on the Sites &amp; Labour tab.</div>
     </div>`;
     body.innerHTML = h;
@@ -8140,7 +8196,7 @@ async function renderHenkSites(){
 function duPaintSitesHome(){
   let h = `<div style="display:flex;gap:10px;margin-bottom:18px">
     <button onclick="openAddSite()" style="flex:1;background:#1FA24C;color:#fff;border:none;border-radius:12px;padding:14px 10px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer;box-shadow:0 2px 8px rgba(31,162,76,0.28)">＋ Add new site</button>
-    <button onclick="duGo('archive')" style="flex:1;background:#8B1A1A;color:#fff;border:none;border-radius:12px;padding:14px 10px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer;box-shadow:0 2px 8px rgba(139,26,26,0.28)">📁 Site archives</button>
+    <button onclick="duGo('archive')" style="flex:1;background:#8B1A1A;color:#fff;border:none;border-radius:12px;padding:14px 10px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer;box-shadow:0 2px 8px rgba(139,26,26,0.28)">${ICO('folder',14)} Site archives</button>
   </div>`;
   // Today's reports — same outstanding / submitted view as Henk's Overview; tap a
   // submitted leader to open the full daily report.
@@ -8622,7 +8678,7 @@ function openSiteInfo(siteId, canEdit, editing){
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:14px">
       <div><div class="disp" style="font-size:17px;font-weight:800">${s.name||'Site information'}</div>
         <div style="font-size:11.5px;color:#8A8470;margin-top:2px">${editing ? 'Editing — change anything, then Save' : 'Site information'}</div></div>
-      ${canEdit && !editing ? `<button onclick="openSiteInfo('${siteId}', true, true)" style="background:#1A1A1A;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">✎ Edit</button>` : ''}
+      ${canEdit && !editing ? `<button onclick="openSiteInfo('${siteId}', true, true)" style="background:#1A1A1A;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">${ICO('pencil',14)} Edit</button>` : ''}
     </div>`;
 
   // Documents block — spec, quotation, guarantee are PDFs. Open (always);
@@ -8932,14 +8988,14 @@ function paintSiteSummaryBody(){
   h += `<div style="margin-bottom:16px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
       <div class="disp" style="font-size:21px;font-weight:800;color:#1A1A1A;line-height:1.2">${s.name}</div>
-      ${owner ? `<button onclick="openSiteInfo('${s.id}', true, true)" style="flex:0 0 auto;background:#1A1A1A;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">✎ Edit details</button>` : ''}
+      ${owner ? `<button onclick="openSiteInfo('${s.id}', true, true)" style="flex:0 0 auto;background:#1A1A1A;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">${ICO('pencil',14)} Edit details</button>` : ''}
     </div>
     <div style="font-size:12px;color:#8A8470;margin-top:3px">${s.client||'No client'} · ${leaderName}</div>
     <div style="font-size:11.5px;color:#8A8470;margin-top:2px">${datesLine}</div>
     ${s.status!=='done' ? `<button onclick="siteToggleUpcoming('${s.id}',${notStarted?'false':'true'})" style="margin-top:8px;background:${notStarted?'#1FA24C':'#F0EEE6'};color:${notStarted?'#fff':'#5C5748'};border:none;border-radius:8px;padding:7px 13px;font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer">${notStarted?'▶ Start this site now':'⏸ Mark as not started (upcoming)'}</button>` : ''}
     ${(function(){ const dd=s.details||{}; const poN=(dd.purchase_orders||[]).length, invN=(dd.invoices||[]).length;
       const bits=[]; if(dd.quote_url) bits.push('quotation ✓'); if(poN) bits.push(poN+' purchase order'+(poN!==1?'s':'')); if(invN) bits.push(invN+' invoice'+(invN!==1?'s':''));
-      return (owner && bits.length) ? `<div style="font-size:11px;color:#1A7A4A;font-weight:800;margin-top:5px">🧾 On file for invoicing: ${bits.join(' · ')} — tap “💵 Invoice client”</div>` : ''; })()}
+      return (owner && bits.length) ? `<div style="font-size:11px;color:#1A7A4A;font-weight:800;margin-top:5px">${ICO('file-text',13)} On file for invoicing: ${bits.join(' · ')} — tap “💵 Invoice client”</div>` : ''; })()}
   </div>`;
 
   // ── LIVE SNAPSHOT HEADLINE ──  (profit/net/margin/targets/complete = OWNER ONLY; Henk sees a plain status)
@@ -8969,7 +9025,7 @@ function paintSiteSummaryBody(){
           <button onclick="reopenProject('${s.id}')" style="background:none;border:1px solid rgba(255,255,255,0.3);color:#fff;border-radius:7px;padding:5px 11px;font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit">Reopen</button>
         </div>`
       : (notStarted
-        ? `<div style="margin-top:14px;background:rgba(229,185,107,0.15);border:1px solid rgba(229,185,107,0.5);border-radius:10px;padding:11px 14px;font-size:12px;font-weight:700;color:#E5B96B">⏳ Registered early for the deposit invoice. The team starts ${startTxt} — day counting &amp; costings begin then. You can still invoice the deposit above.</div>`
+        ? `<div style="margin-top:14px;background:rgba(229,185,107,0.15);border:1px solid rgba(229,185,107,0.5);border-radius:10px;padding:11px 14px;font-size:12px;font-weight:700;color:#E5B96B">${ICO('clock',13)} Registered early for the deposit invoice. The team starts ${startTxt} — day counting &amp; costings begin then. You can still invoice the deposit above.</div>`
         : `<div style="margin-top:14px">
           <div style="font-size:11.5px;font-weight:700;color:rgba(255,255,255,0.65);margin-bottom:9px">Started ${s.started?fd(s.started):'—'} → still running</div>
           <button onclick="openCompleteProject('${s.id}')" style="width:100%;background:#B2342A;color:#fff;border:none;border-radius:10px;padding:13px;font-size:13.5px;font-weight:800;letter-spacing:0.4px;cursor:pointer;font-family:inherit">✓ PROJECT COMPLETE</button>
@@ -8978,14 +9034,14 @@ function paintSiteSummaryBody(){
       <div class="disp" style="font-size:22px;font-weight:800;color:#fff;line-height:1.15">${notStarted ? (futureStart ? ('Starts '+startTxt) : 'Upcoming — not started') : (s.status==='done' ? 'Completed' : ('Day '+days+' on site'))}</div>
       <div style="font-size:11.5px;color:rgba(255,255,255,0.65);margin-top:6px">${s.status==='done' ? ('Started '+(s.started?fd(s.started):'—')+' → Completed '+(s.end_date?fd(s.end_date):'—')) : (notStarted ? (futureStart?('Team starts in '+untilStart+' day'+(untilStart!==1?'s':'')):'Not started yet') : ('Started '+(s.started?fd(s.started):'—')+' · still running'))}</div>
     </div>`;
-  const invBtn = owner ? `<button onclick="openSitePOs('${s.id}')" style="background:rgba(26,122,74,0.28);color:#fff;border:1px solid rgba(120,220,160,0.5);border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">💵 Invoice client${sitePOs(s).length?' ('+sitePOs(s).length+' PO)':''}</button>` : '';
+  const invBtn = owner ? `<button onclick="openSitePOs('${s.id}')" style="background:rgba(26,122,74,0.28);color:#fff;border:1px solid rgba(120,220,160,0.5);border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">${ICO('banknote',14)} Invoice client${sitePOs(s).length?' ('+sitePOs(s).length+' PO)':''}</button>` : '';
   h += `<div style="background:#242424;border-radius:14px;padding:18px;margin-bottom:16px;color:#fff">
     <div style="margin-bottom:10px">
       <div style="font-size:10px;font-weight:800;letter-spacing:1.4px;color:rgba(255,255,255,0.5);text-transform:uppercase;margin-bottom:10px">${owner ? 'Live snapshot — profit per day on site' : 'Site snapshot'}</div>
       <div style="display:flex;gap:7px;flex-wrap:wrap">
         ${invBtn}
-        <button onclick="summaryInvoices('${s.id}')" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.25);border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">📄 Supplier invoices</button>
-        <button onclick="openSiteDocs('${s.id}')" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.25);border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">📄 Documents</button>
+        <button onclick="summaryInvoices('${s.id}')" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.25);border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">${ICO('file-text',14)} Supplier invoices</button>
+        <button onclick="openSiteDocs('${s.id}')" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.25);border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">${ICO('file-text',14)} Documents</button>
       </div>
     </div>
     ${owner ? midOwner : midHenk}
@@ -9101,7 +9157,7 @@ function siteSummaryPhotosHtml(s){
   } else {
     h += `<div style="font-size:12px;color:#A39E8C;padding:4px 0 12px">No site photos yet.</div>`;
   }
-  h += `<label class="cta-btn ghost" style="height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0">📷 Add site photos<input type="file" accept="image/*" multiple style="display:none" onchange="uploadSitePhotos('${s.id}',this)"/></label>
+  h += `<label class="cta-btn ghost" style="height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0">${ICO('camera',14)} Add site photos<input type="file" accept="image/*" multiple style="display:none" onchange="uploadSitePhotos('${s.id}',this)"/></label>
     </div>`;
   return h;
 }
@@ -9234,7 +9290,7 @@ function siteProductsHtml(){
   let h = `<div style="width:40px;height:4px;background:#e0ddd6;border-radius:2px;margin:0 auto 16px"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:3px">
       <div class="disp" style="font-size:17px;font-weight:800">Products bought</div>
-      ${groups.length ? `<button onclick="shareSiteProducts()" style="background:#25D366;color:#fff;border:none;border-radius:20px;padding:8px 15px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">📲 Share</button>` : ''}
+      ${groups.length ? `<button onclick="shareSiteProducts()" style="background:#25D366;color:#fff;border:none;border-radius:20px;padding:8px 15px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">${ICO('share-2',14)} Share</button>` : ''}
     </div>
     <div style="font-size:11.5px;color:#8A8470;margin-bottom:16px">${st.siteName} · every product from this site's invoices, boxed together (quantities only).</div>`;
   if(!groups.length){
@@ -9249,10 +9305,10 @@ function siteProductsHtml(){
         </div>
         <button onclick="editSiteProductQty('${a}','${c}','${u}')" title="Edit quantity" style="background:none;border:none;font-size:13.5px;font-weight:800;color:#1A1A1A;cursor:pointer;white-space:nowrap;font-family:inherit;padding:2px 2px;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px">${siteProductQtyStr(g)}</button>
         <button onclick="editSiteProduct('${a}','${c}')" title="Rename product" style="background:none;border:none;font-size:14px;cursor:pointer;flex:0 0 auto;padding:2px 3px">✏️</button>
-        <button onclick="deleteSiteProduct('${a}','${c}','${u}')" title="Delete this line" style="background:none;border:none;font-size:14px;cursor:pointer;flex:0 0 auto;padding:2px 3px;color:#C4A0A0">🗑</button>
+        <button onclick="deleteSiteProduct('${a}','${c}','${u}')" title="Delete this line" style="background:none;border:none;font-size:14px;cursor:pointer;flex:0 0 auto;padding:2px 3px;color:#C4A0A0">${ICO('trash-2',16)}</button>
       </div>`;
     });
-    h += `<div style="font-size:10.5px;color:#A39E8C;padding:8px 0;line-height:1.6">Tap the <b>quantity</b> to correct it, <b>✏️</b> to rename the product (merges typos/variants), or <b>🗑</b> to delete a duplicate line. Names & quantities only — invoice totals and money never change.</div></div>`;
+    h += `<div style="font-size:10.5px;color:#A39E8C;padding:8px 0;line-height:1.6">Tap the <b>quantity</b> to correct it, <b>✏️</b> to rename the product (merges typos/variants), or <b>${ICO('trash-2',16)}</b> to delete a duplicate line. Names & quantities only — invoice totals and money never change.</div></div>`;
   }
   h += `<button class="cta-btn ghost" onclick="closeModal('modalSiteDetail')">Close</button>`;
   return h;
@@ -9369,7 +9425,7 @@ function summaryInvoicesHtml(){
   const invs = (SUMMARY.invoices||[]).slice().sort(function(a,b){ return String(a.invoice_date).localeCompare(String(b.invoice_date)); });   // oldest first
   let h = `<div style="width:40px;height:4px;background:#e0ddd6;border-radius:2px;margin:0 auto 16px"></div>
     <div class="disp" style="font-size:17px;font-weight:800;margin-bottom:3px">Site invoices</div>
-    <div style="font-size:11.5px;color:#8A8470;margin-bottom:16px">${invs.length} invoice${invs.length!==1?'s':''} · ${R(sumMaterialActual())} total, oldest first. Tap one to rename its line items, <b>📄 Invoice</b> to open the PDF, <b>↪ Move</b> to send it to the right site, or 🗑 to remove it from this site's material.</div>`;
+    <div style="font-size:11.5px;color:#8A8470;margin-bottom:16px">${invs.length} invoice${invs.length!==1?'s':''} · ${R(sumMaterialActual())} total, oldest first. Tap one to rename its line items, <b>${ICO('file-text',14)} Invoice</b> to open the PDF, <b>↪ Move</b> to send it to the right site, or 🗑 to remove it from this site's material.</div>`;
   if(!invs.length){
     h += `<div style="font-size:12.5px;color:#A39E8C;padding:10px 0 16px">No invoices captured for this site yet. They arrive here once a supplier invoice is confirmed in the Invoice Inbox.</div>`;
   } else {
@@ -9382,9 +9438,9 @@ function summaryInvoicesHtml(){
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:3px">
           <div style="font-size:11px;color:#8A8470;min-width:0">${iv.invoice_date?fd(iv.invoice_date):'no date'}${iv.invoice_number?' · '+iv.invoice_number:''} · ${(iv.line_items||[]).length} line item${(iv.line_items||[]).length!==1?'s':''}</div>
           <div style="display:flex;align-items:center;gap:14px;flex:0 0 auto">
-            ${iv.file_url?`<a href="${iv.file_url}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:#8B1A1A;font-size:11.5px;font-weight:800;text-decoration:none;white-space:nowrap">📄 Invoice</a>`:''}
+            ${iv.file_url?`<a href="${iv.file_url}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:#8B1A1A;font-size:11.5px;font-weight:800;text-decoration:none;white-space:nowrap">${ICO('file-text',14)} Invoice</a>`:''}
             <button onclick="event.stopPropagation();moveSiteInvoice('${iv.id}')" style="background:none;border:none;color:#2c5f8a;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">↪ Move</button>
-            <button onclick="event.stopPropagation();deleteSiteInvoice('${iv.id}')" style="background:none;border:none;color:#B2342A;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">🗑 Remove</button>
+            <button onclick="event.stopPropagation();deleteSiteInvoice('${iv.id}')" style="background:none;border:none;color:#B2342A;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">${ICO('trash-2',14)} Remove</button>
           </div>
         </div>
       </div>`;
@@ -9548,13 +9604,13 @@ function sitePOsHtml(){
   const grey=function(t){ return '<span style="color:#A39E8C">'+t+'</span>'; };
   const docRow=function(icon,label,on,detail){ return '<div style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:12px;line-height:1.5"><span style="flex:0 0 auto">'+icon+'</span><div style="flex:1;min-width:0"><b style="color:'+(on?'#1A7A4A':'#8A8470')+'">'+label+':</b> '+detail+'</div></div>'; };
   const onFile = `<div style="background:#fff;border:1px solid #EFECE3;border-radius:12px;padding:11px 14px;margin-bottom:12px">
-    <div style="font-size:10px;font-weight:800;letter-spacing:.05em;color:#A39E8C;margin-bottom:6px">📁 ON FILE FOR THIS SITE</div>
-    ${docRow('📄','Quotation',hasQuote, hasQuote ? ('✓ '+esc(d.quote_name||'on file')+(extraQ?(' <span style="color:#8A8470">(+'+extraQ+' more)</span>'):'')+(d.quote_url?' · <a href="'+d.quote_url+'" target="_blank" style="color:#2c5f8a;font-weight:800">view</a>':'')) : grey('none uploaded yet'))}
-    ${docRow('📎','Purchase order',hasPO, hasPO ? ('✓ '+pos.length+' on file · '+pos.map(function(p){return 'Order '+esc(p.order_nr||'—');}).join(', ')) : grey('none uploaded yet'))}
-    ${docRow('🧾','Invoices',hasInv, hasInv ? (liveInvs.length+' created · <b>'+pctInv+'%</b> of contract invoiced · last '+esc(liveInvs[0].number_str||'')) : grey('none yet'))}
+    <div style="font-size:10px;font-weight:800;letter-spacing:.05em;color:#A39E8C;margin-bottom:6px">${ICO('folder',13)} ON FILE FOR THIS SITE</div>
+    ${docRow(ICO('file-text',15),'Quotation',hasQuote, hasQuote ? ('✓ '+esc(d.quote_name||'on file')+(extraQ?(' <span style="color:#8A8470">(+'+extraQ+' more)</span>'):'')+(d.quote_url?' · <a href="'+d.quote_url+'" target="_blank" style="color:#2c5f8a;font-weight:800">view</a>':'')) : grey('none uploaded yet'))}
+    ${docRow(ICO('paperclip',15),'Purchase order',hasPO, hasPO ? ('✓ '+pos.length+' on file · '+pos.map(function(p){return 'Order '+esc(p.order_nr||'—');}).join(', ')) : grey('none uploaded yet'))}
+    ${docRow(ICO('file-text',15),'Invoices',hasInv, hasInv ? (liveInvs.length+' created · <b>'+pctInv+'%</b> of contract invoiced · last '+esc(liveInvs[0].number_str||'')) : grey('none yet'))}
   </div>`;
   const recMsg={
-    po:'👉 A purchase order is already on file. Scroll down to the order below and tap <b>💵 Create invoice</b> — don’t upload the PO again.',
+    po:'👉 A purchase order is already on file. Scroll down to the order below and tap <b>'+ICO('banknote',14)+' Create invoice</b> — don’t upload the PO again.',
     dup:'👉 You’ve already invoiced this site. For the next payment, use <b>Duplicate deposit invoice</b> below.',
     quote:'👉 The quotation is on file. Tap <b>Upload Quotation &amp; create tax invoice</b> — it invoices from the quote already on file, you don’t upload it again.',
     upload:'👉 Nothing uploaded yet. Start by uploading the <b>Quotation</b> (or capture a <b>Purchase Order</b>).',
@@ -9566,11 +9622,11 @@ function sitePOsHtml(){
     <div style="font-size:11.5px;color:#8A8470;margin-bottom:14px">${s.name||''} · choose how you're invoicing this client.</div>
     ${onFile}
     ${recBanner}
-    ${startBlock(`renderPOEditor('${s.id}')`, '📎', 'Upload Purchase Order &amp; create tax invoice', 'Capture a PO (with its file) and invoice a % of it'+(hasPO?' · ⚠ a PO is already on file below':''), '#8B1A1A')}
-    ${startBlock(`renderInvoiceEditor('${s.id}')`, '📄', 'Upload Quotation &amp; create tax invoice', 'Invoice from the quotation / contract total'+(hasQuote?' · on file ✓':''), '#1A7A4A', rec==='quote'||rec==='upload')}
-    ${startBlock(`createManualInvoice('${s.id}')`, '✎', 'Create tax invoice manually', 'Type the client, description and amount yourself', '#2c5f8a')}
-    ${startBlock(`renderInvoiceFromPast('${s.id}')`, '📋', 'Same client, new site — copy a past invoice', 'Reuse a previous invoice’s details; just set the new site, order &amp; amount', '#6B4FA3')}
-    ${invs.length ? startBlock(`renderDuplicateInvoice('${s.id}')`, '📑', 'Duplicate deposit invoice', 'Copy this site’s deposit invoice for the next payment — adjust the % &amp; add line items', '#B8862F', rec==='dup') : ''}
+    ${startBlock(`renderPOEditor('${s.id}')`, ICO('paperclip',18), 'Upload Purchase Order &amp; create tax invoice', 'Capture a PO (with its file) and invoice a % of it'+(hasPO?' · ⚠ a PO is already on file below':''), '#8B1A1A')}
+    ${startBlock(`renderInvoiceEditor('${s.id}')`, ICO('file-text',18), 'Upload Quotation &amp; create tax invoice', 'Invoice from the quotation / contract total'+(hasQuote?' · on file ✓':''), '#1A7A4A', rec==='quote'||rec==='upload')}
+    ${startBlock(`createManualInvoice('${s.id}')`, ICO('pencil',18), 'Create tax invoice manually', 'Type the client, description and amount yourself', '#2c5f8a')}
+    ${startBlock(`renderInvoiceFromPast('${s.id}')`, ICO('clipboard',18), 'Same client, new site — copy a past invoice', 'Reuse a previous invoice’s details; just set the new site, order &amp; amount', '#6B4FA3')}
+    ${invs.length ? startBlock(`renderDuplicateInvoice('${s.id}')`, ICO('file-text',18), 'Duplicate deposit invoice', 'Copy this site’s deposit invoice for the next payment — adjust the % &amp; add line items', '#B8862F', rec==='dup') : ''}
     <div style="height:6px"></div>`;
   if(pos.length){
     h += `<div style="font-size:11px;font-weight:800;letter-spacing:.05em;color:#A39E8C;margin:2px 0 8px">PURCHASE ORDERS</div>`;
@@ -9582,13 +9638,13 @@ function sitePOsHtml(){
           <div class="disp" style="font-weight:800;font-size:14px;white-space:nowrap">${R(total)} <span style="font-size:10px;font-weight:600;color:#A39E8C">ex VAT</span></div>
         </div>
         <div style="font-size:11.5px;color:#8A8470;margin-top:3px">${esc(recClient(po)||'')}${po.project_ref?' · '+esc(po.project_ref):''}</div>
-        <div style="font-size:11px;color:#8A8470;margin-top:2px">${po.po_date?fd(po.po_date):'no date'} · invoiced ${pct}%${po.file_url?` · <a href="${po.file_url}" target="_blank" style="color:#2c5f8a">📄 view PO</a>`:''}</div>
+        <div style="font-size:11px;color:#8A8470;margin-top:2px">${po.po_date?fd(po.po_date):'no date'} · invoiced ${pct}%${po.file_url?` · <a href="${po.file_url}" target="_blank" style="color:#2c5f8a">${ICO('file-text',14)} view PO</a>`:''}</div>
         <div style="display:flex;gap:14px;margin-top:9px;flex-wrap:wrap;align-items:center">
           ${pct>=100
             ? `<span style="color:#1A7A4A;font-size:11.5px;font-weight:800">✓ Fully invoiced</span>`
-            : `<button onclick="renderInvoiceEditor('${s.id}','${po.id}')" style="background:#1A7A4A;border:none;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit;padding:6px 12px;border-radius:7px">💵 Create invoice${pct>0?' ('+(100-pct)+'% left)':''}</button>`}
-          <button onclick="renderPOEditor('${s.id}','${po.id}')" style="background:none;border:none;color:#2c5f8a;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit">✎ Edit</button>
-          <button onclick="deletePO('${s.id}','${po.id}')" style="background:none;border:none;color:#B2342A;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit">🗑 Remove</button>
+            : `<button onclick="renderInvoiceEditor('${s.id}','${po.id}')" style="background:#1A7A4A;border:none;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit;padding:6px 12px;border-radius:7px">${ICO('banknote',14)} Create invoice${pct>0?' ('+(100-pct)+'% left)':''}</button>`}
+          <button onclick="renderPOEditor('${s.id}','${po.id}')" style="background:none;border:none;color:#2c5f8a;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit">${ICO('pencil',14)} Edit</button>
+          <button onclick="deletePO('${s.id}','${po.id}')" style="background:none;border:none;color:#B2342A;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit">${ICO('trash-2',14)} Remove</button>
         </div>
       </div>`;
     });
@@ -9603,14 +9659,14 @@ function sitePOsHtml(){
         </div>
         <div style="font-size:11.5px;color:#8A8470;margin-top:3px">${esc(recClient(iv)||'')}${iv.pct?' · '+Math.round(iv.pct)+'%':''}${iv.date?' · '+fd(iv.date):''}</div>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:11px">
-          <button onclick="renderInvoiceEditor('${s.id}',${iv.po_id?`'${iv.po_id}'`:'null'},'${iv.id}')" style="${actBtn}">✎ Edit</button>
+          <button onclick="renderInvoiceEditor('${s.id}',${iv.po_id?`'${iv.po_id}'`:'null'},'${iv.id}')" style="${actBtn}">${ICO('pencil',14)} Edit</button>
           <button onclick="togglePaidInvoice('${s.id}','${iv.id}')" style="${actBtn};color:${iv.paid?'#C08A00':'#1A7A4A'}">${iv.paid?'↺ Unpaid':'✓ Paid'}</button>
-          <button onclick="viewInvoice('${s.id}','${iv.id}')" style="${actBtn}">👁 Open</button>
-          <button onclick="copyInvoice('${s.id}','${iv.id}')" style="${actBtn}">📋 Copy</button>
-          <button onclick="shareInvoice('${s.id}','${iv.id}')" style="${actBtn}">📤 Share</button>
-          <button onclick="redownloadInvoice('${s.id}','${iv.id}')" style="${actBtn}">⬇ PDF</button>
-          <button onclick="redownloadInvoiceWord('${s.id}','${iv.id}')" style="${actBtn}">📄 Word</button>
-          <button onclick="deleteInvoice('${s.id}','${iv.id}')" style="${actBtn};color:#B2342A">🗑 Remove</button>
+          <button onclick="viewInvoice('${s.id}','${iv.id}')" style="${actBtn}">${ICO('eye',14)} Open</button>
+          <button onclick="copyInvoice('${s.id}','${iv.id}')" style="${actBtn}">${ICO('clipboard',14)} Copy</button>
+          <button onclick="shareInvoice('${s.id}','${iv.id}')" style="${actBtn}">${ICO('share-2',14)} Share</button>
+          <button onclick="redownloadInvoice('${s.id}','${iv.id}')" style="${actBtn}">${ICO('download',14)} PDF</button>
+          <button onclick="redownloadInvoiceWord('${s.id}','${iv.id}')" style="${actBtn}">${ICO('file-text',14)} Word</button>
+          <button onclick="deleteInvoice('${s.id}','${iv.id}')" style="${actBtn};color:#B2342A">${ICO('trash-2',14)} Remove</button>
         </div>
       </div>`;
     });
@@ -9743,11 +9799,11 @@ function renderPOEditor(siteId, poId){
     <div class="disp" style="font-size:17px;font-weight:800;margin-bottom:3px">${po?'Edit':'Add'} purchase order</div>
     <div style="font-size:11.5px;color:#8A8470;margin-bottom:14px">${s.name||''}</div>
     <div style="background:#1A7A4A;border-radius:12px;padding:14px 15px;margin-bottom:16px">
-      <div style="font-size:12.5px;font-weight:800;color:#fff;margin-bottom:4px">📎 Upload the PO — I'll read the details in</div>
+      <div style="font-size:12.5px;font-weight:800;color:#fff;margin-bottom:4px">${ICO('paperclip',14)} Upload the PO — I'll read the details in</div>
       <div style="font-size:11px;color:rgba(255,255,255,0.85);margin-bottom:10px">Pick the client's PO (PDF) and the order number, client, VAT, reference &amp; total fill in below automatically. Then just check them.</div>
       <label style="display:block;background:#fff;color:#1A1A1A;border-radius:8px;padding:11px 12px;font-size:13px;font-weight:800;text-align:center;cursor:pointer">Choose PO file (PDF or photo)
         <input type="file" id="po_file" accept=".pdf,image/*" onchange="handlePOFile(this)" style="display:none"/></label>
-      <div id="po_file_note" style="font-size:11px;color:rgba(255,255,255,0.9);margin-top:8px">${v.file_url?`Current: <a href="${v.file_url}" target="_blank" style="color:#fff;font-weight:800">📄 ${esc(v.file_name||'view')}</a> — choose a new file to replace.`:'No file chosen yet.'}</div>
+      <div id="po_file_note" style="font-size:11px;color:rgba(255,255,255,0.9);margin-top:8px">${v.file_url?`Current: <a href="${v.file_url}" target="_blank" style="color:#fff;font-weight:800">${ICO('file-text',14)} ${esc(v.file_name||'view')}</a> — choose a new file to replace.`:'No file chosen yet.'}</div>
     </div>
     ${fld('Order number','po_order',v.order_nr,'e.g. 140557')}
     ${fld('Client name','po_client',v.client_name,'e.g. Leopont 213 Properties (Pty) Ltd')}
@@ -9986,13 +10042,13 @@ function renderInvoiceEditor(siteId, poId, invId, manual){
   const isGen = !!(d && d.is_general);
   // Quotation strip (no-PO path): open the quote on file, or upload it right here.
   const quoteStrip = (isDup && !EB_INV_FOR)
-    ? `<div style="background:#FBF3E2;border:1px solid #EAD9AE;border-radius:9px;padding:10px 13px;margin-bottom:12px;font-size:11.5px;color:#6b5a2b">📑 Duplicated from this site’s deposit invoice. It’s a <b>new invoice</b> (new number) — adjust the <b>%</b> / amount and add any <b>line items</b>, then save.</div>`
+    ? `<div style="background:#FBF3E2;border:1px solid #EAD9AE;border-radius:9px;padding:10px 13px;margin-bottom:12px;font-size:11.5px;color:#6b5a2b">${ICO('file-text',13)} Duplicated from this site’s deposit invoice. It’s a <b>new invoice</b> (new number) — adjust the <b>%</b> / amount and add any <b>line items</b>, then save.</div>`
     : isClone
-    ? `<div style="background:#F0ECF7;border:1px solid #D4C7E8;border-radius:9px;padding:10px 13px;margin-bottom:12px;font-size:11.5px;color:#6B4FA3">📋 Copied from a past invoice — the client name, address, VAT &amp; reg are filled in. Set the <b>order number</b>, <b>amount</b> and <b>date</b> below; the project is already set to this site.</div>`
+    ? `<div style="background:#F0ECF7;border:1px solid #D4C7E8;border-radius:9px;padding:10px 13px;margin-bottom:12px;font-size:11.5px;color:#6B4FA3">${ICO('clipboard',13)} Copied from a past invoice — the client name, address, VAT &amp; reg are filled in. Set the <b>order number</b>, <b>amount</b> and <b>date</b> below; the project is already set to this site.</div>`
     : manual
-    ? `<div style="background:#EAF1F7;border:1px solid #BBD2E6;border-radius:9px;padding:10px 13px;margin-bottom:12px;font-size:11.5px;color:#2c5f8a">✎ Manual invoice — type the client, description and amount below. (The client is pre-filled from this site; edit anything.)</div>`
+    ? `<div style="background:#EAF1F7;border:1px solid #BBD2E6;border-radius:9px;padding:10px 13px;margin-bottom:12px;font-size:11.5px;color:#2c5f8a">${ICO('pencil',13)} Manual invoice — type the client, description and amount below. (The client is pre-filled from this site; edit anything.)</div>`
     : (po || isGen) ? '' : (d.quote_url
-      ? `<div style="background:#EEF4EE;border:1px solid #CFE3CF;border-radius:9px;padding:10px 13px;margin-bottom:12px;font-size:11.5px;color:#2b5a2b">📄 Quotation on file${d.quote_name?' · '+esc(d.quote_name):''} — <a href="${d.quote_url}" target="_blank" style="color:#1A7A4A;font-weight:800">Open</a>. Details below were filled in from the site quote — edit if needed.</div>`
+      ? `<div style="background:#EEF4EE;border:1px solid #CFE3CF;border-radius:9px;padding:10px 13px;margin-bottom:12px;font-size:11.5px;color:#2b5a2b">${ICO('file-text',14)} Quotation on file${d.quote_name?' · '+esc(d.quote_name):''} — <a href="${d.quote_url}" target="_blank" style="color:#1A7A4A;font-weight:800">Open</a>. Details below were filled in from the site quote — edit if needed.</div>`
       : `<div style="background:#FBF3E2;border:1px solid #EAD9AE;border-radius:9px;padding:10px 13px;margin-bottom:12px;font-size:11.5px;color:#6b5a2b">No quotation on file for this site yet. <label style="color:#8B1A1A;font-weight:800;cursor:pointer;text-decoration:underline">Upload the quotation<input type="file" accept="application/pdf,image/*" style="display:none" onchange="uploadQuoteThenInvoice('${siteId}',this)"/></label> (optional — you can still invoice below).</div>`);
   let h=`<div style="width:40px;height:4px;background:#e0ddd6;border-radius:2px;margin:0 auto 16px"></div>
     <div class="disp" style="font-size:17px;font-weight:800;margin-bottom:3px">${existing?'Edit invoice':'New invoice'} · ${numStr}</div>
@@ -10447,7 +10503,7 @@ async function renderIncome(){
 
   let h=`<div class="page-eyebrow">Door 1 · Owner</div><div class="page-title">Income — Invoices</div>`;
   h+=`<div class="snap-meta" style="margin-bottom:14px">What you actually invoiced each month — your real cashflow coming in to cover month-end overheads. Tap a month, then tap any invoice to open it.</div>`;
-  h+=`<button class="cta-btn" style="margin-bottom:14px" onclick="openIncomeNewInvoice()">💵 Create / send a new invoice</button>`;
+  h+=`<button class="cta-btn" style="margin-bottom:14px" onclick="openIncomeNewInvoice()">${ICO('banknote',14)} Create / send a new invoice</button>`;
   // Big, bold turnover headline — always visible at the top (both Invoice book & Who-owes views).
   h+=`<div style="background:#1A1A1A;color:#fff;border-radius:12px;padding:12px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px">
     <div style="min-width:0">
@@ -10461,8 +10517,8 @@ async function renderIncome(){
     </div>
   </div>`;
   h+=`<div style="display:flex;gap:8px;margin-bottom:16px">
-    <button onclick="setIncomeView('months')" style="flex:1;background:${INCOME_VIEW!=='outstanding'?'#1A1A1A':'#EFECE3'};color:${INCOME_VIEW!=='outstanding'?'#fff':'#1A1A1A'};border:none;border-radius:10px;padding:10px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">📚 Invoice book</button>
-    <button onclick="setIncomeView('outstanding')" style="flex:1;background:${INCOME_VIEW==='outstanding'?'#B2342A':'#EFECE3'};color:${INCOME_VIEW==='outstanding'?'#fff':'#1A1A1A'};border:none;border-radius:10px;padding:10px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">⏰ Who owes me${unpaidAll.length?' ('+unpaidAll.length+')':''}</button>
+    <button onclick="setIncomeView('months')" style="flex:1;background:${INCOME_VIEW!=='outstanding'?'#1A1A1A':'#EFECE3'};color:${INCOME_VIEW!=='outstanding'?'#fff':'#1A1A1A'};border:none;border-radius:10px;padding:10px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">${ICO('book-open',14)} Invoice book</button>
+    <button onclick="setIncomeView('outstanding')" style="flex:1;background:${INCOME_VIEW==='outstanding'?'#B2342A':'#EFECE3'};color:${INCOME_VIEW==='outstanding'?'#fff':'#1A1A1A'};border:none;border-radius:10px;padding:10px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">${ICO('clock',14)} Who owes me${unpaidAll.length?' ('+unpaidAll.length+')':''}</button>
   </div>`;
   if(hasCoatings){
     const coChip=function(key,label){ const on=INCOME_CO===key; return `<button onclick="setIncomeCo('${key}')" style="flex:0 0 auto;background:${on?'#1A1A1A':'#EFECE3'};color:${on?'#fff':'#1A1A1A'};border:none;border-radius:20px;padding:7px 15px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">${label}</button>`; };
@@ -10567,21 +10623,21 @@ function openInvoiceDetail(siteId, invId){
       <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:800;padding:6px 0 0;border-top:1px solid #EFECE3;margin-top:4px"><span>Total (incl VAT)</span><span class="disp">${R(iv.total_incl||0)}</span></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      <button class="cta-btn" style="flex:1;margin:0" onclick="incomeViewPDF('${siteId}','${invId}')">👁 Open</button>
-      <button class="cta-btn ghost" style="flex:1;margin:0" onclick="incomeCopyPDF('${siteId}','${invId}')">📋 Copy</button>
+      <button class="cta-btn" style="flex:1;margin:0" onclick="incomeViewPDF('${siteId}','${invId}')">${ICO('eye',14)} Open</button>
+      <button class="cta-btn ghost" style="flex:1;margin:0" onclick="incomeCopyPDF('${siteId}','${invId}')">${ICO('clipboard',14)} Copy</button>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      <button class="cta-btn" style="flex:1;margin:0" onclick="incomeShare('${siteId}','${invId}')">📤 Share</button>
-      <button class="cta-btn ghost" style="flex:1;margin:0" onclick="incomeDownloadPDF('${siteId}','${invId}')">⬇ Save PDF</button>
+      <button class="cta-btn" style="flex:1;margin:0" onclick="incomeShare('${siteId}','${invId}')">${ICO('share-2',14)} Share</button>
+      <button class="cta-btn ghost" style="flex:1;margin:0" onclick="incomeDownloadPDF('${siteId}','${invId}')">${ICO('download',14)} Save PDF</button>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      <button class="cta-btn ghost" style="flex:1;margin:0" onclick="incomeDownloadWord('${siteId}','${invId}')">📄 Word</button>
+      <button class="cta-btn ghost" style="flex:1;margin:0" onclick="incomeDownloadWord('${siteId}','${invId}')">${ICO('file-text',14)} Word</button>
       <button class="cta-btn ghost" style="flex:1;margin:0" onclick="closeModal('modalSiteDetail');incomeTogglePaid('${siteId}','${invId}')">${iv.paid?'↺ Mark unpaid':'✓ Mark paid'}</button>
     </div>
-    ${iv.void ? `<div style="background:#F4F2EC;border:1px solid #E2DCCF;border-radius:9px;padding:10px 12px;font-size:11.5px;color:#6B5A2B;margin:4px 0 8px">⏸ This invoice is <b>parked at R0 (void)</b>. To reuse the number <b>${esc(iv.number_str||'')}</b>, tap <b>✎ Edit this invoice</b> below and fill in your next client &amp; amount.</div>` : ''}
-    <button class="cta-btn" style="margin-top:4px" onclick="incomeEditInvoice('${siteId}','${invId}')">✎ Edit this invoice</button>
+    ${iv.void ? `<div style="background:#F4F2EC;border:1px solid #E2DCCF;border-radius:9px;padding:10px 12px;font-size:11.5px;color:#6B5A2B;margin:4px 0 8px">⏸ This invoice is <b>parked at R0 (void)</b>. To reuse the number <b>${esc(iv.number_str||'')}</b>, tap <b>${ICO('pencil',14)} Edit this invoice</b> below and fill in your next client &amp; amount.</div>` : ''}
+    <button class="cta-btn" style="margin-top:4px" onclick="incomeEditInvoice('${siteId}','${invId}')">${ICO('pencil',14)} Edit this invoice</button>
     ${iv.void ? '' : `<button class="cta-btn ghost" style="margin-top:8px;color:#B2342A;border-color:#E9C2BE" onclick="incomeVoidInvoice('${siteId}','${invId}')">R0 · Void (zero) this invoice</button>`}
-    <button class="cta-btn ghost" style="margin-top:8px;color:#fff;background:#B2342A;border-color:#B2342A" onclick="incomeDeleteInvoice('${siteId}','${invId}')">🗑 Delete this invoice (e.g. a duplicate)</button>
+    <button class="cta-btn ghost" style="margin-top:8px;color:#fff;background:#B2342A;border-color:#B2342A" onclick="incomeDeleteInvoice('${siteId}','${invId}')">${ICO('trash-2',14)} Delete this invoice (e.g. a duplicate)</button>
     <button class="cta-btn ghost" style="margin-top:8px" onclick="closeModal('modalSiteDetail')">Close</button>`;
   $('siteDetailContent').innerHTML=h; openModal('modalSiteDetail');
 }
@@ -10650,7 +10706,7 @@ function openIncomeNewInvoice(){
     <div style="font-size:11.5px;color:#8A8470;margin-bottom:14px">Which site / project is this invoice for?</div>
     <button class="cta-btn" style="margin-bottom:6px;background:#1FA24C" onclick="incomeNewSiteInvoice()">➕ New site — register &amp; invoice deposit</button>
     <div style="font-size:10.5px;color:#A39E8C;margin:-2px 0 12px;padding-left:2px">A job that hasn't started yet and you have the PO. Add it here (upload the PO, set a future start date), then invoice the deposit. Days &amp; costs only start counting once the team starts.</div>
-    <button class="cta-btn" style="margin-bottom:6px;background:#C79A2E" onclick="incomeFutureSiteInvoice()">🔒 Future-work deposit — lock in the price</button>
+    <button class="cta-btn" style="margin-bottom:6px;background:#C79A2E" onclick="incomeFutureSiteInvoice()">${ICO('lock',14)} Future-work deposit — lock in the price</button>
     <div style="font-size:10.5px;color:#A39E8C;margin:-2px 0 12px;padding-left:2px">Work only starts later (e.g. 2027) and the team leader isn't decided yet. Register the job with its future start date, attach the quote, and invoice a deposit now to fix the price — no increase. It won't count days, costs or show as active until the team starts.</div>
     <button class="cta-btn" style="margin-bottom:6px;background:#5C5748" onclick="incomeGoInvoice('site_general_oneoff')">➕ Once-off invoice (no project site)</button>
     <div style="font-size:10.5px;color:#A39E8C;margin:-2px 0 14px;padding-left:2px">For supply-only / pass-through jobs with no site — type the client &amp; amount.</div>`;
@@ -10660,7 +10716,7 @@ function openIncomeNewInvoice(){
   if(!sites.length){ h+=`<div style="color:#A39E8C;padding:10px 0">No sites yet.</div>`; }
   sites.forEach(function(s){
     const nm=s.name||'(unnamed site)';
-    const fut=(s.details&&s.details.future_lock)?' <span style="font-size:10px;font-weight:800;color:#8a6d1f">🔒 FUTURE</span>':'';
+    const fut=(s.details&&s.details.future_lock)?' <span style="font-size:10px;font-weight:800;color:#8a6d1f">'+ICO('lock',11)+' FUTURE</span>':'';
     h+=`<button class="cta-btn ghost invSiteBtn" data-name="${esc(nm.toLowerCase())}" style="margin-bottom:8px" onclick="incomeGoInvoice('${s.id}')">${esc(nm)}${fut}</button>`;
   });
   h+=`<div id="invSiteNone" style="display:none;color:#A39E8C;padding:14px 2px;font-size:12.5px">No site matches that. Check the spelling, or use “New site” above.</div>`;
@@ -10804,7 +10860,7 @@ function poSectionHtml(){
   const pos = allPOs().slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||'') || ((parseInt(b.number)||0)-(parseInt(a.number)||0)); });
   let h = `<div class="ledger-card" style="padding:16px;margin-bottom:20px;border-top:3px solid #8B1A1A">
     <div style="display:flex;align-items:center;gap:11px">
-      <span style="font-size:24px;line-height:1">🛒</span>
+      <span style="font-size:24px;line-height:1">${ICO('shopping-cart',24)}</span>
       <div><div style="font-size:15px;font-weight:800;color:#1A1A1A">Purchase Orders</div>
       <div style="font-size:11px;color:#8A8470;line-height:1.5">Order paint from your suppliers — on the Power Rock Paint or Coatings letterhead.</div></div>
     </div>
@@ -10843,7 +10899,7 @@ function poRenderList(){
   h += `<button class="cta-btn" style="margin-bottom:12px" onclick="poOpenEditor('')">➕ New purchase order</button>`;
   h += `<input id="poSearch" type="text" inputmode="search" autocomplete="off" placeholder="🔍 Search supplier, site or PO number" value="${esc(PO_SEARCH)}" oninput="poFilter()" style="width:100%;box-sizing:border-box;height:46px;border:1.5px solid #D8D3C6;border-radius:10px;padding:0 14px;font-size:15px;font-family:inherit;margin-bottom:14px;background:#FBFAF6"/>`;
   if(!pos.length){
-    h += `<div class="empty-state ledger-card" style="padding:40px 20px;text-align:center"><div style="font-size:30px;margin-bottom:8px">🛒</div><div style="color:#8A8470;font-size:13px">No purchase orders yet. Tap “New purchase order” to order paint.</div></div>`;
+    h += `<div class="empty-state ledger-card" style="padding:40px 20px;text-align:center"><div style="font-size:30px;margin-bottom:8px">${ICO('shopping-cart',30)}</div><div style="color:#8A8470;font-size:13px">No purchase orders yet. Tap “New purchase order” to order paint.</div></div>`;
   } else {
     h += `<div id="poList">`;
     pos.forEach(function(p){
@@ -10988,8 +11044,8 @@ function poOpenDetail(id){
     <button class="cta-btn ghost" style="flex:1;${p.status==='ordered'?'border-color:#2a7d52;color:#2a7d52':''}" onclick="poSetStatus('${p.id}','ordered')">${p.status==='ordered'?'✓ Ordered':'Mark ordered'}</button>
     <button class="cta-btn ghost" style="flex:1;${p.status==='received'?'border-color:#2F6B47;color:#2F6B47':''}" onclick="poSetStatus('${p.id}','received')">${p.status==='received'?'✓ Received':'Mark received'}</button>
   </div>`;
-  h += `<button class="cta-btn" style="margin-bottom:8px" onclick="openPOPDF(poGet('${p.id}'))">📄 Open / send PDF</button>`;
-  h += `<button class="cta-btn ghost" style="margin-bottom:8px" onclick="poOpenEditor('${p.id}')">✎ Edit</button>`;
+  h += `<button class="cta-btn" style="margin-bottom:8px" onclick="openPOPDF(poGet('${p.id}'))">${ICO('file-text',14)} Open / send PDF</button>`;
+  h += `<button class="cta-btn ghost" style="margin-bottom:8px" onclick="poOpenEditor('${p.id}')">${ICO('pencil',14)} Edit</button>`;
   h += `<button class="cta-btn ghost" style="color:#B2342A;border-color:#E3B9B4;margin-bottom:8px" onclick="poDelete('${p.id}')">Delete</button>`;
   h += `<button class="cta-btn ghost" onclick="closeModal('modalSiteDetail')">Close</button>`;
   $('siteDetailContent').innerHTML=h; openModal('modalSiteDetail');
@@ -11151,7 +11207,7 @@ async function renderQuotations(){
       const mk=r.date?r.date.slice(0,7):'';
       const txt=((r.number_str||'')+' '+(r.project||'')+' '+(r.client||'')).toLowerCase();
       const open= r.kind==='app' ? `openQuoteDetail('${r.id}')` : `openSiteSummary('${r.siteId}')`;
-      const badge= r.kind==='app' ? esc(r.number_str||'—') : '📄';
+      const badge= r.kind==='app' ? esc(r.number_str||'—') : ICO('file-text',13);
       return `<tr class="qrow" data-month="${mk}" data-text="${esc(txt)}" data-ex="${r.amount_ex||0}" style="cursor:pointer" onclick="${open}">
         <td style="font-weight:800">${badge}</td>
         <td class="alt">${r.date?fd(r.date):'—'}</td>
@@ -11327,7 +11383,7 @@ function renderQuoteEditor(editId){
     <div class="disp" style="font-size:17px;font-weight:800;margin-bottom:3px">${existing?'Edit quotation':'New quotation'} · ${esc(numStr)}</div>
     <div style="font-size:11.5px;color:#8A8470;margin-bottom:6px">Build the quote — front page, photos, then choose the areas to quote.</div>
     ${fld('Quote number (you can change it)','q_num',numStr)}
-    ${(!existing && qeClientOptions().length) ? `<div style="margin-bottom:10px"><label style="${lbl}">↻ Repeat client (optional) — copy details from a previous quote</label>
+    ${(!existing && qeClientOptions().length) ? `<div style="margin-bottom:10px"><label style="${lbl}">${ICO('rotate-ccw',13)} Repeat client (optional) — copy details from a previous quote</label>
       <select class="f-input" id="q_repeat" style="margin:0" onchange="qeRepeatClient(this.value)"><option value="">— new client —</option>${qeClientOptions().map(function(o){ return `<option value="${esc(o.id)}">${esc(o.label)}</option>`; }).join('')}</select></div>` : ''}
 
     ${sec('Front page — header')}
@@ -11345,7 +11401,7 @@ function renderQuoteEditor(editId){
 
     ${sec('Front page — photo of the building')}
     <div id="q_photos"></div>
-    <label class="cta-btn ghost" style="height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0 0 4px">📷 Choose pic for front page<input id="q_photo_input" type="file" accept="image/*" multiple style="display:none" onchange="qeAddPhotos(this)"/></label>
+    <label class="cta-btn ghost" style="height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0 0 4px">${ICO('camera',14)} Choose pic for front page<input id="q_photo_input" type="file" accept="image/*" multiple style="display:none" onchange="qeAddPhotos(this)"/></label>
     <div style="font-size:10.5px;color:#A39E8C;margin-bottom:4px">This picture goes on the front page of the quote. (Surface photos are added lower down, per surface.)</div>
 
     ${sec('Pricing — choose the areas to quote')}
@@ -11438,15 +11494,15 @@ function renderQuoteSurfaces(){
 function qeSurfaceEditorHtml(a,ai){
   const lbl='font-size:10px;font-weight:700;color:#8A8470;display:block;margin-bottom:3px';
   let pics;
-  if(a.noPics){ pics='<div style="font-size:11.5px;color:#8A8470;padding:3px 0 2px">🚫 No photos for this surface.</div>'; }
+  if(a.noPics){ pics='<div style="font-size:11.5px;color:#8A8470;padding:3px 0 2px">'+ICO('ban',13)+' No photos for this surface.</div>'; }
   else if(a.photos&&a.photos.length){ pics='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">'+a.photos.map(function(u,pi){
       return '<div style="position:relative;width:70px"><img src="'+u+'" style="width:70px;height:52px;object-fit:cover;border-radius:6px;border:1px solid #E6E2D8;display:block"/><button onclick="qeAreaRemovePhoto('+ai+','+pi+')" style="position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:none;background:#8B1A1A;color:#fff;font-size:11px;font-weight:800;line-height:18px;padding:0;cursor:pointer">×</button></div>'; }).join('')+'</div>'; }
   else { pics='<div style="font-size:11px;color:#A39E8C;padding:2px 0 6px">No photos added yet.</div>'; }
   const photoBtns='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">'+
     (a.noPics
       ? '<button class="cta-btn ghost" style="height:34px;font-size:11px;margin:0;padding:0 12px;width:auto" onclick="qeAreaToggleNoPics('+ai+')">↩ Allow photos</button>'
-      : '<label class="cta-btn ghost" style="height:34px;font-size:11px;margin:0;padding:0 12px;width:auto;display:inline-flex;align-items:center;cursor:pointer">📷 Add photos<input type="file" accept="image/*" multiple style="display:none" onchange="qeAreaAddPhotos('+ai+',this)"/></label>'+
-        '<button class="cta-btn ghost" style="height:34px;font-size:11px;margin:0;padding:0 12px;width:auto" onclick="qeAreaToggleNoPics('+ai+')">🚫 No pics</button>')+
+      : '<label class="cta-btn ghost" style="height:34px;font-size:11px;margin:0;padding:0 12px;width:auto;display:inline-flex;align-items:center;cursor:pointer">'+ICO('camera',14)+' Add photos<input type="file" accept="image/*" multiple style="display:none" onchange="qeAreaAddPhotos('+ai+',this)"/></label>'+
+        '<button class="cta-btn ghost" style="height:34px;font-size:11px;margin:0;padding:0 12px;width:auto" onclick="qeAreaToggleNoPics('+ai+')">'+ICO('ban',13)+' No pics</button>')+
     '</div>';
   const rows=(a.scope&&a.scope.length)? a.scope.map(function(v,i){ return qeAreaScopeRowHtml(ai,v,i); }).join('')
     : '<div style="font-size:11px;color:#A39E8C;padding:2px 0 6px">No scope lines — add one below.</div>';
@@ -11518,14 +11574,14 @@ function renderQuotePricing(){
         <input class="f-input" value="${esc(ln.product||'')}" placeholder="Product (fills {product}) — edit the paint here" style="margin:0 0 4px;height:38px;font-size:12.5px" oninput="qeLineSet(${ai},${li},'product',this.value)"/>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
           <label style="font-size:11px;color:#8A8470;display:flex;align-items:center;gap:5px"><input type="checkbox" ${ln.lump?'checked':''} onchange="qeLumpToggle(${ai},${li},this.checked)"/> lump sum (no m²)</label>
-          <button onclick="qeRemoveLine(${ai},${li})" style="background:none;border:none;color:#B2342A;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit">🗑 remove line</button>
+          <button onclick="qeRemoveLine(${ai},${li})" style="background:none;border:none;color:#B2342A;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit">${ICO('trash-2',14)} remove line</button>
         </div>
         ${perM2}</div>`;
     }).join('');
     return `<div class="ledger-card" style="padding:12px 14px;margin-bottom:10px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
         <input class="f-input" value="${esc(a.heading||'')}" style="margin:0;height:38px;font-weight:800;font-size:12.5px;flex:1" oninput="qeHeadingSet(${ai},this.value)"/>
-        <button onclick="qeRemoveArea(${ai})" style="background:none;border:none;color:#B2342A;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">🗑 area</button>
+        <button onclick="qeRemoveArea(${ai})" style="background:none;border:none;color:#B2342A;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">${ICO('trash-2',14)} area</button>
       </div>
       ${lines}
       <button class="cta-btn ghost" style="height:36px;font-size:11.5px;margin:8px 0 0" onclick="qeAddLine(${ai})">＋ Add line</button>
@@ -11594,18 +11650,18 @@ function openQuoteDetail(id){
       <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:800;padding:6px 0 0;border-top:1px solid #EFECE3;margin-top:4px"><span>Total (incl VAT)</span><span class="disp">${R(q.total_incl||0)}</span></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      <button class="cta-btn" style="flex:1;margin:0" onclick="quoteViewPDF('${id}')">👁 Open</button>
-      <button class="cta-btn ghost" style="flex:1;margin:0" onclick="quoteCopyImg('${id}')">📋 Copy</button>
+      <button class="cta-btn" style="flex:1;margin:0" onclick="quoteViewPDF('${id}')">${ICO('eye',14)} Open</button>
+      <button class="cta-btn ghost" style="flex:1;margin:0" onclick="quoteCopyImg('${id}')">${ICO('clipboard',14)} Copy</button>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      <button class="cta-btn" style="flex:1;margin:0" onclick="quoteShare('${id}')">📤 Share</button>
-      <button class="cta-btn ghost" style="flex:1;margin:0" onclick="quoteSavePDF('${id}')">⬇ Save PDF</button>
+      <button class="cta-btn" style="flex:1;margin:0" onclick="quoteShare('${id}')">${ICO('share-2',14)} Share</button>
+      <button class="cta-btn ghost" style="flex:1;margin:0" onclick="quoteSavePDF('${id}')">${ICO('download',14)} Save PDF</button>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      <button class="cta-btn ghost" style="flex:1;margin:0" onclick="quoteSaveWord('${id}')">📄 Word</button>
-      <button class="cta-btn ghost" style="flex:1;margin:0" onclick="quoteEdit('${id}')">✎ Edit</button>
+      <button class="cta-btn ghost" style="flex:1;margin:0" onclick="quoteSaveWord('${id}')">${ICO('file-text',14)} Word</button>
+      <button class="cta-btn ghost" style="flex:1;margin:0" onclick="quoteEdit('${id}')">${ICO('pencil',14)} Edit</button>
     </div>
-    <button class="cta-btn ghost" style="margin-top:4px;color:#B2342A" onclick="quoteDelete('${id}')">🗑 Delete quotation</button>
+    <button class="cta-btn ghost" style="margin-top:4px;color:#B2342A" onclick="quoteDelete('${id}')">${ICO('trash-2',14)} Delete quotation</button>
     <button class="cta-btn ghost" style="margin-top:8px" onclick="closeModal('modalSiteDetail')">Close</button>`;
   $('siteDetailContent').innerHTML=h; openModal('modalSiteDetail');
 }
@@ -11819,7 +11875,7 @@ async function renderLeads(){
   h+=`<div class="snap-meta" style="margin-bottom:12px">Drive-by leads. Snap a house that needs paint → it's saved with the address → print a friendly letter for the postbox. ${all.length} lead${all.length!==1?'s':''} saved.</div>`;
   if(!s.phone){ h+=`<div style="background:#FBF3E2;border:1px solid #EAD9AE;border-radius:9px;padding:9px 13px;margin-bottom:12px;font-size:11.5px;color:#6b5a2b">Tip: add your phone number in ⚙ Settings so it prints on the letter.</div>`; }
   h+=`<input type="file" id="spotPhotoIn" accept="image/*" capture="environment" style="display:none" onchange="spotPhotoChosen(this)"/>`;
-  h+=`<button class="cta-btn" style="height:56px;font-size:16px;margin-bottom:14px" onclick="document.getElementById('spotPhotoIn').click()">📸 Spot a house</button>`;
+  h+=`<button class="cta-btn" style="height:56px;font-size:16px;margin-bottom:14px" onclick="document.getElementById('spotPhotoIn').click()">${ICO('camera',14)} Spot a house</button>`;
   // status filter chips
   h+=`<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;-webkit-overflow-scrolling:touch">`;
   h+=`<button onclick="spotSetFilter('all')" style="flex:0 0 auto;background:${SPOT_FILTER==='all'?'#1A1A1A':'#EFECE3'};color:${SPOT_FILTER==='all'?'#fff':'#1A1A1A'};border:none;border-radius:9px;padding:7px 13px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">All ${all.length}</button>`;
@@ -11887,7 +11943,7 @@ function spotForm(editId){
     <div style="margin-bottom:4px"><label style="${lbl}">Address</label>
       <textarea class="f-input" id="spot_addr" rows="2" style="margin:0" placeholder="Auto-filled from your location — or type it in">${esc(l.address||'')}</textarea></div>
     <div style="font-size:11px;color:#8A8470;margin:2px 0 12px"><span id="spot_addr_status"></span>
-      <button type="button" onclick="spotUseLocation()" style="background:none;border:none;color:#1A7A4A;font-weight:800;font-family:inherit;cursor:pointer;padding:0">📍 Use my location</button>
+      <button type="button" onclick="spotUseLocation()" style="background:none;border:none;color:#1A7A4A;font-weight:800;font-family:inherit;cursor:pointer;padding:0">${ICO('map-pin',14)} Use my location</button>
       <a id="spot_maplink" href="#" target="_blank" style="color:#2A6DB0;font-weight:800;margin-left:8px;display:${(l.lat&&l.lng)?'inline':'none'}">map</a></div>
     <label style="${lbl}">What needs work</label>
     <div id="spot_chips" style="margin-bottom:12px">${spotChipsHtml()}</div>
@@ -11900,13 +11956,13 @@ function spotForm(editId){
   if(isEdit){
     h+=`<div style="font-size:11px;font-weight:800;color:#8B1A1A;letter-spacing:.4px;text-transform:uppercase;margin:6px 0 8px;padding-bottom:5px;border-bottom:1px solid #EFECE3">The letter</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      <button class="cta-btn" style="flex:1;margin:0" onclick="spotLetterOpen()">👁 Open letter</button>
-      <button class="cta-btn ghost" style="flex:1;margin:0" onclick="spotLetterShare()">📤 Share</button>
+      <button class="cta-btn" style="flex:1;margin:0" onclick="spotLetterOpen()">${ICO('eye',14)} Open letter</button>
+      <button class="cta-btn ghost" style="flex:1;margin:0" onclick="spotLetterShare()">${ICO('share-2',14)} Share</button>
     </div>
-    <button class="cta-btn ghost" style="margin-bottom:12px" onclick="spotLetterDownload()">⬇ Download letter PDF</button>`;
+    <button class="cta-btn ghost" style="margin-bottom:12px" onclick="spotLetterDownload()">${ICO('download',14)} Download letter PDF</button>`;
   }
   h+=`<button class="cta-btn" onclick="spotSaveLead(${isEdit?`'${editId}'`:'null'})">${isEdit?'Save changes':'Save lead'}</button>`;
-  if(isEdit){ h+=`<button class="cta-btn ghost" style="margin-top:8px;color:#B2342A" onclick="spotDeleteLead('${editId}')">🗑 Delete lead</button>`; }
+  if(isEdit){ h+=`<button class="cta-btn ghost" style="margin-top:8px;color:#B2342A" onclick="spotDeleteLead('${editId}')">${ICO('trash-2',14)} Delete lead</button>`; }
   h+=`<button class="cta-btn ghost" style="margin-top:8px" onclick="closeModal('modalSiteDetail')">${isEdit?'Close':'Cancel'}</button>`;
   $('siteDetailContent').innerHTML=h;
 }
@@ -12201,7 +12257,7 @@ function ebChips(path,opts,job){
 function ebPick(path,val){ const job=ebJob(); if(!job) return; ebSet(job,path, ebGet(job,path)===val?'':val); ebPut(job); ebPaint(); }
 function ebH(t,sub){ return `<div style="font-size:11px;font-weight:800;color:#8B1A1A;letter-spacing:.4px;text-transform:uppercase;margin:16px 0 8px;padding-bottom:5px;border-bottom:1px solid #EFECE3">${t}${sub?`<span style="display:block;text-transform:none;letter-spacing:0;font-weight:600;color:#8A8470;margin-top:2px">${sub}</span>`:''}</div>`; }
 function ebCard(inner){ return `<div class="ledger-card" style="padding:12px;margin-bottom:10px">${inner}</div>`; }
-function ebRowDel(path,i,what){ return `<button type="button" onclick="ebDel('${path}',${i},'${what}')" style="background:none;border:none;color:#B2342A;font-weight:800;font-size:12px;font-family:inherit;cursor:pointer;padding:6px 0">🗑 Remove</button>`; }
+function ebRowDel(path,i,what){ return `<button type="button" onclick="ebDel('${path}',${i},'${what}')" style="background:none;border:none;color:#B2342A;font-weight:800;font-size:12px;font-family:inherit;cursor:pointer;padding:6px 0">${ICO('trash-2',14)} Remove</button>`; }
 function ebAdd(path,tpl){ const job=ebJob(); if(!job) return; let a=ebGet(job,path); if(!Array.isArray(a)){ a=[]; ebSet(job,path,a); } a.push(tpl==='r'?{r:[]}:tpl==='t'?{t:[]}:{}); ebPut(job); ebPaint(); }
 function ebDel(path,i,what){ if(!confirm('Remove this '+what+'?')) return; const job=ebJob(); const a=ebGet(job,path); if(!Array.isArray(a)) return; const gone=a.splice(i,1)[0]; ebAllPhotos(gone).forEach(function(p){ ebPhotoDel(p.id); ebGone(job,p.id); }); ebPut(job); ebPaint(); }
 function ebPhotos(path,job,opt){
@@ -12210,10 +12266,10 @@ function ebPhotos(path,job,opt){
   return `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">`
     +a.map(function(p,i){ const x=`<button type="button" onclick="ebPhotoRemove('${path}',${i})" aria-label="Remove" style="position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,.65);color:#fff;font-size:12px;cursor:pointer">✕</button>`
         +(i?`<button type="button" onclick="ebPhotoFirst('${path}',${i})" aria-label="Move to front" title="Move to front (the report uses the first photos)" style="position:absolute;bottom:2px;left:2px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,.65);color:#FFD400;font-size:12px;cursor:pointer">★</button>`:'');
-      return p.kind==='pdf'?`<div style="position:relative;width:64px;height:64px;border-radius:8px;background:#F3EEE2;overflow:hidden;cursor:pointer" onclick="ebOpenDoc('${p.id}','${esc(p.url||'')}')"><div style="font-size:24px;text-align:center;margin-top:6px">📄</div><div style="font-size:9px;line-height:1.1;padding:0 3px;text-align:center;overflow:hidden;max-height:22px">${esc(p.name||'PDF')}</div>${x}</div>`
+      return p.kind==='pdf'?`<div style="position:relative;width:64px;height:64px;border-radius:8px;background:#F3EEE2;overflow:hidden;cursor:pointer" onclick="ebOpenDoc('${p.id}','${esc(p.url||'')}')"><div style="font-size:24px;text-align:center;margin-top:6px">${ICO('file-text',26)}</div><div style="font-size:9px;line-height:1.1;padding:0 3px;text-align:center;overflow:hidden;max-height:22px">${esc(p.name||'PDF')}</div>${x}</div>`
         :`<div style="position:relative;width:64px;height:64px;border-radius:8px;background:#EFECE3;overflow:hidden"><img data-ph="${p.id}" data-url="${esc(p.url||'')}" onclick="ebGalOpen('${p.id}','Photo ${i+1} of ${a.length}')" style="width:100%;height:100%;object-fit:cover;cursor:zoom-in"/>${x}</div>`; }).join('')
-    +(opt.doc?`<input type="file" id="${iid}" accept="image/*,application/pdf" multiple style="display:none" onchange="ebPhotoChosen('${path}',this)"/><button type="button" onclick="document.getElementById('${iid}').click()" style="${btn}">📎 Add file${a.length?' ('+a.length+')':''}</button>`
-      :`<input type="file" id="${iid}" accept="image/*" capture="environment" style="display:none" onchange="ebPhotoChosen('${path}',this)"/><input type="file" id="${iid}_g" accept="image/*" multiple style="display:none" onchange="ebPhotoChosen('${path}',this)"/><button type="button" onclick="document.getElementById('${iid}').click()" style="${btn}">📷 Photo${a.length?' ('+a.length+')':''}</button><button type="button" onclick="document.getElementById('${iid}_g').click()" style="${btn};min-width:64px" title="Add from the gallery">🖼 Gallery</button>`+(path!=='bulk.photos'&&((job.bulk||{}).photos||[]).length?`<button type="button" onclick="ebPickOpen('${path}')" style="${btn};border:1.5px solid #8B1A1A;color:#8B1A1A">🗂 Choose from my photos</button>`:''))
+    +(opt.doc?`<input type="file" id="${iid}" accept="image/*,application/pdf" multiple style="display:none" onchange="ebPhotoChosen('${path}',this)"/><button type="button" onclick="document.getElementById('${iid}').click()" style="${btn}">${ICO('paperclip',14)} Add file${a.length?' ('+a.length+')':''}</button>`
+      :`<input type="file" id="${iid}" accept="image/*" capture="environment" style="display:none" onchange="ebPhotoChosen('${path}',this)"/><input type="file" id="${iid}_g" accept="image/*" multiple style="display:none" onchange="ebPhotoChosen('${path}',this)"/><button type="button" onclick="document.getElementById('${iid}').click()" style="${btn}">${ICO('camera',14)} Photo${a.length?' ('+a.length+')':''}</button><button type="button" onclick="document.getElementById('${iid}_g').click()" style="${btn};min-width:64px" title="Add from the gallery">${ICO('image',14)} Gallery</button>`+(path!=='bulk.photos'&&((job.bulk||{}).photos||[]).length?`<button type="button" onclick="ebPickOpen('${path}')" style="${btn};border:1.5px solid #8B1A1A;color:#8B1A1A">🗂 Choose from my photos</button>`:''))
     +`</div>`;
 }
 async function ebPhotoChosen(path,input){
@@ -12416,7 +12472,7 @@ function ebTop(t,sub,back){ return `<button onclick="${back||"ebGo('home')"}" st
 let EB_SAVED=null;
 function ebSaveBox(){
   const sec=EB_SECTIONS.find(function(x){ return x.v===EB.view; }); if(!sec) return '';
-  let h=`<button type="button" class="cta-btn" style="margin-top:14px;background:#3F5A4C" onclick="ebSaveSection()">💾 Save section ${ebD(sec.n)}</button>`;
+  let h=`<button type="button" class="cta-btn" style="margin-top:14px;background:#3F5A4C" onclick="ebSaveSection()">${ICO('save',14)} Save section ${ebD(sec.n)}</button>`;
   if(!EB_SAVED||EB_SAVED.v!==EB.view) return h;
   const j=ebJob(); const c=(ebCover(j).find(function(x){ return x.n===sec.n; })||{miss:[]}).miss;
   const t=new Date(EB_SAVED.at).toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'});
@@ -12434,13 +12490,13 @@ async function ebSaveSection(){
   EB_SAVED={v:v,at:Date.now(),state:(k&&!k.dirty)?'cloud':'local'}; ebPaint(); ebSaveScroll();
 }
 function ebSaveScroll(){ const r=document.getElementById('ebSaveRes'); if(r) r.scrollIntoView({block:'center'}); }
-function ebDone(){ return ebSaveBox()+(EB_FROMREP?`<button class="cta-btn" style="margin-top:14px;background:#1A1A1A" onclick="ebReportBack()">📄 Done: back to the report</button>`:'')+`<button class="cta-btn${(EB_FROMREP||EB_SECTIONS.some(function(x){ return x.v===EB.view; }))?' ghost':''}" style="margin-top:${EB_FROMREP?8:14}px" onclick="EB_FROMREP=null;ebGo('home')">Done: back to the board</button>`; }
+function ebDone(){ return ebSaveBox()+(EB_FROMREP?`<button class="cta-btn" style="margin-top:14px;background:#1A1A1A" onclick="ebReportBack()">${ICO('file-text',14)} Done: back to the report</button>`:'')+`<button class="cta-btn${(EB_FROMREP||EB_SECTIONS.some(function(x){ return x.v===EB.view; }))?' ghost':''}" style="margin-top:${EB_FROMREP?8:14}px" onclick="EB_FROMREP=null;ebGo('home')">Done: back to the board</button>`; }
 function ebPickB(job,view){ const B=job.buildings||[]; if(B.length<2) return ''; return `<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px">`+B.map(function(b,i){ const on=i===EB.b; return `<button onclick="ebGo('${view}',${i})" style="flex:0 0 auto;min-height:40px;padding:0 13px;border-radius:9px;border:none;background:${on?'#1A1A1A':'#EFECE3'};color:${on?'#fff':'#1A1A1A'};font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">${esc(b.name||'Building '+(i+1))}</button>`; }).join('')+`</div>`; }
 function ebNeedB(job,t){ if((job.buildings||[]).length) return ''; return ebTop(t,'')+`<div style="padding:20px;text-align:center;color:#8A8470">Add the buildings first.</div><button class="cta-btn" onclick="ebGo('property')">Add buildings</button>`; }
 function ebHome(j){
   const c=ebCover(j); const ok=ebDoneCount(c);
   let h=ebTop(esc(j.site||'New inspection'),`<span id="ebSyncState">${ebSyncText(j)}</span>`,'ebClose()');
-  h+=`<button type="button" class="cta-btn" style="margin:0 0 10px;background:#1A1A1A" onclick="ebReportOpen()">📄 See the report so far · ${ok} of ${EB_DTOTAL} sections done</button>`;
+  h+=`<button type="button" class="cta-btn" style="margin:0 0 10px;background:#1A1A1A" onclick="ebReportOpen()">${ICO('file-text',14)} See the report so far · ${ok} of ${EB_DTOTAL} sections done</button>`;
   h+=ebCard(ebF('Site / property','site',j)+ebF('Client','client',j)+`<div style="display:flex;gap:8px">${ebF('Contact on site','contact',j,{flex:1})}${ebF('Phone','phone',j,{flex:1,type:'tel'})}</div><div style="display:flex;gap:8px">${ebF('Date','date',j,{flex:1,type:'date'})}${ebF('Report no.','reportNo',j,{flex:1})}</div>`+ebF('Address','address',j,{ph:'Street, suburb, town (used for the satellite view)'})+`<div style="display:flex;gap:8px">${ebF('Lead','lead',j,{flex:1})}${ebF('Assistant','assistant',j,{flex:1})}</div>`+ebF('Weather today / rain in last 48 hours','weather',j,{mb:0}));
   const sm=ebShotMiss(j), st=ebShotTotal(j), dc=ebDocCount(j);
   const tool=function(ico,t,sub,v,done){ return `<div class="ledger-card" onclick="ebGo('${v}')" style="padding:11px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:center;cursor:pointer"><div style="flex:0 0 34px;height:34px;border-radius:9px;background:${done?'#3F5A4C':'#1A1A1A'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px">${done?'✓':ico}</div><div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:800">${t}</div><div style="font-size:11.5px;color:#8A8470">${sub}</div></div><div style="color:#A39E8C">›</div></div>`; };
@@ -12451,20 +12507,20 @@ function ebHome(j){
   const allN=ebAllPhotos(j).filter(function(p){ return p.kind!=='pdf'; }).length, bulkN=((j.bulk||{}).photos||[]).length;
   h+=ebCard(`<input type="file" id="ebBulkIn" accept="image/*" multiple style="display:none" onchange="ebPhotoChosen('bulk.photos',this)"/>
     <div style="font-size:12.5px;color:#4A4A4A;margin-bottom:9px"><b>${allN}</b> photo${allN!==1?'s':''} in this inspection${bulkN?' ('+bulkN+' uploaded in bulk, not sorted into sections)':''}.</div>
-    <button type="button" class="cta-btn" style="margin:0 0 8px" onclick="document.getElementById('ebBulkIn').click()">📥 Upload all building inspection photos</button>
+    <button type="button" class="cta-btn" style="margin:0 0 8px" onclick="document.getElementById('ebBulkIn').click()">${ICO('inbox',14)} Upload all building inspection photos</button>
     <div style="font-size:11px;color:#8A8470;margin:-2px 0 10px">Pick them all at once from your gallery (tap and hold the first photo, then tap the rest). No need to sort them: Claude sorts them into the report.</div>
-    <button type="button" class="cta-btn ghost" style="margin:0 0 8px" onclick="ebGo('gallery')">🖼 View all photos · choose the cover photo</button>
-    <button type="button" class="cta-btn ghost" style="margin:0" onclick="ebZipAll()">⬇ Download all photos</button>
+    <button type="button" class="cta-btn ghost" style="margin:0 0 8px" onclick="ebGo('gallery')">${ICO('image',14)} View all photos · choose the cover photo</button>
+    <button type="button" class="cta-btn ghost" style="margin:0" onclick="ebZipAll()">${ICO('download',14)} Download all photos</button>
     <div style="font-size:11px;color:#8A8470;margin-top:6px">One zip file with every photo of this inspection, named by section. Works on the laptop once the phone has backed up (☁).</div>`);
   h+=ebH('Tools');
-  h+=tool('📎','Documents: PO, quote, plans',(j.poNumber?'PO '+esc(j.poNumber)+' · ':'No PO number yet · ')+dc+' file'+(dc!==1?'s':''),'docs',!!(j.poNumber&&dc));
-  h+=tool('📷','Photo checklist',(st-sm.length)+' of '+st+' photo items done'+(sm.length?' · next: '+esc(sm[0]):''),'shots',!sm.length&&st>0);
-  h+=tool('🛰','Satellite & measure',(j.buildings||[]).filter(function(b){ return b.earth; }).length+' of '+(j.buildings||[]).length+' buildings outlined'+(j.address?'':' · add the address'),'earth',(j.buildings||[]).length>0&&(j.buildings||[]).every(function(b){ return b.earth; }));
+  h+=tool(ICO('paperclip',16),'Documents: PO, quote, plans',(j.poNumber?'PO '+esc(j.poNumber)+' · ':'No PO number yet · ')+dc+' file'+(dc!==1?'s':''),'docs',!!(j.poNumber&&dc));
+  h+=tool(ICO('camera',16),'Photo checklist',(st-sm.length)+' of '+st+' photo items done'+(sm.length?' · next: '+esc(sm[0]):''),'shots',!sm.length&&st>0);
+  h+=tool(ICO('map-pinned',16),'Satellite & measure',(j.buildings||[]).filter(function(b){ return b.earth; }).length+' of '+(j.buildings||[]).length+' buildings outlined'+(j.address?'':' · add the address'),'earth',(j.buildings||[]).length>0&&(j.buildings||[]).every(function(b){ return b.earth; }));
   h+=ebH('Coverage board: '+ok+' of '+EB_DTOTAL+' complete','Each section is one part of the report. Red lists what is still missing.');
   h+=c.map(function(s){ const done=!s.miss.length;
     return `<div class="ledger-card" style="padding:0;margin-bottom:8px;overflow:hidden"><div onclick="ebGo('${s.v}')" style="display:flex;gap:10px;align-items:center;padding:11px 12px;cursor:pointer"><div style="flex:0 0 30px;height:30px;border-radius:50%;background:${done?'#3F5A4C':'#EFECE3'};color:${done?'#fff':'#1A1A1A'};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12.5px">${done?'✓':ebD(s.n)}</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:800">${esc(s.t)}</div><div style="font-size:11px;color:#8A8470">Report section ${ebD(s.n)} · ${s.who}${s.per?' · per building':''}</div></div><div style="color:#A39E8C">›</div></div>${done?'':`<div style="padding:0 12px 9px 52px;font-size:11px;color:#B2342A;line-height:1.4">${esc(s.miss.slice(0,3).join(' · '))}${s.miss.length>3?' · and '+(s.miss.length-3)+' more':''}</div>`}<div style="height:4px"></div></div>`; }).join('');
   h+=`<button class="cta-btn" style="margin-top:8px" onclick="ebGo('finish')">Finish the inspection →</button>`;
-  h+=`<button class="cta-btn ghost" style="margin-top:8px;color:#B2342A" onclick="ebDeleteJob()">🗑 Delete this inspection</button>`;
+  h+=`<button class="cta-btn ghost" style="margin-top:8px;color:#B2342A" onclick="ebDeleteJob()">${ICO('trash-2',14)} Delete this inspection</button>`;
   return h;
 }
 function ebProperty(j){
@@ -12501,8 +12557,8 @@ function ebCond(j){
   if(ebGlanceWalls(j)){ ebPut(j); ebQueueSync(); }
   const E=ebCustomAll('elements'); const G=j.glance||{}; const left=E.filter(function(e){ const x=G[e.key]||{}; return !x.na&&!x.done; }).length;
   let h=ebTop('Surface conditions','Section 2: rate every element: Poor (paint as soon as possible), Moderate (6–12 months), Acceptable (12–18 months), Excellent (good for 18–24 months). '+(left?left+' still to do.':'All done ✓'));
-  h+=j.glanceBy?`<div style="background:#EEF3EF;border:1px solid #C9DDD0;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#2F5A45">✨ <b>Pre-filled by Claude from your photos.</b> Check every block, change anything, then Submit it.</div>`
-    :`<div class="ledger-card" style="padding:12px;margin-bottom:10px"><div style="font-size:13px;font-weight:800;margin-bottom:4px">✨ Let Claude pre-fill this from your photos</div><div style="font-size:12px;color:#8A8470;margin-bottom:8px">Claude looks at all the photos you uploaded and fills in substrate, condition, main defect and priority for each block. You check and edit.</div><button type="button" class="cta-btn ghost" style="margin:0" onclick="ebGlanceAsk()">${j.glanceAsk?'✓ Asked. Tell Claude: Pre-fill condition at a glance':'Ask Claude to pre-fill'}</button></div>`;
+  h+=j.glanceBy?`<div style="background:#EEF3EF;border:1px solid #C9DDD0;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#2F5A45">${ICO('sparkles',14)} <b>Pre-filled by Claude from your photos.</b> Check every block, change anything, then Submit it.</div>`
+    :`<div class="ledger-card" style="padding:12px;margin-bottom:10px"><div style="font-size:13px;font-weight:800;margin-bottom:4px">${ICO('sparkles',14)} Let Claude pre-fill this from your photos</div><div style="font-size:12px;color:#8A8470;margin-bottom:8px">Claude looks at all the photos you uploaded and fills in substrate, condition, main defect and priority for each block. You check and edit.</div><button type="button" class="cta-btn ghost" style="margin:0" onclick="ebGlanceAsk()">${j.glanceAsk?'✓ Asked. Tell Claude: Pre-fill condition at a glance':'Ask Claude to pre-fill'}</button></div>`;
   h+=E.map(function(el,i){ const k=el.key, q='glance.'+k, x=G[k]||{};
     const head=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:14px;font-weight:800;flex:1">${esc(String(x.title||'').trim()||el.name)}</div>`;
     if(x.na) return ebCard(head+`<button type="button" onclick="ebGlanceNA('${k}')" style="background:#EFECE3;border:none;border-radius:8px;min-height:36px;padding:0 12px;font-weight:800;font-family:inherit;cursor:pointer">N/A ✓ · Undo</button></div>`);
@@ -12528,14 +12584,14 @@ function ebTests(j){
   let h=ebTop('Test results: damp & cracks','Section 4: one block per facade. Add the damp readings and cracks with their photos, or tap N/A. '+(left?left+' still to do.':'All done ✓'))+ebPickB(j,'tests');
   h+=ebCard(ebF('General moisture level across the plastered walls (optional)','dampAvg',j,{mb:4,ph:'e.g. Below 15%'})+`<div style="font-size:11.5px;color:#8A8470">When filled in, every facade in the report shows this first, and your readings are shown as isolated spots. Cracks are shown as isolated areas, without widths.</div>`);
   h+=`<div style="font-size:12px;color:#8A8470;margin:-4px 0 10px">Not sure which side is which? Open <b>Satellite &amp; measure</b>: the driveway with the trees is South, the entrance end is East.</div>`;
-  if(T.final) h+=`<div class="ledger-card" style="padding:12px;margin-bottom:10px;border-left:4px solid #3F5A4C"><div style="font-size:11px;font-weight:800;color:#3F5A4C;letter-spacing:.4px;margin-bottom:6px">✨ PROFESSIONAL WORDING (CHECKED BY CLAUDE)</div><div style="font-size:13px;line-height:1.55;white-space:pre-wrap">${esc(T.final)}</div><div style="font-size:11px;color:#8A8470;margin-top:6px">Built from your facade notes. Want changes? Edit a facade, Submit it again, and tell Claude.</div></div>`;
+  if(T.final) h+=`<div class="ledger-card" style="padding:12px;margin-bottom:10px;border-left:4px solid #3F5A4C"><div style="font-size:11px;font-weight:800;color:#3F5A4C;letter-spacing:.4px;margin-bottom:6px">${ICO('sparkles',14)} PROFESSIONAL WORDING (CHECKED BY CLAUDE)</div><div style="font-size:13px;line-height:1.55;white-space:pre-wrap">${esc(T.final)}</div><div style="font-size:11px;color:#8A8470;margin-top:6px">Built from your facade notes. Want changes? Edit a facade, Submit it again, and tell Claude.</div></div>`;
   const moist=b.moist||[], cracks=b.cracks||[];
   const mRow=function(i,place){ const q=p+'.moist.'+i, r=moist[i];
-    return `<div style="border-top:1px solid #EFECE3;padding-top:8px;margin-top:8px"><div style="font-size:12px;font-weight:800;color:#3F5A4C;margin-bottom:6px">💧 Damp reading</div><div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:6px">${ebF('Spot',q+'.loc',j,{flex:3,mb:0,ph:'e.g. Wall base at drain pipe'})}${ebF('Reading %',q+'.r.0',j,{flex:1,num:1,mb:0})}</div><div style="font-size:12.5px;font-weight:800" data-calc="mavg|${q}">${ebCalcText('mavg',j,q)}</div>`+(place?ebTestPlace('moist',i,r):'')+ebPhotos(q+'.photos',j)+ebRowDel(p+'.moist',i,'reading')+`</div>`; };
+    return `<div style="border-top:1px solid #EFECE3;padding-top:8px;margin-top:8px"><div style="font-size:12px;font-weight:800;color:#3F5A4C;margin-bottom:6px">${ICO('droplet',14)} Damp reading</div><div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:6px">${ebF('Spot',q+'.loc',j,{flex:3,mb:0,ph:'e.g. Wall base at drain pipe'})}${ebF('Reading %',q+'.r.0',j,{flex:1,num:1,mb:0})}</div><div style="font-size:12.5px;font-weight:800" data-calc="mavg|${q}">${ebCalcText('mavg',j,q)}</div>`+(place?ebTestPlace('moist',i,r):'')+ebPhotos(q+'.photos',j)+ebRowDel(p+'.moist',i,'reading')+`</div>`; };
   const cRow=function(i,place){ const q=p+'.cracks.'+i, r=cracks[i];
     return `<div style="border-top:1px solid #EFECE3;padding-top:8px;margin-top:8px"><div style="font-size:12px;font-weight:800;color:#8B1A1A;margin-bottom:6px">〰 Crack</div><div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:6px">${ebF('Spot',q+'.loc',j,{flex:2,mb:0,ph:'e.g. Floor band, 3rd floor'})}${ebF('Width mm',q+'.w',j,{flex:1,num:1,mb:0})}${ebF('Length m',q+'.l',j,{flex:1,num:1,mb:0})}</div><div style="font-size:12.5px;font-weight:800" data-calc="crack|${q}">${ebCalcText('crack',j,q)}</div>`+(place?ebTestPlace('cracks',i,r):'')+ebPhotos(q+'.photos',j)+ebRowDel(p+'.cracks',i,'crack')+`</div>`; };
   const loose=[]; moist.forEach(function(r,i){ if(!r.side) loose.push(mRow(i,1)); }); cracks.forEach(function(r,i){ if(!r.side) loose.push(cRow(i,1)); });
-  if(loose.length) h+=ebCard(`<div style="font-size:14px;font-weight:800">📌 Not yet on a facade (${loose.length})</div><div style="font-size:12px;color:#8A8470">Pre-filled from your photos. Tap the side each one belongs to: it moves into that block.</div>`+loose.join(''));
+  if(loose.length) h+=ebCard(`<div style="font-size:14px;font-weight:800">${ICO('pin',14)} Not yet on a facade (${loose.length})</div><div style="font-size:12px;color:#8A8470">Pre-filled from your photos. Tap the side each one belongs to: it moves into that block.</div>`+loose.join(''));
   h+=EB_TSIDES.map(function(sd){ const x=TS[sd]||{}, q=p+'.tside.'+sd, a=esc(sd).replace(/'/g,"\\'");
     const mi=[], ci=[]; moist.forEach(function(r,i){ if(r.side===sd) mi.push(i); }); cracks.forEach(function(r,i){ if(r.side===sd) ci.push(i); });
     const head=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:14px;font-weight:800;flex:1">${esc(sd)}${sd==='Inside the building'?' <span style="font-weight:600;color:#8A8470;font-size:12px">(e.g. Room 705)</span>':''}</div>`;
@@ -12573,7 +12629,7 @@ function ebMeasure(j){
   const bb=j.buildings[EB.b], e=bb.earth;
   h+=ebCard(`<div style="font-size:13px;font-weight:800;margin-bottom:4px">🛰 Satellite outline</div><div style="font-size:12px;color:#8A8470;margin-bottom:8px">${e?'Outlined: perimeter '+e.perim+' m, footprint '+e.area+' m². North '+e.faces.North+' m · East '+e.faces.East+' m · South '+e.faces.South+' m · West '+e.faces.West+' m.':'Not outlined yet. Outline the building on the satellite and the lengths fill in below.'}</div><button type="button" class="cta-btn ghost" style="margin:0;min-height:42px" onclick="ebGo('earth')">${e?'Redo on the satellite':'Measure on the satellite'}</button>`+ebPhotos(p+'.earthImg.photos',j));
   h+=ebH('Walls by side','Length × height, less windows and doors. Include parapets.');
-  h+=`<button type="button" class="cta-btn ghost" style="margin:0 0 10px;min-height:42px" onclick="ebStoreyHeights()">📐 Fill empty heights from storeys × 3 m</button>`;
+  h+=`<button type="button" class="cta-btn ghost" style="margin:0 0 10px;min-height:42px" onclick="ebStoreyHeights()">${ICO('ruler',14)} Fill empty heights from storeys × 3 m</button>`;
   h+=EB_SIDES.map(function(s){ const q=p+'.walls.'+s; const w=(bb.walls||{})[s]||{}; return ebCard(`<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;margin-bottom:6px"><span>${s}</span><span data-calc="net|${q}">${ebCalcText('net',j,q)}</span></div><div style="display:flex;gap:6px">${ebF('Length m',q+'.l',j,{flex:1,num:1,mb:6})}${ebF('Height m',q+'.h',j,{flex:1,num:1,mb:6})}${ebF('Openings m²',q+'.o',j,{flex:1,num:1,mb:6})}</div>`+(w.l||w.h?`<label style="${EB_LBL}">Length came from</label>`+ebChips(q+'.src',['Tape/laser','Satellite','Plans'],j):'')+(w.hsrc?`<div style="font-size:11px;color:#8A6D1F;margin:-2px 0 6px">Height: ${esc(w.hsrc)}</div>`:'')+ebF('Note',q+'.note',j,{mb:0})); }).join('');
   h+=`<div class="ledger-card" style="padding:12px;margin-bottom:10px;display:flex;justify-content:space-between;font-weight:800;font-size:14px"><span>Total walls</span><span data-calc="total|${p}">${ebCalcText('total',j,p)}</span></div>`;
   if(ebItemsMigrate(j,bb)) ebPut(j);
@@ -12586,8 +12642,8 @@ function ebMeasure(j){
     if(!it.name) c+=`<div style="display:flex;gap:5px;flex-wrap:wrap;margin:-4px 0 10px">`+EB_ITEM_PRESETS.map(function(n){ return `<button type="button" onclick="ebItemName(${i},'${n.replace(/'/g,"\\'")}')" style="min-height:32px;padding:0 9px;border-radius:8px;border:1px solid #A39E8C;background:#fff;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer">${esc(n)}</button>`; }).join('')+`</div>`;
     c+=`<label style="${EB_LBL}">How to measure it</label>`+ebChips(q+'.kind',['Length × height','Length × width'],j);
     c+=(it.calcs||[]).map(function(r,k){ const rq=q+'.calcs.'+k;
-      if(r.direct) return `<div style="display:flex;gap:6px;align-items:flex-end;margin-bottom:6px">${ebF('Known m²',rq+'.a',j,{flex:1,num:1,mb:0})}${ebF('From where',rq+'.note',j,{flex:2,mb:0,ph:'e.g. satellite footprint'})}<button type="button" onclick="ebDel('${q}.calcs',${k},'line')" style="min-height:44px;background:none;border:none;color:#B2342A;font-size:16px;cursor:pointer">🗑</button></div>`;
-      return `<div style="display:flex;gap:6px;align-items:flex-end;margin-bottom:6px">${ebF('Length m',rq+'.l',j,{flex:1,num:1,mb:0})}${ebF(fl?'Width m':'Height m',rq+'.h',j,{flex:1,num:1,mb:0})}${ebF('× how many',rq+'.n',j,{flex:1,num:1,mb:0,ph:'1'})}<div style="flex:1;font-size:12.5px;font-weight:800;padding-bottom:12px;text-align:right" data-calc="irow|${rq}">${ebCalcText('irow',j,rq)}</div><button type="button" onclick="ebDel('${q}.calcs',${k},'line')" style="min-height:44px;background:none;border:none;color:#B2342A;font-size:16px;cursor:pointer">🗑</button></div>`; }).join('');
+      if(r.direct) return `<div style="display:flex;gap:6px;align-items:flex-end;margin-bottom:6px">${ebF('Known m²',rq+'.a',j,{flex:1,num:1,mb:0})}${ebF('From where',rq+'.note',j,{flex:2,mb:0,ph:'e.g. satellite footprint'})}<button type="button" onclick="ebDel('${q}.calcs',${k},'line')" style="min-height:44px;background:none;border:none;color:#B2342A;font-size:16px;cursor:pointer">${ICO('trash-2',16)}</button></div>`;
+      return `<div style="display:flex;gap:6px;align-items:flex-end;margin-bottom:6px">${ebF('Length m',rq+'.l',j,{flex:1,num:1,mb:0})}${ebF(fl?'Width m':'Height m',rq+'.h',j,{flex:1,num:1,mb:0})}${ebF('× how many',rq+'.n',j,{flex:1,num:1,mb:0,ph:'1'})}<div style="flex:1;font-size:12.5px;font-weight:800;padding-bottom:12px;text-align:right" data-calc="irow|${rq}">${ebCalcText('irow',j,rq)}</div><button type="button" onclick="ebDel('${q}.calcs',${k},'line')" style="min-height:44px;background:none;border:none;color:#B2342A;font-size:16px;cursor:pointer">${ICO('trash-2',16)}</button></div>`; }).join('');
     c+=`<div style="display:flex;gap:6px;margin:4px 0 8px"><button type="button" class="cta-btn ghost" style="margin:0;flex:1;min-height:40px" onclick="ebItemCalc(${i},0)">＋ Add calculation</button><button type="button" class="cta-btn ghost" style="margin:0;flex:1;min-height:40px" onclick="ebItemCalc(${i},1)">＋ Known m²</button></div>`;
     c+=`<div style="display:flex;justify-content:space-between;font-weight:800;font-size:14px;border-top:1px solid #EFECE3;padding-top:8px;margin-bottom:8px"><span>Total</span><span data-calc="item|${q}">${ebCalcText('item',j,q)}</span></div>`;
     return ebCard(c+ebF('Note',q+'.note',j,{mb:0}));
@@ -12720,7 +12776,7 @@ function ebSummary(j){
     +ebF('Key findings, in your own words','summary.notes',j,{area:7,ph:'Type what you found and what the client must know. Do not worry about spelling or sentences: Claude tidies the wording for you.'})
     +ebF('Main message for the client (optional)','summary.message',j,{area:3,ph:'e.g. The paint is not the main problem, water is.'})
     +ebF('The cost of waiting (optional, red box on the budget phasing page)','summary.waiting',j,{area:4,mb:0,ph:'What happens, and what it costs, if the client puts the work off. Claude can write this for you.'}));
-  if(S.polished) h+=`<div class="ledger-card" style="padding:12px;margin-bottom:10px;border-left:4px solid #3F5A4C"><div style="font-size:11px;font-weight:800;color:#3F5A4C;letter-spacing:.4px;margin-bottom:6px">✨ PROFESSIONAL WORDING (CHECKED BY CLAUDE)</div><div style="font-size:13px;line-height:1.55;white-space:pre-wrap">${esc(S.polished)}</div><div style="font-size:11px;color:#8A8470;margin-top:6px">This goes into the report. Want changes? Edit your text above, tap Submit again, and tell Claude.</div></div>`;
+  if(S.polished) h+=`<div class="ledger-card" style="padding:12px;margin-bottom:10px;border-left:4px solid #3F5A4C"><div style="font-size:11px;font-weight:800;color:#3F5A4C;letter-spacing:.4px;margin-bottom:6px">${ICO('sparkles',14)} PROFESSIONAL WORDING (CHECKED BY CLAUDE)</div><div style="font-size:13px;line-height:1.55;white-space:pre-wrap">${esc(S.polished)}</div><div style="font-size:11px;color:#8A8470;margin-top:6px">This goes into the report. Want changes? Edit your text above, tap Submit again, and tell Claude.</div></div>`;
   h+=S.submitted?`<div style="background:#E8F3EC;border:1px solid #BFE0CB;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#2F6B47"><b>✓ Submitted</b> ${esc(String(S.submitted).slice(0,16).replace('T',' '))}. Tell Claude: <b>“Polish my executive summary”</b>.</div>`:'';
   h+=`<button type="button" class="cta-btn" style="margin:0 0 6px" onclick="ebSumSubmit()">${S.submitted?'Submit again (after changes)':'Submit'}</button>`;
   const A=ebAreasAll();
@@ -12731,7 +12787,7 @@ function ebSummary(j){
 }
 function ebScoreHint(j){ const a=ebScoreAuto(j); if(!a) return `<div style="font-size:11.5px;color:#8A8470;margin:6px 0">Rate the areas in section 2 and the app suggests a score here.</div>`;
   const S=j.summary||{}; const same=String(S.score||'')===String(a.score);
-  return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#F1EEE6;border-radius:9px;padding:8px 10px;margin:8px 0;font-size:12.5px"><span style="flex:1;min-width:180px">💡 <b>Suggested score: ${a.score}%</b> ${ebRateTag((EB_RATE.find(function(x){ return a.score<x.hi; })||EB_RATE[3]).k)}<br><span style="font-size:11px;color:#8A8470">Average of the ${a.n} areas you rated in section 2 (Poor 25 · Moderate 52 · Acceptable 75 · Excellent 92).</span></span>${same?'<span style="font-size:12px;font-weight:800;color:#3F5A4C">✓ In use</span>':`<button type="button" onclick="ebScoreUse()" style="min-height:38px;border-radius:9px;border:none;background:#1A1A1A;color:#fff;font-weight:800;font-family:inherit;padding:0 12px;cursor:pointer">Use ${a.score}%</button>`}</div>`; }
+  return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#F1EEE6;border-radius:9px;padding:8px 10px;margin:8px 0;font-size:12.5px"><span style="flex:1;min-width:180px">${ICO('lightbulb',14)} <b>Suggested score: ${a.score}%</b> ${ebRateTag((EB_RATE.find(function(x){ return a.score<x.hi; })||EB_RATE[3]).k)}<br><span style="font-size:11px;color:#8A8470">Average of the ${a.n} areas you rated in section 2 (Poor 25 · Moderate 52 · Acceptable 75 · Excellent 92).</span></span>${same?'<span style="font-size:12px;font-weight:800;color:#3F5A4C">✓ In use</span>':`<button type="button" onclick="ebScoreUse()" style="min-height:38px;border-radius:9px;border:none;background:#1A1A1A;color:#fff;font-weight:800;font-family:inherit;padding:0 12px;cursor:pointer">Use ${a.score}%</button>`}</div>`; }
 function ebSumSubmit(){
   const j=ebJob(); if(!j) return; const S=j.summary||{};
   const miss=[]; if(!S.overall) miss.push('overall condition'); if(!String(S.notes||'').trim()) miss.push('your key findings');
@@ -12784,16 +12840,16 @@ function ebBudget(j){
     g.lines.forEach(function(l){
       if(l.del) return;
       if(l.na) { h+=ebCard(`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:13px;color:#8A8470;text-decoration:line-through;flex:1">${esc(l.desc)}</div><button type="button" onclick="ebBudNA('${l.path}')" style="background:#EFECE3;border:none;border-radius:8px;min-height:34px;padding:0 10px;font-weight:800;font-family:inherit;cursor:pointer">N/A ✓ · Undo</button></div>`); return; }
-      const dl=(l.extra!=null?`<button type="button" onclick="ebDel('budExtra',${l.extra},'line')" style="background:none;border:none;color:#B2342A;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:6px 0">🗑 Delete line</button>`:`<button type="button" onclick="ebBudDelete('${l.path}')" style="background:none;border:none;color:#B2342A;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:6px 0">🗑 Delete line</button>`);
+      const dl=(l.extra!=null?`<button type="button" onclick="ebDel('budExtra',${l.extra},'line')" style="background:none;border:none;color:#B2342A;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:6px 0">${ICO('trash-2',14)} Delete line</button>`:`<button type="button" onclick="ebBudDelete('${l.path}')" style="background:none;border:none;color:#B2342A;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:6px 0">${ICO('trash-2',14)} Delete line</button>`);
       if(l.lump){ h+=ebCard(`<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b style="font-size:12px;color:#8A8470;width:24px">${l.no}</b><div style="flex:1">${inp(l.path+'.desc',l.desc,{ph:'Description'})}</div><button type="button" onclick="ebBudNA('${l.path}')" style="background:#fff;border:1.5px solid #A39E8C;border-radius:8px;min-height:34px;padding:0 10px;font-weight:800;font-family:inherit;cursor:pointer">N/A</button></div>
         <div style="display:flex;gap:6px;align-items:flex-end"><div style="flex:1.4"><label style="${EB_LBL}">Amount R (optional)</label>${inp(l.path+'.rate',isNaN(l.rate)?'':l.rate,{num:1,ph:'R'})}</div><div style="flex:1.4;text-align:right;font-weight:800;font-size:13.5px;padding-bottom:12px" data-calc="bline|${l.path}">${l.amt?ebR(l.amt):'–'}</div></div>`
         +ebTick('Estimate only: show "(Estimate)" on the owner budget pages',l.path+'.est',j)+`<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><button type="button" onclick="ebBudInsert('${l.key}',1)" style="background:none;border:none;color:#3F5A4C;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:6px 0">＋ Add a line below</button>${dl}</div>`); return; }
       h+=ebCard(`<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:11.5px;color:#6E6A60"><span style="white-space:nowrap">Section heading above this line:</span><div style="flex:1">${inp(l.path+'.sec',l.sec,{ph:'optional, e.g. Plastered surfaces',st:'min-height:32px;font-size:12px'})}</div></div><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b style="font-size:12px;color:#8A8470;width:24px">${l.no}</b><div style="flex:1">${inp(l.path+'.desc',l.desc,{})}</div><button type="button" onclick="ebBudNA('${l.path}')" style="background:#fff;border:1.5px solid #A39E8C;border-radius:8px;min-height:34px;padding:0 10px;font-weight:800;font-family:inherit;cursor:pointer">N/A</button></div>
         <div style="display:flex;gap:6px;align-items:flex-end"><div style="flex:1.2"><label style="${EB_LBL}">Qty</label>${inp(l.path+'.qty',l.qty,{num:1})}</div><div style="flex:.8"><label style="${EB_LBL}">Unit</label>${inp(l.path+'.unit',l.unit,{})}</div><div style="flex:1.2"><label style="${EB_LBL}">Rate R</label>${inp(l.path+'.rate',isNaN(l.rate)?'':l.rate,{num:1,ph:'R / '+l.unit,st:isNaN(l.rate)?'border-color:#B2342A':''})}</div><div style="flex:1.4;text-align:right;font-weight:800;font-size:13.5px;padding-bottom:12px" data-calc="bline|${l.path}">${l.amt?ebR(l.amt):'–'}</div></div>`
         +`<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><button type="button" onclick="ebBudInsert('${l.key}')" style="background:none;border:none;color:#3F5A4C;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:6px 0">＋ Add a line below</button>`
-        +(l.extra!=null?`<button type="button" onclick="ebDel('budExtra',${l.extra},'line')" style="background:none;border:none;color:#B2342A;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:6px 0">🗑 Delete line</button>`:`<button type="button" onclick="ebBudDelete('${l.path}')" style="background:none;border:none;color:#B2342A;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:6px 0">🗑 Delete line</button>`)+`</div>`);
+        +(l.extra!=null?`<button type="button" onclick="ebDel('budExtra',${l.extra},'line')" style="background:none;border:none;color:#B2342A;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:6px 0">${ICO('trash-2',14)} Delete line</button>`:`<button type="button" onclick="ebBudDelete('${l.path}')" style="background:none;border:none;color:#B2342A;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:6px 0">${ICO('trash-2',14)} Delete line</button>`)+`</div>`);
     });
-    if(g.gone) h+=`<button type="button" onclick="ebBudRestore('${g.code}')" style="background:none;border:none;color:#8A8470;font-weight:800;font-size:12px;font-family:inherit;cursor:pointer;padding:0 0 8px">↺ Bring back ${g.gone} deleted line${g.gone!==1?'s':''}</button>`;
+    if(g.gone) h+=`<button type="button" onclick="ebBudRestore('${g.code}')" style="background:none;border:none;color:#8A8470;font-weight:800;font-size:12px;font-family:inherit;cursor:pointer;padding:0 0 8px">${ICO('rotate-ccw',13)} Bring back ${g.gone} deleted line${g.gone!==1?'s':''}</button>`;
   });
   h+=`<button type="button" class="cta-btn ghost" style="margin:6px 0 10px" onclick="ebBudAdd()">＋ Add an "Other items" line at the end</button>`;
   const row=function(a,b,st){ return `<div style="display:flex;justify-content:space-between;padding:5px 0;${st||''}"><span>${a}</span><span>${b}</span></div>`; };
@@ -12862,9 +12918,9 @@ function ebPhasing(j){
   if(C.pre.length) h+=ebH('Site costs & preliminaries',`Spread over the phases by size (${ebR(C.preTotal)} in total). Tap 1, 2 or 3 to put a cost in one phase only.`)+ebCard(C.pre.concat([]).map(function(l){ return row(l,true); }).join('').replace('border-top:1px solid #EFECE3',''));
   const moved=(C.P.reduce(function(a,x){ return a.concat(x.lines); },[]).concat(C.pre)).filter(function(l){ return l.ph!==l.autoPh&&!(l.autoPh==='s'&&l.ph==='s'); });
   const spreadMoved=C.P.reduce(function(a,x){ return a.concat(x.lines.filter(function(l){ return l.autoPh==='s'; })); },[]);
-  if(spreadMoved.length) h+=`<div style="font-size:12px;color:#8A8470;margin:-4px 0 8px">Site costs you put in one phase: ${spreadMoved.map(function(l){ return `<button type="button" onclick="ebPhaseSet('${l.key}','s')" style="background:none;border:none;color:#3F5A4C;font-weight:800;font-size:12px;font-family:inherit;cursor:pointer;padding:2px 0">↺ spread ${esc(l.desc)}</button>`; }).join(' · ')}</div>`;
+  if(spreadMoved.length) h+=`<div style="font-size:12px;color:#8A8470;margin:-4px 0 8px">Site costs you put in one phase: ${spreadMoved.map(function(l){ return `<button type="button" onclick="ebPhaseSet('${l.key}','s')" style="background:none;border:none;color:#3F5A4C;font-weight:800;font-size:12px;font-family:inherit;cursor:pointer;padding:2px 0">${ICO('rotate-ccw',13)} spread ${esc(l.desc)}</button>`; }).join(' · ')}</div>`;
   const q=(j.phases||{}).quick;
-  h+=ebH('Quick wins: do these this month','Written for you from the high-priority findings. Change it as you like.')+ebCard(ebTick('Leave Quick wins out of the report','noQuick',j)+`<textarea class="f-input" rows="4" data-eb="phases.quick" oninput="ebInput(this)" style="margin:0">${esc(q||ebQuickAuto(j))}</textarea>`+(q?`<button type="button" onclick="ebQuickReset()" style="background:none;border:none;color:#3F5A4C;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:8px 0 0">↺ Use the automatic wording again</button>`:''));
+  h+=ebH('Quick wins: do these this month','Written for you from the high-priority findings. Change it as you like.')+ebCard(ebTick('Leave Quick wins out of the report','noQuick',j)+`<textarea class="f-input" rows="4" data-eb="phases.quick" oninput="ebInput(this)" style="margin:0">${esc(q||ebQuickAuto(j))}</textarea>`+(q?`<button type="button" onclick="ebQuickReset()" style="background:none;border:none;color:#3F5A4C;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:8px 0 0">${ICO('rotate-ccw',13)} Use the automatic wording again</button>`:''));
   h+=ebH('Maintenance')+ebCard(EB_MAINT.map(function(e,i){ return ebTick(e,'maint.'+i,j); }).join('')+ebF('Notes','maintNote',j,{area:2,mb:0}));
   return h+ebDone();
 }
@@ -12904,7 +12960,7 @@ function ebLimits(j){
   let h=ebTop('Final observations, quality & warranty','Section 10: the closing page. Most of it is written for you. Check the observations, load the 3 photos, and fill in the limits.');
   const fo=j.finalObs;
   h+=ebH('Final observations & suggestions','Written for you from your findings and readings, including the warranty points that apply to this building. Change it as you like.')
-    +ebCard(`<textarea class="f-input" rows="9" data-eb="finalObs" oninput="ebInput(this)" style="margin:0">${esc(fo||ebFinalAuto(j))}</textarea>`+(fo?`<button type="button" onclick="ebFinalReset()" style="background:none;border:none;color:#3F5A4C;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:8px 0 0">↺ Use the automatic wording again</button>`:''));
+    +ebCard(`<textarea class="f-input" rows="9" data-eb="finalObs" oninput="ebInput(this)" style="margin:0">${esc(fo||ebFinalAuto(j))}</textarea>`+(fo?`<button type="button" onclick="ebFinalReset()" style="background:none;border:none;color:#3F5A4C;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;padding:8px 0 0">${ICO('rotate-ccw',13)} Use the automatic wording again</button>`:''));
   h+=ebH('How the project will be controlled','Standard text in every report: before start, QA every 2 weeks, Prominent visits, completion report, warranty documents.')
     +ebCard(EB_QA_STEPS.map(function(x,i){ return `<div style="display:flex;gap:8px;padding:5px 0"><b style="flex:0 0 22px;height:22px;border-radius:11px;background:#8B1A1A;color:#fff;font-size:11.5px;display:flex;align-items:center;justify-content:center">${i+1}</b><div style="font-size:12.5px"><b>${x[0]}.</b> ${x[1]}</div></div>`; }).join(''));
   h+=ebH('Project-control photos (3)','Shown under the steps, in this order: 1 preparation (washing), 2 repairs, 3 the finished facade. Load them once, then copy them into every new report.')
@@ -13074,7 +13130,7 @@ async function ebReportOpen(){
   let ov=document.getElementById('ebRepOv'); if(ov) ov.remove();
   if(!document.getElementById('ebRepCss')){ const st=document.createElement('style'); st.id='ebRepCss'; st.textContent=EB_REP_CSS; document.head.appendChild(st); }
   ov=document.createElement('div'); ov.id='ebRepOv';
-  ov.innerHTML=`<div class="rp-bar"><button type="button" onclick="document.getElementById('ebRepOv').remove()" style="background:#fff;color:#1A1A1A">← Back</button><div style="flex:1;min-width:140px;font-size:13px"><b>Report so far</b> · ${ok} of ${EB_DTOTAL} sections done · <span style="color:#E8B44A">DRAFT</span> · ${j.proofreadAt&&!(j.textEdited&&j.textEdited>j.proofreadAt)?'<span style="color:#8CD33F">✓ Proofread by Claude</span>':'<span style="color:#FF8A80">Not proofread yet: tell Claude "Proofread report '+esc(j.reportNo||'')+'"</span>'}</div><button type="button" onclick="ebReportPrint()" style="background:#8B1A1A;color:#fff">🖨 Draft PDF</button><button type="button" onclick="ebReportPrint(1)" style="background:#3F5A4C;color:#fff">📄 Final PDF</button><button type="button" onclick="ebReportPrint('con')" style="background:#1F6B45;color:#fff">👷 Contractors' PDF</button></div><div id="ebRepBody">${ebReportHtml(j)}</div>`;
+  ov.innerHTML=`<div class="rp-bar"><button type="button" onclick="document.getElementById('ebRepOv').remove()" style="background:#fff;color:#1A1A1A">← Back</button><div style="flex:1;min-width:140px;font-size:13px"><b>Report so far</b> · ${ok} of ${EB_DTOTAL} sections done · <span style="color:#E8B44A">DRAFT</span> · ${j.proofreadAt&&!(j.textEdited&&j.textEdited>j.proofreadAt)?'<span style="color:#8CD33F">✓ Proofread by Claude</span>':'<span style="color:#FF8A80">Not proofread yet: tell Claude "Proofread report '+esc(j.reportNo||'')+'"</span>'}</div><button type="button" onclick="ebReportPrint()" style="background:#8B1A1A;color:#fff">${ICO('printer',14)} Draft PDF</button><button type="button" onclick="ebReportPrint(1)" style="background:#3F5A4C;color:#fff">${ICO('file-text',14)} Final PDF</button><button type="button" onclick="ebReportPrint('con')" style="background:#1F6B45;color:#fff">👷 Contractors' PDF</button></div><div id="ebRepBody">${ebReportHtml(j)}</div>`;
   document.body.appendChild(ov);
   const imgs=ov.querySelectorAll('img[data-rph]');
   for(const im of imgs){ if(im.getAttribute('src')) continue; const b=await ebPhotoGet(im.getAttribute('data-rph')); if(b) im.src=URL.createObjectURL(b); }
@@ -13100,7 +13156,7 @@ function ebFinish(j){
   h+=ebCard(`<label style="${EB_LBL}">Status</label>`+ebChips('status',['Inspecting','Ready for report','Report done'],j)+ebF('Report date promised','reportDate',j,{type:'date',mb:0}));
   h+=ebH('Tax invoice','Power Rock Coatings. Counted in Income and VAT like any other invoice.')+ebInvCard(j,open.length);
   h+=`<div style="font-size:12px;color:#8A8470;margin:0 0 10px"><span id="ebSyncState">${ebSyncText(j)}</span></div>`;
-  h+=`<button class="cta-btn" onclick="ebSyncNow()">☁ Back up now</button><button class="cta-btn ghost" style="margin-top:8px" onclick="ebDownload()">⬇ Download job file</button><button class="cta-btn" style="margin-top:14px;background:#3F5A4C" onclick="ebSendReport()">📤 Send for report</button>`;
+  h+=`<button class="cta-btn" onclick="ebSyncNow()">${ICO('cloud',14)} Back up now</button><button class="cta-btn ghost" style="margin-top:8px" onclick="ebDownload()">${ICO('download',14)} Download job file</button><button class="cta-btn" style="margin-top:14px;background:#3F5A4C" onclick="ebSendReport()">${ICO('share-2',14)} Send for report</button>`;
   return h+`<button class="cta-btn ghost" style="margin-top:8px" onclick="ebGo('home')">← Back to the board</button>`;
 }
 // ── EBAR v2: documents, named photo checklist, "what I need" boxes, satellite measuring, send for report ──
@@ -13146,7 +13202,7 @@ const EB_DOCS=[['po','Purchase order','The client’s official PO: PDF, or a pho
 
 function ebNeedBox(view){
   const L=EB_NEED[view]; if(!L) return '';
-  return `<details open style="background:#FBF3E2;border:1px solid #EAD9AE;border-radius:10px;padding:9px 12px;margin:0 0 12px"><summary style="font-size:12px;font-weight:800;color:#6b5a2b;cursor:pointer">📋 What I need from you here</summary><ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.45;color:#4a3f1f">${L.map(function(x){ return '<li style="margin-bottom:3px">'+x+'</li>'; }).join('')}</ul></details>`;
+  return `<details open style="background:#FBF3E2;border:1px solid #EAD9AE;border-radius:10px;padding:9px 12px;margin:0 0 12px"><summary style="font-size:12px;font-weight:800;color:#6b5a2b;cursor:pointer">${ICO('clipboard',13)} What I need from you here</summary><ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.45;color:#4a3f1f">${L.map(function(x){ return '<li style="margin-bottom:3px">'+x+'</li>'; }).join('')}</ul></details>`;
 }
 function ebShotDone(o,key,min){ const s=(o.shots||{})[key]||{}; return !!s.na||((s.photos||[]).length>=min); }
 function ebShotMiss(j){
@@ -13164,16 +13220,16 @@ function ebShotRow(o,base,s,j){
 }
 function ebShots(j){
   let h=ebTop('Photo checklist','Every photo the report needs. Each turns green when it is done.');
-  h+=ebH('Whole site')+EB_SHOTS_JOB.map(function(s){ return ebShotRow(j,'',s,j)+(s[0]==='earth'?`<button type="button" class="cta-btn ghost" style="margin:-4px 0 10px;min-height:40px" onclick="ebGo('earth')">🛰 Open the satellite view</button>`:''); }).join('');
+  h+=ebH('Whole site')+EB_SHOTS_JOB.map(function(s){ return ebShotRow(j,'',s,j)+(s[0]==='earth'?`<button type="button" class="cta-btn ghost" style="margin:-4px 0 10px;min-height:40px" onclick="ebGo('earth')">${ICO('map-pinned',14)} Open the satellite view</button>`:''); }).join('');
   if(!(j.buildings||[]).length) return h+ebCard(`<div style="text-align:center;color:#8A8470;font-size:13px">Add the buildings (section 2) to get the photo list for each building.</div><button class="cta-btn" style="margin-top:8px" onclick="ebGo('property')">Add buildings</button>`)+ebDone();
   if(!j.buildings[EB.b]) EB.b=0;
   const b=j.buildings[EB.b], base='buildings.'+EB.b+'.';
   h+=ebH('Per building: '+esc(b.name||'Building'))+ebPickB(j,'shots')+EB_SHOTS_B.map(function(s){ return ebShotRow(b,base,s,j); }).join('');
   const m=(b.moist||[]), d=(b.dft||[]), c=(b.cracks||[]);
   const ph=function(a){ return a.filter(function(r){ return (r.photos||[]).length; }).length; };
-  h+=ebH('Test photos for this building','These are taken in Test results, next to each reading.')+ebCard(`<div style="font-size:13px;line-height:1.8">💧 Moisture: <b>${ph(m)} of ${m.length}</b> locations have a photo${m.length<2?' · <span style="color:#B2342A">need at least 2 locations</span>':''}<br>📏 Film thickness: <b>${ph(d)} of ${d.length}</b> have a photo${d.length<3?' · <span style="color:#B2342A">need 3 locations</span>':''}<br>〰 Cracks: <b>${ph(c)} of ${c.length}</b> have a photo${!c.length&&!b.noCracks?' · <span style="color:#B2342A">none logged</span>':''}</div><button class="cta-btn ghost" style="margin-top:8px;min-height:40px" onclick="ebGo('tests')">Go to Test results</button>`);
+  h+=ebH('Test photos for this building','These are taken in Test results, next to each reading.')+ebCard(`<div style="font-size:13px;line-height:1.8">${ICO('droplet',14)} Moisture: <b>${ph(m)} of ${m.length}</b> locations have a photo${m.length<2?' · <span style="color:#B2342A">need at least 2 locations</span>':''}<br>📏 Film thickness: <b>${ph(d)} of ${d.length}</b> have a photo${d.length<3?' · <span style="color:#B2342A">need 3 locations</span>':''}<br>〰 Cracks: <b>${ph(c)} of ${c.length}</b> have a photo${!c.length&&!b.noCracks?' · <span style="color:#B2342A">none logged</span>':''}</div><button class="cta-btn ghost" style="margin-top:8px;min-height:40px" onclick="ebGo('tests')">Go to Test results</button>`);
   const f=(j.findings||[]); const f2=f.filter(function(x){ return (x.photos||[]).length>=2; }).length;
-  h+=ebCard(`<div style="font-size:13px">🔎 Findings with 2 photos: <b>${f2} of ${f.length}</b></div><button class="cta-btn ghost" style="margin-top:8px;min-height:40px" onclick="ebGo('findings')">Go to Key findings</button>`);
+  h+=ebCard(`<div style="font-size:13px">${ICO('search',14)} Findings with 2 photos: <b>${f2} of ${f.length}</b></div><button class="cta-btn ghost" style="margin-top:8px;min-height:40px" onclick="ebGo('findings')">Go to Key findings</button>`);
   return h+ebDone();
 }
 function ebDocs(j){
@@ -13207,13 +13263,13 @@ function ebmShape(pts,closed){
 }
 function ebEarth(j){
   let h=ebTop('Satellite & measure','Fetched from the address. Tap the corners of a building to measure it.');
-  h+=ebCard(ebF('Address of the property','address',j,{ph:'e.g. 123 Rivonia Road, Sandown, Sandton'})+`<button type="button" class="cta-btn" style="margin:0;min-height:44px" onclick="ebmFind()">🔎 Find on the satellite</button><div id="ebmMsg" style="font-size:12px;color:#8A8470;margin-top:6px">${j.geo?'Found: '+esc(j.geo.label||''):''}</div>`);
+  h+=ebCard(ebF('Address of the property','address',j,{ph:'e.g. 123 Rivonia Road, Sandown, Sandton'})+`<button type="button" class="cta-btn" style="margin:0;min-height:44px" onclick="ebmFind()">${ICO('search',14)} Find on the satellite</button><div id="ebmMsg" style="font-size:12px;color:#8A8470;margin-top:6px">${j.geo?'Found: '+esc(j.geo.label||''):''}</div>`);
   if((j.buildings||[]).length>1) h+=`<div style="font-size:11px;font-weight:700;color:#8A8470;margin-bottom:4px">Measuring building:</div>`+ebPickB(j,'earth');
   h+=`<div style="position:relative;border-radius:10px;overflow:hidden;background:#2b2b2b;margin-bottom:8px"><canvas id="ebmCv" style="display:block;width:100%;height:380px;touch-action:none;cursor:crosshair"></canvas>
     <div style="position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:6px"><button type="button" onclick="ebmZoom(1)" style="width:42px;height:42px;border-radius:9px;border:none;background:#fff;font-size:22px;font-weight:800;cursor:pointer">＋</button><button type="button" onclick="ebmZoom(-1)" style="width:42px;height:42px;border-radius:9px;border:none;background:#fff;font-size:22px;font-weight:800;cursor:pointer">－</button></div></div>`;
-  h+=`<div style="display:flex;gap:6px;margin-bottom:8px"><button type="button" class="cta-btn ghost" style="margin:0;min-height:42px;flex:1" onclick="ebmUndo()">↶ Undo corner</button><button type="button" class="cta-btn ghost" style="margin:0;min-height:42px;flex:1" onclick="ebmClear()">✕ Start again</button></div>`;
+  h+=`<div style="display:flex;gap:6px;margin-bottom:8px"><button type="button" class="cta-btn ghost" style="margin:0;min-height:42px;flex:1" onclick="ebmUndo()">${ICO('rotate-ccw',13)} Undo corner</button><button type="button" class="cta-btn ghost" style="margin:0;min-height:42px;flex:1" onclick="ebmClear()">✕ Start again</button></div>`;
   h+=`<div id="ebmRes"></div>`;
-  h+=`<button type="button" class="cta-btn" style="margin-top:6px" onclick="ebmSave(1)">💾 Save outline to the building</button><button type="button" class="cta-btn ghost" style="margin-top:8px" onclick="ebmSave(0)">📸 Save picture of the whole site</button>`;
+  h+=`<button type="button" class="cta-btn" style="margin-top:6px" onclick="ebmSave(1)">${ICO('save',14)} Save outline to the building</button><button type="button" class="cta-btn ghost" style="margin-top:8px" onclick="ebmSave(0)">${ICO('camera',14)} Save picture of the whole site</button>`;
   h+=`<div style="font-size:11px;color:#8A8470;margin-top:8px;line-height:1.4">Drag to move, ＋ / － to zoom, tap to add a corner. Tap the first corner again to close the shape. Satellite measurements are within about 1 metre; heights still come from the laser or the storeys.</div>`;
   return h+ebDone();
 }
@@ -13331,13 +13387,13 @@ function ebInvCard(j,openCount){
   const r=j.invoice, iv=ebInvFind(j); const R=function(v){ return 'R '+(Math.round((parseFloat(v)||0)*100)/100).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2}); };
   if(r&&!(iv&&iv.void)){
     const cur=iv||r;
-    return ebCard(`<div style="font-size:14px;font-weight:800;color:#3F5A4C">✓ Invoiced: ${esc(cur.number_str||'')}</div><div style="font-size:12.5px;color:#4A4A4A;margin-top:3px">${R(cur.amount_ex)} excl. VAT · <b>${R(cur.total_incl)} incl. VAT</b> · ${esc(cur.date||'')}${iv&&iv.paid?' · <span style="color:#3F5A4C;font-weight:800">PAID</span>':''}</div><button type="button" class="cta-btn ghost" style="margin:10px 0 0;min-height:42px" onclick="ebInvOpen()">📄 Open the invoice</button><div style="font-size:11px;color:#8A8470;margin-top:6px">To change or void it, use Income › the invoice, like any other invoice.</div>`);
+    return ebCard(`<div style="font-size:14px;font-weight:800;color:#3F5A4C">✓ Invoiced: ${esc(cur.number_str||'')}</div><div style="font-size:12.5px;color:#4A4A4A;margin-top:3px">${R(cur.amount_ex)} excl. VAT · <b>${R(cur.total_incl)} incl. VAT</b> · ${esc(cur.date||'')}${iv&&iv.paid?' · <span style="color:#3F5A4C;font-weight:800">PAID</span>':''}</div><button type="button" class="cta-btn ghost" style="margin:10px 0 0;min-height:42px" onclick="ebInvOpen()">${ICO('file-text',14)} Open the invoice</button><div style="font-size:11px;color:#8A8470;margin-top:6px">To change or void it, use Income › the invoice, like any other invoice.</div>`);
   }
   const miss=[]; if(!j.poNumber) miss.push('PO number'); if(!(parseFloat(j.poAmount)>0)) miss.push('PO amount'); if(!j.poCompany) miss.push('who to invoice');
   return ebCard((iv&&iv.void?`<div style="font-size:12px;color:#B2342A;margin-bottom:6px">The earlier invoice ${esc(r.number_str||'')} was voided. You can create a new one.</div>`:'')
     +(openCount?`<div style="background:#FBF3E2;border:1px solid #EAD9AE;border-radius:9px;padding:8px 11px;margin-bottom:8px;font-size:12px;color:#6b5a2b">${openCount} section${openCount!==1?'s are':' is'} not complete yet. You can still invoice.</div>`:'')
     +(miss.length?`<div style="font-size:12px;color:#B2342A;margin-bottom:8px">Missing in Documents: ${miss.join(', ')}. You can fill it in on the invoice too.</div>`:'')
-    +`<button type="button" class="cta-btn" style="margin:0" onclick="ebInvCreate()">🧾 Create the tax invoice</button><div style="font-size:11px;color:#8A8470;margin-top:6px">Opens the normal invoice screen, filled in from this inspection. Nothing is saved until you tap Save.</div>`);
+    +`<button type="button" class="cta-btn" style="margin:0" onclick="ebInvCreate()">${ICO('file-text',14)} Create the tax invoice</button><div style="font-size:11px;color:#8A8470;margin-top:6px">Opens the normal invoice screen, filled in from this inspection. Nothing is saved until you tap Save.</div>`);
 }
 async function ebInvSite(){
   let st=(OWNER.sites||[]).find(function(x){ return x.id===EB_INV_SITE; });
