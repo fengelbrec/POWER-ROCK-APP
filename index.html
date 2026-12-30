@@ -5736,13 +5736,29 @@ function _pCash(){ const g=k=>{ const v=parseFloat(localStorage.getItem('pr_puls
   return { bank:g('bank'), pay7:g('pay7'), credit:g('credit'), bankAt:localStorage.getItem('pr_pulse_bankAt')||'' }; }
 function setPulseCash(k,v){ localStorage.setItem('pr_pulse_'+k, String(parseFloat(v)||0));
   if(k==='bank') localStorage.setItem('pr_pulse_bankAt', invToday()); renderPulse(); }
-// Save all three cash boxes at once and refresh the meter immediately (tapped by the Update button).
-function pulseCashSubmit(){
-  ['bank','pay7','credit'].forEach(k=>{ const el=document.getElementById('pulsecash_'+k);
-    if(el) localStorage.setItem('pr_pulse_'+k, String(parseFloat(el.value)||0)); });
-  localStorage.setItem('pr_pulse_bankAt', invToday());
-  renderPulse();
+// The 7-day expense lines (description + amount), stored as a small list.
+function _pExp(){ try{ const a=JSON.parse(localStorage.getItem('pr_pulse_exp')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+// Read the bank box + every expense row straight from the screen into storage (so nothing
+// typed is lost when a line is added/removed or the meter is refreshed).
+function _pReadSheet(){
+  const bankEl=document.getElementById('pulsecash_bank');
+  if(bankEl) localStorage.setItem('pr_pulse_bank', String(parseFloat(bankEl.value)||0));
+  const rows=document.querySelectorAll('[data-exprow]'); const arr=[];
+  rows.forEach(r=>{ const d=r.querySelector('[data-expd]'); const a=r.querySelector('[data-expa]');
+    arr.push({ d:(d?d.value:'')||'', a:parseFloat(a?a.value:0)||0 }); });
+  localStorage.setItem('pr_pulse_exp', JSON.stringify(arr));
 }
+function pulseExpAdd(){ _pReadSheet(); const arr=_pExp(); arr.push({d:'',a:0}); localStorage.setItem('pr_pulse_exp', JSON.stringify(arr)); renderPulse(); }
+function pulseExpDel(i){ _pReadSheet(); const arr=_pExp(); arr.splice(i,1); localStorage.setItem('pr_pulse_exp', JSON.stringify(arr)); renderPulse(); }
+// Live preview of the balance (green/red) as Ferdi types — no full re-render, so focus stays put.
+function pulseExpRecalc(){
+  const bankEl=document.getElementById('pulsecash_bank'); const bank=parseFloat(bankEl&&bankEl.value)||0;
+  let exp=0; document.querySelectorAll('[data-expa]').forEach(el=>{ exp+=parseFloat(el.value)||0; });
+  const bal=bank-exp; const el=document.getElementById('pulse_balance');
+  if(el){ el.textContent=R(bal); el.style.color = bal>=0?'#1A7A4A':'#B2342A'; }
+}
+// Tapped by "Update Health Meter": save the whole sheet and refresh the score immediately.
+function pulseCashSubmit(){ _pReadSheet(); localStorage.setItem('pr_pulse_bankAt', invToday()); renderPulse(); }
 
 function pulseScores(){
   const TMONTH=1000000, TYEAR=12000000, M26=(typeof MATERIAL_PCT!=='undefined'?MATERIAL_PCT:0.26);
@@ -5764,11 +5780,13 @@ function pulseScores(){
   const actHalf=actDpd==null?0:_pClamp(actDpd/1000,0,5);
   const D2=estHalf+actHalf;
 
-  // D3 7-day cash runway
-  const cash=_pCash(); let need=0;
-  live.forEach(s=>{ const qi=(parseFloat(s.quote_value)||0)*1.15; need += (M26*qi/_pEstDays(qi))*7; });
-  const have=cash.bank+cash.pay7+cash.credit, target=need*1.15;
-  const D3=need<=0?10:_pClamp(10*have/target,0,10);
+  // D3 7-day cash runway — manual mini-sheet: bank balance minus the expenses Ferdi
+  // lists for the next 7 days. Balance positive (green) = covered = full 10; negative
+  // (red) = short = 0. Simple and honest: can you cover the next 7 days or not.
+  const cash=_pCash();
+  const cashExp=_pExp().reduce((a,x)=>a+(parseFloat(x.a)||0),0);
+  const cashBal=cash.bank-cashExp;
+  const D3=cashBal>=0?10:0;
 
   // M1 turnover vs R1m — projected this month + last month actual
   const monthSoFar=monMap[curKey]||0;
@@ -5816,7 +5834,7 @@ function pulseScores(){
   // anchor), Annual 15% (slow-moving, like cholesterol — matters but shouldn't swing
   // the daily reading).
   const overall=dailyPct*0.45 + monPct*0.40 + annPct*0.15;
-  return { teams,estDpd,actDpd,need,have,cash,projMonth,monthSoFar,lastMonth,perTeamDay,marginPct,
+  return { teams,estDpd,actDpd,cash,cashBal,cashExp,projMonth,monthSoFar,lastMonth,perTeamDay,marginPct,
            weeks,m2dpd,ytd,futureN:future.length,liveN:live.length,
            D1,D2,D3,M1,M2,A1,A2,A3,A4, dailyPct,monPct,annPct,overall };
 }
@@ -5966,11 +5984,29 @@ async function renderPulse(){
   // DAILY
   let dRows = ind('Teams on site', `${s.teams} of 3 working`, s.D1, 30)
     + ind('Profit / day', `est ${s.estDpd==null?'—':r0(s.estDpd)} · actual ${s.actDpd==null?'—':r0(s.actDpd)}`, s.D2, 10)
-    + ind('7-day cash runway', `need ≈ ${r0(s.need)} · have ${r0(s.have)}`, s.D3, 10);
-  const cbox=(k,lab,val)=>`<div style="flex:1"><div style="font-size:10px;color:#8A8470;margin-bottom:3px">${lab}</div><input type="number" inputmode="numeric" id="pulsecash_${k}" value="${val||''}" placeholder="0" style="width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #E6E2D8;border-radius:7px;font-size:13px;font-family:inherit;color:#1A1A1A;background:#FBFAF7"></div>`;
-  dRows += `<div style="display:flex;gap:7px;margin-top:12px">${cbox('bank','Bank balance today',s.cash.bank)}${cbox('pay7','Payments due in 7 days',s.cash.pay7)}${cbox('credit','Paint credit available',s.cash.credit)}</div>`;
-  dRows += `<button onclick="pulseCashSubmit()" style="width:100%;margin-top:10px;padding:11px;background:#1A7A4A;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer">Update Health Meter</button>`;
-  dRows += `<div style="font-size:10.5px;color:#8A8470;margin-top:6px">${s.cash.bankAt?('Bank last updated '+fd(s.cash.bankAt)):'Enter your bank balance, then tap Update'} · carries forward until you change it</div>`;
+    + ind('7-day cash runway', `${s.cashBal>=0?'covered ✓':'short — top up'}`, s.D3, 10);
+  // 7-day cash mini-sheet: bank balance on top, expense lines below (add / delete),
+  // live green/red balance = bank − expenses. The balance drives the cash score.
+  const _ea=v=>String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const inSt='box-sizing:border-box;padding:7px 8px;border:1px solid #E6E2D8;border-radius:7px;font-size:13px;font-family:inherit;color:#1A1A1A;background:#FBFAF7';
+  let sheet = `<div style="margin-top:12px;border:1px solid #E6E2D8;border-radius:10px;padding:12px;background:#FBFAF7">`
+    + `<div style="display:flex;align-items:center;gap:8px;margin-bottom:11px"><div style="font-size:12.5px;font-weight:700;color:#1A1A1A;flex:1">Bank balance today</div>`
+    + `<input type="number" inputmode="numeric" id="pulsecash_bank" value="${s.cash.bank||''}" oninput="pulseExpRecalc()" placeholder="0" style="width:120px;${inSt}"></div>`
+    + `<div style="font-size:10.5px;font-weight:700;color:#8A8470;letter-spacing:.3px;margin-bottom:7px">EXPENSES TO PAY IN THE NEXT 7 DAYS</div>`;
+  const exp=_pExp();
+  if(!exp.length){ sheet += `<div style="font-size:11.5px;color:#A39E8C;padding:2px 0 8px">No expenses added yet — tap “+ Add expense”.</div>`; }
+  exp.forEach((x,i)=>{
+    sheet += `<div data-exprow style="display:flex;gap:6px;margin-bottom:6px;align-items:center">`
+      + `<input data-expd type="text" value="${_ea(x.d)}" oninput="pulseExpRecalc()" placeholder="What is it for" style="flex:1;min-width:0;${inSt}">`
+      + `<input data-expa type="number" inputmode="numeric" value="${x.a||''}" oninput="pulseExpRecalc()" placeholder="0" style="width:92px;${inSt}">`
+      + `<button onclick="pulseExpDel(${i})" title="Remove line" style="flex:none;width:30px;height:34px;border:none;background:#F4E7E5;color:#B2342A;border-radius:7px;font-size:17px;font-weight:800;line-height:1;cursor:pointer">×</button></div>`;
+  });
+  sheet += `<button onclick="pulseExpAdd()" style="margin-top:4px;background:none;border:1px dashed #C9C3B4;color:#5C5748;border-radius:7px;padding:8px 13px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer">+ Add expense</button>`;
+  sheet += `<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #E6E2D8;margin-top:12px;padding-top:11px"><div style="font-size:13px;font-weight:800;color:#1A1A1A">Balance after 7 days</div><div id="pulse_balance" style="font-size:17px;font-weight:800;color:${s.cashBal>=0?'#1A7A4A':'#B2342A'}">${R(s.cashBal)}</div></div>`;
+  sheet += `<button onclick="pulseCashSubmit()" style="width:100%;margin-top:11px;padding:11px;background:#1A7A4A;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer">Update Health Meter</button>`;
+  sheet += `<div style="font-size:10.5px;color:#8A8470;margin-top:7px;line-height:1.5">${s.cash.bankAt?('Last updated '+fd(s.cash.bankAt)):'Fill it in, then tap Update'} · <b style="color:#1A7A4A">green</b> = you can cover the next 7 days, <b style="color:#B2342A">red</b> = short. This drives the cash score.</div>`;
+  sheet += `</div>`;
+  dRows += sheet;
   h += blockCard('sun', 'DAILY', s.dailyPct, bD, dRows);
 
   // MONTHLY
