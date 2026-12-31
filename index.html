@@ -4549,8 +4549,8 @@ async function renderOverview(){
 
   h += `<div class="headline-num has-cashflow">
     <div class="headline-actions">
-      <button class="cashflow-btn" onclick="openMonthSnapshot('${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}')">📊 Month-by-month</button>
-      <button class="cashflow-btn" onclick="openYearCompare()">📅 Year figures</button>
+      <button class="cashflow-btn" onclick="openMonthSnapshot('${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}')"><span style="vertical-align:-2px;margin-right:5px">${ICO('table',13)}</span>Month-by-month</button>
+      <button class="cashflow-btn" onclick="openYearCompare()"><span style="vertical-align:-2px;margin-right:5px">${ICO('trending-up',13)}</span>Year figures</button>
     </div>
     <div class="headline-label">R${(target/1000000).toFixed(0)}M ANNUAL TARGET — ${now.getFullYear()} · JAN–MAY BACKFILLED, JUN+ LIVE</div>
     <div class="headline-figure">${R(ytd)}</div>
