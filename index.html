@@ -5732,24 +5732,53 @@ function _pDone2026(){ return (OWNER.sites||[]).filter(s=> s && s.status==='done
 function _pFuture(){ const now=new Date(); return (OWNER.sites||[]).filter(s=> s && !isHolderSite(s)
   && (parseFloat(s.quote_value)||0)>0
   && ( (s.details && s.details.future_lock) || (s.started && new Date(s.started) > now) ) ); }
-function _pCash(){ const g=k=>{ const v=parseFloat(localStorage.getItem('pr_pulse_'+k)); return isNaN(v)?0:v; };
-  return { bank:g('bank'), pay7:g('pay7'), credit:g('credit'), bankAt:localStorage.getItem('pr_pulse_bankAt')||'' }; }
-function setPulseCash(k,v){ localStorage.setItem('pr_pulse_'+k, String(parseFloat(v)||0));
-  if(k==='bank') localStorage.setItem('pr_pulse_bankAt', invToday()); renderPulse(); }
-// The 7-day expense lines (description + amount), stored as a small list.
-function _pExp(){ try{ const a=JSON.parse(localStorage.getItem('pr_pulse_exp')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
-// Read the bank box + every expense row straight from the screen into storage (so nothing
+// ---- 7-day cash sheet: SYNCED TO THE CLOUD (a hidden holder row in `sites`, the same
+// method the Marketing tab uses) so bank balance + expenses match on every device. ----
+const PULSE_CASH_ID='site_pulse_cash';
+let PULSECASH={loaded:false, bank:0, exp:[], bankAt:''};
+async function pulseCashLoad(force){
+  if(PULSECASH.loaded && !force) return;
+  try{
+    const rows=await sbGetRows('sites','id=eq.'+PULSE_CASH_ID);
+    if(Array.isArray(rows)&&rows[0]&&rows[0].details){
+      const d=rows[0].details;
+      PULSECASH.bank=parseFloat(d.bank)||0;
+      PULSECASH.exp=Array.isArray(d.exp)?d.exp:[];
+      PULSECASH.bankAt=d.bankAt||'';
+      PULSECASH.loaded=true; return;
+    }
+    // No cloud copy yet — carry over whatever this device had saved locally (migration).
+    PULSECASH.bank=parseFloat(localStorage.getItem('pr_pulse_bank'))||0;
+    try{ const e=JSON.parse(localStorage.getItem('pr_pulse_exp')||'[]'); PULSECASH.exp=Array.isArray(e)?e:[]; }catch(_){ PULSECASH.exp=[]; }
+    PULSECASH.bankAt=localStorage.getItem('pr_pulse_bankAt')||'';
+    PULSECASH.loaded=true;
+    // Seed the cloud once, but only from a device that actually has figures — never
+    // overwrite the shared copy with an empty sheet.
+    if(PULSECASH.bank>0 || PULSECASH.exp.length) pulseCashSave(false);
+  }catch(e){ PULSECASH.loaded=true; }
+}
+async function pulseCashSave(toast){
+  const details={ is_general:true, is_pulse_cash:true, bank:PULSECASH.bank, exp:PULSECASH.exp, bankAt:PULSECASH.bankAt };
+  const row={ id:PULSE_CASH_ID, name:'Pulse cash', client:'', team_leader:'', status:'active', quote_value:0, details:details };
+  const ok=await sbUpsert('sites', row);
+  if(toast) showSaveToast(ok?'Cash sheet saved — synced to all your devices':'Could not save — check your signal');
+  return ok;
+}
+function _pCash(){ return { bank:PULSECASH.bank||0, pay7:0, credit:0, bankAt:PULSECASH.bankAt||'' }; }
+// The 7-day expense lines (description + amount).
+function _pExp(){ return Array.isArray(PULSECASH.exp)?PULSECASH.exp:[]; }
+// Read the bank box + every expense row straight from the screen into PULSECASH (so nothing
 // typed is lost when a line is added/removed or the meter is refreshed).
 function _pReadSheet(){
   const bankEl=document.getElementById('pulsecash_bank');
-  if(bankEl) localStorage.setItem('pr_pulse_bank', String(parseFloat(bankEl.value)||0));
+  if(bankEl) PULSECASH.bank=parseFloat(bankEl.value)||0;
   const rows=document.querySelectorAll('[data-exprow]'); const arr=[];
   rows.forEach(r=>{ const d=r.querySelector('[data-expd]'); const a=r.querySelector('[data-expa]');
     arr.push({ d:(d?d.value:'')||'', a:parseFloat(a?a.value:0)||0 }); });
-  localStorage.setItem('pr_pulse_exp', JSON.stringify(arr));
+  PULSECASH.exp=arr;
 }
-function pulseExpAdd(){ _pReadSheet(); const arr=_pExp(); arr.push({d:'',a:0}); localStorage.setItem('pr_pulse_exp', JSON.stringify(arr)); renderPulse(); }
-function pulseExpDel(i){ _pReadSheet(); const arr=_pExp(); arr.splice(i,1); localStorage.setItem('pr_pulse_exp', JSON.stringify(arr)); renderPulse(); }
+function pulseExpAdd(){ _pReadSheet(); PULSECASH.exp.push({d:'',a:0}); pulseCashSave(false); renderPulse(); }
+function pulseExpDel(i){ _pReadSheet(); PULSECASH.exp.splice(i,1); pulseCashSave(false); renderPulse(); }
 // Live preview of the balance (green/red) as Ferdi types — no full re-render, so focus stays put.
 function pulseExpRecalc(){
   const bankEl=document.getElementById('pulsecash_bank'); const bank=parseFloat(bankEl&&bankEl.value)||0;
@@ -5757,8 +5786,8 @@ function pulseExpRecalc(){
   const bal=bank-exp; const el=document.getElementById('pulse_balance');
   if(el){ el.textContent=R(bal); el.style.color = bal>=0?'#1A7A4A':'#B2342A'; }
 }
-// Tapped by "Update Health Meter": save the whole sheet and refresh the score immediately.
-function pulseCashSubmit(){ _pReadSheet(); localStorage.setItem('pr_pulse_bankAt', invToday()); renderPulse(); }
+// Tapped by "Update Health Meter": save the whole sheet to the cloud and refresh now.
+function pulseCashSubmit(){ _pReadSheet(); PULSECASH.bankAt=invToday(); pulseCashSave(true); renderPulse(); }
 
 function pulseScores(){
   const TMONTH=1000000, TYEAR=12000000, M26=(typeof MATERIAL_PCT!=='undefined'?MATERIAL_PCT:0.26);
@@ -5955,6 +5984,7 @@ async function renderPulse(){
     $('pageBody').innerHTML = `<div class="page-eyebrow">Door 1 · Owner</div><div class="page-title">Blood Pressure</div><div style="text-align:center;padding:44px;color:#8A8470">Loading live figures…</div>`;
     await loadOwnerFin();
   }
+  await pulseCashLoad();   // pull the shared cash sheet (bank + 7-day expenses) from the cloud
   const s=pulseScores(), b=_pBand(s.overall);
   const bD=_pBand(s.dailyPct), bM=_pBand(s.monPct), bA=_pBand(s.annPct);
   const r0=n=>R0(n), rnd=n=>Math.round(n), one=n=>Math.round(n*10)/10;
