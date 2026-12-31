@@ -40,7 +40,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
 .dnitem.sel{color:#fff;border-left-color:#8B1A1A;background:rgba(255,255,255,0.06);font-weight:700}
 .dnitem:active{opacity:0.7}
 /* Blood Pressure — ECG heartbeat line scrolling behind the hero card like a hospital monitor */
-.ecg-wrap{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:.30}
+.ecg-wrap{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:.42}
 .ecg-mid{position:absolute;inset:0;display:flex;align-items:center}
 @keyframes ecgscroll{from{transform:translateX(0)}to{transform:translateX(-120px)}}
 @media (prefers-reduced-motion: reduce){ .ecg-mid svg{animation:none !important} }
@@ -5969,12 +5969,14 @@ async function renderPulse(){
 
   const ecgDur = s.overall>=80?'2.6s':s.overall>=70?'2.1s':s.overall>=50?'1.6s':'1.1s';
   h += `<div style="background:#1E1E1E;border-radius:14px;padding:16px 15px;color:#fff;margin-bottom:14px;position:relative;overflow:hidden">
-    <div class="ecg-wrap"><div class="ecg-mid">${ecgSvg(b.bright, ecgDur)}</div></div>
     <div style="position:relative;z-index:1">
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;letter-spacing:1.4px;color:rgba(255,255,255,.5);font-weight:700"><span style="display:inline-flex;align-items:center;gap:6px">${ICO('activity',13,'rgba(255,255,255,.6)')}POWER ROCK · BLOOD PRESSURE</span><span>${dateStr}</span></div>
-    <div style="text-align:center;padding:12px 0 2px">
-      <div style="font-size:58px;font-weight:800;line-height:1;color:${b.bright}">${s.overall.toFixed(2)}%</div>
-      <div style="font-size:13px;font-weight:800;letter-spacing:2px;color:${b.bright};margin-top:4px">POWER ROCK HEALTH METER</div>
+    <div style="text-align:center;padding:10px 0 2px">
+      <div style="position:relative;height:88px;display:flex;align-items:center;justify-content:center;overflow:hidden">
+        <div class="ecg-wrap"><div class="ecg-mid">${ecgSvg(b.bright, ecgDur)}</div></div>
+        <div style="position:relative;z-index:1;font-size:58px;font-weight:800;line-height:1;color:${b.bright}">${s.overall.toFixed(2)}%</div>
+      </div>
+      <div style="font-size:13px;font-weight:800;letter-spacing:2px;color:${b.bright};margin-top:2px">POWER ROCK HEALTH METER</div>
     </div>
     <div style="font-size:12.5px;color:rgba(255,255,255,.78);text-align:center;line-height:1.55;margin:9px 2px 2px;padding:0 4px">${pulseNote(s)}</div>
     <div style="display:flex;gap:8px;margin-top:12px">${mini('DAILY',s.dailyPct)}${mini('MONTHLY',s.monPct)}${mini('ANNUAL',s.annPct)}</div>
